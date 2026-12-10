@@ -11,7 +11,7 @@ RUN pnpm install --frozen-lockfile --filter @learnit/client
 
 COPY apps/client apps/client
 
-ARG VITE_API_URL
+ARG VITE_API_URL=https://api.srv2141358.hstgr.cloud/api
 ENV VITE_API_URL=$VITE_API_URL
 
 RUN pnpm --filter @learnit/client build
