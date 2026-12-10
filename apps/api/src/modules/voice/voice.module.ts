@@ -1,0 +1,14 @@
+import { Module } from '@nestjs/common';
+
+import { CartesiaService } from './cartesia.service';
+import { GeminiTtsService } from './gemini-tts.service';
+import { GeminiService } from './gemini.service';
+import { VoiceController } from './voice.controller';
+import { VoiceService } from './voice.service';
+
+@Module({
+  controllers: [VoiceController],
+  providers: [GeminiService, GeminiTtsService, CartesiaService, VoiceService],
+  exports: [VoiceService],
+})
+export class VoiceModule {}

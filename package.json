@@ -1,0 +1,33 @@
+{
+  "name": "learnit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plataforma para aprender y mejorar ingles con conversacion, listening y pronunciacion",
+  "packageManager": "pnpm@11.17.0",
+  "engines": {
+    "node": ">=22.12.0",
+    "pnpm": ">=11.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @learnit/api --filter @learnit/client dev",
+    "build": "pnpm --filter @learnit/api build && pnpm --filter @learnit/client build",
+    "lint": "pnpm --filter @learnit/api lint && pnpm --filter @learnit/client lint",
+    "test": "pnpm --filter @learnit/api test && pnpm --filter @learnit/client test",
+    "test:e2e": "pnpm db:up && pnpm db:deploy && pnpm db:seed && playwright test",
+    "test:e2e:ui": "pnpm db:up && pnpm db:deploy && pnpm db:seed && playwright test --ui",
+    "db:up": "docker compose -f infra/docker-compose.yml up -d --wait",
+    "db:down": "docker compose -f infra/docker-compose.yml down",
+    "db:reset": "docker compose -f infra/docker-compose.yml down -v && pnpm db:up && pnpm db:deploy",
+    "db:generate": "pnpm --filter @learnit/api prisma:generate",
+    "db:migrate": "pnpm --filter @learnit/api prisma:migrate",
+    "db:deploy": "pnpm --filter @learnit/api prisma:deploy",
+    "db:seed": "pnpm --filter @learnit/api prisma:seed",
+    "android:sync": "pnpm --filter @learnit/client android:sync",
+    "android:apk": "pnpm --filter @learnit/client android:apk",
+    "android:open": "pnpm --filter @learnit/client android:open"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "prettier": "3.6.2"
+  }
+}

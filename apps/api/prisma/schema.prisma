@@ -1,0 +1,351 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CefrLevel {
+  A1
+  A2
+  B1
+  B2
+  C1
+}
+
+enum LessonStatus {
+  LOCKED
+  UNLOCKED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum ActivityType {
+  VOCABULARY
+  GRAMMAR
+  LISTENING
+  READING
+}
+
+enum PlacementStatus {
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+enum SceneRightsStatus {
+  DRAFT
+  REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum ScenePracticeStatus {
+  ACTIVE
+  COMPLETED
+  ABANDONED
+}
+
+model User {
+  id                String                 @id @default(uuid()) @db.Uuid
+  email             String                 @unique @db.VarChar(320)
+  passwordHash      String?                @map("password_hash")
+  displayName       String                 @map("display_name") @db.VarChar(80)
+  nativeLocale      String                 @default("es") @map("native_locale") @db.VarChar(10)
+  targetLocale      String                 @default("en-US") @map("target_locale") @db.VarChar(10)
+  estimatedCefr     CefrLevel?             @map("estimated_cefr")
+  createdAt         DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+  refreshTokens     RefreshSession[]
+  lessonProgress    UserLessonProgress[]
+  reviewCards       ReviewCard[]
+  placementSessions PlacementSession[]
+  sceneSessions     ScenePracticeSession[]
+  savedWords        SavedWord[]
+
+  @@map("users")
+}
+
+model RefreshSession {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  familyId  String    @default(uuid()) @map("family_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(64)
+  deviceId  String?   @map("device_id") @db.VarChar(120)
+  userAgent String?   @map("user_agent") @db.VarChar(500)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  rotatedAt DateTime? @map("rotated_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_sessions")
+}
+
+model CurriculumSection {
+  id          String           @id @default(uuid()) @db.Uuid
+  slug        String           @unique @db.VarChar(80)
+  title       String           @db.VarChar(120)
+  subtitle    String           @db.VarChar(160)
+  description String           @db.VarChar(500)
+  cefrLevel   CefrLevel        @map("cefr_level")
+  position    Int
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  units       CurriculumUnit[]
+
+  @@unique([cefrLevel, position])
+  @@map("curriculum_sections")
+}
+
+model CurriculumUnit {
+  id        String   @id @default(uuid()) @db.Uuid
+  sectionId String   @map("section_id") @db.Uuid
+  slug      String   @unique @db.VarChar(80)
+  title     String   @db.VarChar(120)
+  description String @db.VarChar(500)
+  position  Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  section   CurriculumSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  lessons   Lesson[]
+
+  @@unique([sectionId, position])
+  @@map("curriculum_units")
+}
+
+model Lesson {
+  id               String               @id @default(uuid()) @db.Uuid
+  unitId           String               @map("unit_id") @db.Uuid
+  slug             String               @unique @db.VarChar(80)
+  title            String               @db.VarChar(120)
+  description      String               @db.VarChar(500)
+  position         Int
+  estimatedMinutes Int                  @default(5) @map("estimated_minutes")
+  contentVersion   Int                  @default(1) @map("content_version")
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  unit             CurriculumUnit       @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  activities       LessonActivity[]
+  progress         UserLessonProgress[]
+
+  @@unique([unitId, position])
+  @@map("lessons")
+}
+
+model LessonActivity {
+  id            String       @id @default(uuid()) @db.Uuid
+  lessonId      String       @map("lesson_id") @db.Uuid
+  code          String       @unique @db.VarChar(80)
+  type          ActivityType
+  position      Int
+  content       Json
+  correctAnswer Json         @map("correct_answer")
+  explanation   String       @db.VarChar(500)
+  lesson        Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  reviewCards   ReviewCard[]
+
+  @@unique([lessonId, position])
+  @@map("lesson_activities")
+}
+
+model UserLessonProgress {
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String       @map("user_id") @db.Uuid
+  lessonId    String       @map("lesson_id") @db.Uuid
+  status      LessonStatus @default(LOCKED)
+  bestScore   Int?         @map("best_score")
+  lastScore   Int?         @map("last_score")
+  attempts    Int          @default(0)
+  startedAt   DateTime?    @map("started_at") @db.Timestamptz(3)
+  completedAt DateTime?    @map("completed_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson      Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId, status])
+  @@map("user_lesson_progress")
+}
+
+model ReviewCard {
+  id               String          @id @default(uuid()) @db.Uuid
+  userId           String          @map("user_id") @db.Uuid
+  sourceActivityId String?         @map("source_activity_id") @db.Uuid
+  skillKey         String          @map("skill_key") @db.VarChar(40)
+  errorKey         String          @map("error_key") @db.VarChar(100)
+  content          Json
+  dueAt            DateTime        @map("due_at") @db.Timestamptz(3)
+  intervalDays     Int             @default(0) @map("interval_days")
+  easeFactor       Float           @default(2.5) @map("ease_factor")
+  repetitions      Int             @default(0)
+  lapses           Int             @default(0)
+  lastReviewedAt   DateTime?       @map("last_reviewed_at") @db.Timestamptz(3)
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceActivity   LessonActivity? @relation(fields: [sourceActivityId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, errorKey])
+  @@index([userId, dueAt])
+  @@map("review_cards")
+}
+
+model PlacementItem {
+  id            String              @id @default(uuid()) @db.Uuid
+  code          String              @unique @db.VarChar(80)
+  skill         String              @db.VarChar(40)
+  cefrLevel     CefrLevel           @map("cefr_level")
+  difficulty    Float
+  content       Json
+  correctAnswer Json                @map("correct_answer")
+  explanation   String              @db.VarChar(500)
+  isActive      Boolean             @default(true) @map("is_active")
+  responses     PlacementResponse[]
+
+  @@map("placement_items")
+}
+
+model PlacementSession {
+  id                String              @id @default(uuid()) @db.Uuid
+  userId            String              @map("user_id") @db.Uuid
+  status            PlacementStatus     @default(IN_PROGRESS)
+  ability           Float               @default(2)
+  standardError     Float               @default(1) @map("standard_error")
+  estimatedCefr     CefrLevel?          @map("estimated_cefr")
+  questionsAnswered Int                 @default(0) @map("questions_answered")
+  startedAt         DateTime            @default(now()) @map("started_at") @db.Timestamptz(3)
+  completedAt       DateTime?           @map("completed_at") @db.Timestamptz(3)
+  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  responses         PlacementResponse[]
+
+  @@index([userId, status])
+  @@map("placement_sessions")
+}
+
+model PlacementResponse {
+  id               String           @id @default(uuid()) @db.Uuid
+  sessionId        String           @map("session_id") @db.Uuid
+  itemId           String           @map("item_id") @db.Uuid
+  selectedOptionId String           @map("selected_option_id") @db.VarChar(40)
+  isCorrect        Boolean          @map("is_correct")
+  abilityBefore    Float            @map("ability_before")
+  abilityAfter     Float            @map("ability_after")
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  session          PlacementSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  item             PlacementItem    @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, itemId])
+  @@map("placement_responses")
+}
+
+model SeriesScene {
+  id                String            @id @default(uuid()) @db.Uuid
+  slug              String            @unique @db.VarChar(100)
+  title             String            @db.VarChar(160)
+  seriesTitle       String            @map("series_title") @db.VarChar(160)
+  youtubeVideoId    String            @map("youtube_video_id") @db.VarChar(20)
+  startSeconds      Int               @map("start_seconds")
+  endSeconds        Int               @map("end_seconds")
+  cefrMin           CefrLevel         @map("cefr_min")
+  cefrMax           CefrLevel         @map("cefr_max")
+  locale            String            @default("en-US") @db.VarChar(10)
+  contextEs         String            @map("context_es") @db.Text
+  agentName         String            @default("Maya") @map("agent_name") @db.VarChar(60)
+  agentRole         String            @map("agent_role") @db.VarChar(160)
+  openingLine       String            @map("opening_line") @db.Text
+  learningGoals     Json              @map("learning_goals")
+  rightsStatus      SceneRightsStatus @default(DRAFT) @map("rights_status")
+  rightsNotes       String?           @map("rights_notes") @db.Text
+  embedValidatedAt  DateTime?         @map("embed_validated_at") @db.Timestamptz(3)
+  isPublished       Boolean           @default(false) @map("is_published")
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  lines             SceneLine[]
+  terms             SceneTerm[]
+  practiceSessions  ScenePracticeSession[]
+  savedWords        SavedWord[]
+
+  @@map("series_scenes")
+}
+
+model SceneLine {
+  id            String      @id @default(uuid()) @db.Uuid
+  sceneId       String      @map("scene_id") @db.Uuid
+  speaker       String      @db.VarChar(80)
+  text          String      @db.Text
+  translationEs String      @map("translation_es") @db.Text
+  startMs       Int         @map("start_ms")
+  endMs         Int         @map("end_ms")
+  position      Int
+  scene         SeriesScene @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  terms         SceneTerm[]
+
+  @@unique([sceneId, position])
+  @@map("scene_lines")
+}
+
+model SceneTerm {
+  id            String      @id @default(uuid()) @db.Uuid
+  sceneId       String      @map("scene_id") @db.Uuid
+  lineId        String?     @map("line_id") @db.Uuid
+  term          String      @db.VarChar(100)
+  translationEs String      @map("translation_es") @db.VarChar(240)
+  ipa           String?     @db.VarChar(160)
+  noteEs        String?     @map("note_es") @db.VarChar(400)
+  position      Int
+  scene         SeriesScene @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  line          SceneLine?  @relation(fields: [lineId], references: [id], onDelete: SetNull)
+
+  @@unique([sceneId, term])
+  @@map("scene_terms")
+}
+
+model ScenePracticeSession {
+  id        String              @id @default(uuid()) @db.Uuid
+  userId    String              @map("user_id") @db.Uuid
+  sceneId   String              @map("scene_id") @db.Uuid
+  status    ScenePracticeStatus @default(ACTIVE)
+  startedAt DateTime            @default(now()) @map("started_at") @db.Timestamptz(3)
+  endedAt   DateTime?           @map("ended_at") @db.Timestamptz(3)
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scene     SeriesScene         @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  turns     ScenePracticeTurn[]
+
+  @@index([userId, status])
+  @@map("scene_practice_sessions")
+}
+
+model ScenePracticeTurn {
+  id             String               @id @default(uuid()) @db.Uuid
+  sessionId      String               @map("session_id") @db.Uuid
+  sequence       Int
+  userTranscript String               @map("user_transcript") @db.Text
+  agentReply     String               @map("agent_reply") @db.Text
+  feedback       Json
+  wordTimestamps Json                 @map("word_timestamps")
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  session        ScenePracticeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, sequence])
+  @@map("scene_practice_turns")
+}
+
+model SavedWord {
+  id             String      @id @default(uuid()) @db.Uuid
+  userId         String      @map("user_id") @db.Uuid
+  sceneId        String?     @map("scene_id") @db.Uuid
+  term           String      @db.VarChar(100)
+  normalizedTerm String      @map("normalized_term") @db.VarChar(100)
+  translationEs  String      @map("translation_es") @db.VarChar(240)
+  ipa            String?     @db.VarChar(160)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scene          SeriesScene? @relation(fields: [sceneId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, normalizedTerm])
+  @@index([userId, createdAt])
+  @@map("saved_words")
+}

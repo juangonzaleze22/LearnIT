@@ -1,0 +1,242 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
+import { CartesiaService } from './cartesia.service';
+import { GeminiTtsService } from './gemini-tts.service';
+import { GeminiService } from './gemini.service';
+import type {
+  AgentConversationResult,
+  SceneConversationContext,
+  SpeechLanguage,
+  SpokenSegment,
+  SynthesizedSpeech,
+  WordLookup,
+  WordTimestamp,
+} from './voice.types';
+
+@Injectable()
+export class VoiceService {
+  private readonly logger = new Logger(VoiceService.name);
+  private readonly useMock: boolean;
+  private readonly ttsProvider: 'gemini' | 'cartesia';
+
+  constructor(
+    private readonly gemini: GeminiService,
+    private readonly geminiTts: GeminiTtsService,
+    private readonly cartesia: CartesiaService,
+    config: ConfigService,
+  ) {
+    const mode = config.get<string>('VOICE_PROVIDER_MODE', 'auto');
+    const geminiKey = config.get<string>('GEMINI_API_KEY');
+    const cartesiaKey = config.get<string>('CARTESIA_API_KEY');
+    const requestedTts = config.get<string>('TTS_PROVIDER', 'gemini');
+    const isProduction = config.get<string>('NODE_ENV') === 'production';
+
+    this.ttsProvider =
+      requestedTts === 'cartesia' && cartesiaKey ? 'cartesia' : 'gemini';
+    const hasTtsKey =
+      this.ttsProvider === 'cartesia' ? Boolean(cartesiaKey) : Boolean(geminiKey);
+    const hasProviders = Boolean(geminiKey) && hasTtsKey;
+
+    this.useMock = mode === 'mock' || (mode === 'auto' && !hasProviders);
+
+    if (mode === 'real' && !hasProviders) {
+      throw new Error(
+        'VOICE_PROVIDER_MODE=real requires GEMINI_API_KEY and the selected TTS provider key',
+      );
+    }
+
+    if (isProduction && !hasProviders && mode !== 'mock') {
+      throw new Error('Voice providers must be configured in production');
+    }
+
+    this.logger.log(
+      this.useMock
+        ? 'Voice providers running in deterministic mock mode'
+        : `Voice providers running with Gemini STT/chat and ${this.ttsProvider} TTS`,
+    );
+  }
+
+  async transcribe(
+    audio: Buffer,
+    mimeType: string,
+    vocabulary: string[],
+  ): Promise<string> {
+    if (this.useMock) {
+      return 'I would give a concrete example from my last job and explain the result.';
+    }
+
+    return this.gemini.transcribe(audio, mimeType, vocabulary);
+  }
+
+  async converse(context: SceneConversationContext): Promise<AgentConversationResult> {
+    if (this.useMock) {
+      return this.mockConversation(context.transcript);
+    }
+
+    return this.gemini.converse(context);
+  }
+
+  async synthesize(
+    text: string,
+    language: SpeechLanguage = 'en',
+  ): Promise<SynthesizedSpeech> {
+    if (this.useMock) {
+      return this.mockSpeech(text);
+    }
+
+    if (this.ttsProvider === 'gemini') {
+      return this.geminiTts.synthesize(text);
+    }
+
+    return this.cartesia.synthesize(text, language);
+  }
+
+  async synthesizeSegments(segments: SpokenSegment[]): Promise<SynthesizedSpeech> {
+    const parts = segments.filter((segment) => segment.text.trim().length > 0);
+
+    if (parts.length === 0) {
+      throw new Error('No hay texto para sintetizar.');
+    }
+
+    if (this.useMock) {
+      return this.mergeSpeech(parts.map((segment) => this.mockSpeech(segment.text)));
+    }
+
+    if (this.ttsProvider === 'gemini') {
+      const text = parts
+        .map((segment) => segment.text.trim())
+        .join(' <short pause> ');
+
+      return this.geminiTts.synthesize(text);
+    }
+
+    const synthesized = await Promise.all(
+      parts.map((segment) => this.synthesize(segment.text, segment.language)),
+    );
+
+    return this.mergeSpeech(synthesized);
+  }
+
+  private mergeSpeech(parts: SynthesizedSpeech[]): SynthesizedSpeech {
+    const sampleRate = parts[0]?.sampleRate ?? 24000;
+    const pauseSeconds = 0.3;
+    const silence = Buffer.alloc(Math.round(sampleRate * pauseSeconds) * 2);
+    const chunks: Buffer[] = [];
+    const wordTimestamps: WordTimestamp[] = [];
+    let offset = 0;
+
+    parts.forEach((part, index) => {
+      if (index > 0) {
+        chunks.push(silence);
+        offset += pauseSeconds;
+      }
+
+      chunks.push(Buffer.from(part.audioBase64, 'base64'));
+
+      for (const timestamp of part.wordTimestamps) {
+        wordTimestamps.push({
+          word: timestamp.word,
+          start: Number((timestamp.start + offset).toFixed(3)),
+          end: Number((timestamp.end + offset).toFixed(3)),
+        });
+      }
+
+      offset += part.durationSeconds;
+    });
+
+    const audio = Buffer.concat(chunks);
+
+    return {
+      audioBase64: audio.toString('base64'),
+      mimeType: `audio/pcm;rate=${sampleRate}`,
+      sampleRate,
+      durationSeconds: audio.length / (sampleRate * 2),
+      wordTimestamps,
+    };
+  }
+
+  async translateToSpanish(text: string): Promise<string> {
+    if (this.useMock) {
+      return `Traducción de demostración: ${text}`;
+    }
+
+    return this.gemini.translateToSpanish(text);
+  }
+
+  async lookupWord(
+    term: string,
+    sentence: string,
+    sceneContext: string,
+  ): Promise<WordLookup> {
+    if (this.useMock) {
+      return {
+        term,
+        lemma: term.toLowerCase(),
+        translationEs: `Significado de “${term}” dentro de esta escena.`,
+        ipa: null,
+        meaningEs: 'Entrada de vocabulario de demostración.',
+        exampleEn: `Here is how you could use “${term}” in a new sentence.`,
+      };
+    }
+
+    return this.gemini.lookupWord(term, sentence, sceneContext);
+  }
+
+  private mockConversation(transcript: string): AgentConversationResult {
+    return {
+      reply:
+        'That makes sense, and you gave a clear direction. A concrete result would make it even stronger. What changed because of what you did?',
+      feedback: {
+        overallEs:
+          'Buen intento: tu idea se entendió. La mejora principal es añadir un ejemplo concreto. Escucha la versión natural y repítela conmigo.',
+        naturalVersion:
+          "I'd give a concrete example from my last job and explain the result.",
+        corrections: [
+          {
+            original: transcript.slice(0, 80),
+            better: "I'd give a concrete example from my last job.",
+            explanationEs: 'Añadir un ejemplo concreto hace que la respuesta suene más segura.',
+          },
+        ],
+        pronunciationNotes: [
+          {
+            word: 'example',
+            observationEs: 'Da claridad a las sílabas y no te apresures en la primera vocal.',
+            practiceTipEs: 'Repite: “a concrete example”, marcando el acento en “-sam-”.',
+          },
+        ],
+        wordsToReview: [
+          {
+            term: 'concrete example',
+            translationEs: 'ejemplo concreto',
+          },
+        ],
+      },
+    };
+  }
+
+  private mockSpeech(text: string): SynthesizedSpeech {
+    const words = text
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    const durationSeconds = Math.max(1.5, words.length * 0.32);
+    const sampleRate = 24000;
+    const frameCount = Math.ceil(durationSeconds * sampleRate);
+    const audio = Buffer.alloc(frameCount * 2);
+    const step = durationSeconds / Math.max(1, words.length);
+
+    return {
+      audioBase64: audio.toString('base64'),
+      mimeType: `audio/pcm;rate=${sampleRate}`,
+      sampleRate,
+      durationSeconds,
+      wordTimestamps: words.map((word, index) => ({
+        word,
+        start: Number((index * step).toFixed(3)),
+        end: Number(((index + 1) * step).toFixed(3)),
+      })),
+    };
+  }
+}
