@@ -3,10 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authorizedRequest } from '@/features/auth/session';
 
 import type {
+  CheckAnswerResult,
   CompleteLessonResult,
   CurriculumPath,
   DueReviews,
   LearningSummary,
+  LessonAnswerPayload,
   LessonDetail,
   ReviewAnswer,
 } from './types';
@@ -36,14 +38,27 @@ export function useLesson(lessonId: string | undefined) {
   });
 }
 
+export function useCheckAnswer(lessonId: string | undefined) {
+  return useMutation({
+    mutationFn: (answer: { activityId: string; optionId?: string; words?: string[] }) =>
+      authorizedRequest<CheckAnswerResult>(`/curriculum/lessons/${lessonId}/check`, {
+        method: 'POST',
+        body: JSON.stringify(answer),
+      }),
+  });
+}
+
 export function useCompleteLesson(lessonId: string | undefined) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (answers: Array<{ activityId: string; optionId: string }>) =>
+    mutationFn: (payload: {
+      answers: LessonAnswerPayload[];
+      firstAnswers: LessonAnswerPayload[];
+    }) =>
       authorizedRequest<CompleteLessonResult>(`/curriculum/lessons/${lessonId}/complete`, {
         method: 'POST',
-        body: JSON.stringify({ answers }),
+        body: JSON.stringify(payload),
       }),
     onSuccess: async () => {
       await Promise.all([

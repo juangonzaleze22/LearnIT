@@ -26,10 +26,10 @@ const NODE_SIZE = 68;
 type NodeState = 'completed' | 'current' | 'available' | 'locked';
 
 const LEVEL_STYLES: Record<string, string> = {
-  A1: 'border-[#123c6b] bg-[#1e5a9c]',
-  A2: 'border-[#0b6e7e] bg-[#0e8fa3]',
-  B1: 'border-[#1e5a9c] bg-[#3e8fd6]',
-  B2: 'border-[#08243a] bg-[#123c6b]',
+  A1: 'border-[#5b4bd6] bg-[#6c5ce7]',
+  A2: 'border-[#1f9e80] bg-[#2fbf9b]',
+  B1: 'border-[#e0703f] bg-[#ff8a5b]',
+  B2: 'border-[#d9a92e] bg-[#ffc94a]',
 };
 
 function nodeState(lesson: PathLesson, currentLessonId: string | undefined): NodeState {
@@ -83,10 +83,10 @@ function TrailNode({ lesson, state }: { lesson: PathLesson; state: NodeState }) 
     <span
       className={cn(
         'trail-node relative flex size-[68px] items-center justify-center rounded-full border-b-[7px] text-white transition-transform',
-        state === 'completed' && 'border-[#123c6b] bg-[#1e5a9c]',
+        state === 'completed' && 'border-[#5b4bd6] bg-[#6c5ce7]',
         state === 'current' &&
-          'border-[#0b6e7e] bg-[var(--accent)] ring-4 ring-[var(--accent)]/25',
-        state === 'available' && 'border-[#1e5a9c] bg-[#3e8fd6]',
+          'border-[#e0703f] bg-[var(--accent)] ring-4 ring-[var(--accent)]/25',
+        state === 'available' && 'border-[#1f9e80] bg-[#2fbf9b]',
         locked && 'border-border bg-muted text-muted-foreground',
         !locked && 'group-hover:-translate-y-0.5',
       )}
@@ -239,7 +239,7 @@ function SectionCard({ section }: { section: PathSection }) {
               <p className="text-[0.65rem] font-bold tracking-[0.14em] text-[var(--chart-1)] uppercase">
                 {section.subtitle}
               </p>
-              <h2 className="mt-1 font-display text-2xl leading-none font-medium tracking-[-0.025em] sm:text-3xl">
+              <h2 className="mt-1 font-display text-2xl leading-none font-semibold tracking-[-0.025em] sm:text-3xl">
                 {section.title}
               </h2>
             </div>
@@ -310,7 +310,7 @@ export function LearningPathPage() {
             Aprende inglés
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <h1 className="font-display text-4xl leading-none font-medium tracking-[-0.045em] sm:text-6xl">
+            <h1 className="font-display text-4xl leading-none font-semibold tracking-[-0.045em] sm:text-6xl">
               Tu camino.
             </h1>
             {path.data.estimatedCefr ? (

@@ -6,6 +6,8 @@ import { Brand } from '@/components/brand';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 
+import { isNativePlatform } from './platform';
+
 const steps = [
   { icon: Headphones, label: 'Escucha con contexto' },
   { icon: Mic2, label: 'Responde en voz alta' },
@@ -29,20 +31,26 @@ export function AuthLayout({
       <div className="page-grid pointer-events-none absolute inset-0 opacity-35" />
 
       <header className="safe-auth-header relative z-20 mx-auto flex w-full max-w-6xl items-center justify-between px-5 pb-4 sm:px-8">
-        <Link to="/" aria-label="Volver al inicio de LearnIt">
+        {isNativePlatform ? (
           <Brand />
-        </Link>
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-bold text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground"
-        >
-          <ArrowLeft className="size-3.5" aria-hidden="true" />
-          Inicio
-        </Link>
+        ) : (
+          <Link to="/" aria-label="Volver al inicio de LearnIt">
+            <Brand />
+          </Link>
+        )}
+        {isNativePlatform ? null : (
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-bold text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden="true" />
+            Inicio
+          </Link>
+        )}
       </header>
 
       <main className="safe-auth-page relative z-10 mx-auto grid w-full max-w-6xl gap-8 px-5 sm:px-8 lg:grid-cols-[1fr_460px] lg:items-stretch lg:gap-12 lg:py-8">
-        <aside className="scene-surface relative hidden overflow-hidden rounded-[2rem] p-9 text-[oklch(0.97_0.015_92)] shadow-[0_35px_90px_-45px_rgba(10,40,72,0.7)] lg:flex lg:flex-col lg:justify-between">
+        <aside className="scene-surface relative hidden overflow-hidden rounded-[2rem] p-9 text-[oklch(0.97_0.015_92)] shadow-[0_35px_90px_-45px_rgba(40,30,90,0.55)] lg:flex lg:flex-col lg:justify-between">
           <div className="scene-noise pointer-events-none absolute inset-0" />
           <div
             className="absolute -top-28 -right-16 size-80 rounded-full border border-white/10"
@@ -87,7 +95,7 @@ export function AuthLayout({
             <p className="text-[0.68rem] font-bold tracking-[0.16em] text-[var(--chart-1)] uppercase">
               {eyebrow}
             </p>
-            <h1 className="mt-3 font-display text-4xl leading-[1.02] font-medium tracking-[-0.04em] text-balance sm:text-5xl">
+            <h1 className="mt-3 font-display text-4xl leading-[1.02] font-semibold tracking-[-0.04em] text-balance sm:text-5xl">
               {title}
             </h1>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -95,7 +103,7 @@ export function AuthLayout({
             </p>
           </div>
 
-          <Card className="border-primary/12 bg-card/88 py-0 shadow-[0_26px_70px_-42px_rgba(25,50,42,0.45)] backdrop-blur-sm">
+          <Card className="border-primary/12 bg-card/88 py-0 shadow-[0_26px_70px_-42px_rgba(40,30,90,0.3)] backdrop-blur-sm">
             <CardContent className="p-5 sm:p-7">{children}</CardContent>
           </Card>
 

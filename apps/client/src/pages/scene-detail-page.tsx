@@ -145,7 +145,7 @@ export function SceneDetailPage() {
             {data.seriesTitle}
           </span>
         </div>
-        <h1 className="mt-3 font-display text-4xl leading-none font-medium tracking-[-0.045em] sm:text-6xl">
+        <h1 className="mt-3 font-display text-4xl leading-none font-semibold tracking-[-0.045em] sm:text-6xl">
           {data.title}
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
@@ -188,7 +188,7 @@ export function SceneDetailPage() {
                 <MessageCircle aria-hidden="true" />
                 Llamada con {data.agentName}
               </Badge>
-              <h2 className="mt-4 font-display text-3xl leading-[1] font-medium tracking-[-0.025em]">
+              <h2 className="mt-4 font-display text-3xl leading-[1] font-semibold tracking-[-0.025em]">
                 {readyToPractice
                   ? 'Ya viste la escena. Ahora responde.'
                   : 'Convierte la escena en conversación.'}
@@ -253,7 +253,7 @@ export function SceneDetailPage() {
       <div>
         <div className="mb-3 flex items-center gap-2">
           <Sparkles className="size-4 text-[var(--chart-1)]" aria-hidden="true" />
-          <h2 className="font-display text-2xl font-medium tracking-[-0.025em]">
+          <h2 className="font-display text-2xl font-semibold tracking-[-0.025em]">
             Lo que dicen
           </h2>
         </div>

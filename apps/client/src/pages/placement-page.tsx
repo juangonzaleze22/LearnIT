@@ -128,7 +128,7 @@ export function PlacementPage() {
               <Target aria-hidden="true" />
               Diagnóstico adaptativo
             </Badge>
-            <h1 className="mt-5 font-display text-4xl leading-[0.98] font-medium tracking-[-0.04em] text-balance sm:text-6xl">
+            <h1 className="mt-5 font-display text-4xl leading-[0.98] font-semibold tracking-[-0.04em] text-balance sm:text-6xl">
               Descubre desde dónde hablar.
             </h1>
             <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -137,16 +137,16 @@ export function PlacementPage() {
             </p>
 
             <div className="mt-7 grid gap-3 text-sm sm:grid-cols-3">
-              <div className="rounded-2xl bg-secondary/70 p-4">
-                <p className="font-display text-2xl">8</p>
+              <div className="module-lavender rounded-2xl p-4">
+                <p className="font-display text-2xl font-semibold">8</p>
                 <p className="mt-1 text-xs text-muted-foreground">preguntas adaptativas</p>
               </div>
-              <div className="rounded-2xl bg-accent/70 p-4">
-                <p className="font-display text-2xl">~5 min</p>
+              <div className="module-peach rounded-2xl p-4">
+                <p className="font-display text-2xl font-semibold">~5 min</p>
                 <p className="mt-1 text-xs text-muted-foreground">sin preparación</p>
               </div>
-              <div className="rounded-2xl bg-primary/8 p-4">
-                <p className="font-display text-2xl">A1–B2</p>
+              <div className="module-mint rounded-2xl p-4">
+                <p className="font-display text-2xl font-semibold">A1–B2</p>
                 <p className="mt-1 text-xs text-muted-foreground">nivel estimado</p>
               </div>
             </div>
@@ -197,7 +197,7 @@ export function PlacementPage() {
             <p className="mt-6 text-[0.68rem] font-bold tracking-[0.16em] text-[var(--chart-1)] uppercase">
               Tu nivel estimado
             </p>
-            <p className="mt-2 font-display text-7xl leading-none font-medium tracking-[-0.06em]">
+            <p className="mt-2 font-display text-7xl leading-none font-semibold tracking-[-0.06em]">
               {result.estimatedCefr}
             </p>
             <p className="mx-auto mt-5 max-w-md text-sm leading-relaxed text-muted-foreground">

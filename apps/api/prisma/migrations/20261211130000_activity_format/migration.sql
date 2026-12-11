@@ -1,0 +1,5 @@
+-- CreateEnum
+CREATE TYPE "ActivityFormat" AS ENUM ('MULTIPLE_CHOICE', 'LISTEN_SELECT', 'IMAGE_SELECT', 'WORD_BANK', 'MATCH_PAIRS', 'PRONUNCIATION');
+
+-- AlterTable
+ALTER TABLE "lesson_activities" ADD COLUMN "format" "ActivityFormat" NOT NULL DEFAULT 'MULTIPLE_CHOICE';

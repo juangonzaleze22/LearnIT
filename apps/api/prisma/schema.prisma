@@ -29,6 +29,15 @@ enum ActivityType {
   READING
 }
 
+enum ActivityFormat {
+  MULTIPLE_CHOICE
+  LISTEN_SELECT
+  IMAGE_SELECT
+  WORD_BANK
+  MATCH_PAIRS
+  PRONUNCIATION
+}
+
 enum PlacementStatus {
   IN_PROGRESS
   COMPLETED
@@ -64,6 +73,7 @@ model User {
   placementSessions PlacementSession[]
   sceneSessions     ScenePracticeSession[]
   savedWords        SavedWord[]
+  studyDays         StudyDay[]
 
   @@map("users")
 }
@@ -138,12 +148,13 @@ model Lesson {
 model LessonActivity {
   id            String       @id @default(uuid()) @db.Uuid
   lessonId      String       @map("lesson_id") @db.Uuid
-  code          String       @unique @db.VarChar(80)
+  code          String         @unique @db.VarChar(80)
   type          ActivityType
+  format        ActivityFormat @default(MULTIPLE_CHOICE)
   position      Int
   content       Json
-  correctAnswer Json         @map("correct_answer")
-  explanation   String       @db.VarChar(500)
+  correctAnswer Json           @map("correct_answer")
+  explanation   String         @db.VarChar(500)
   lesson        Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   reviewCards   ReviewCard[]
 
@@ -331,6 +342,18 @@ model ScenePracticeTurn {
 
   @@unique([sessionId, sequence])
   @@map("scene_practice_turns")
+}
+
+model StudyDay {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  date      DateTime @db.Date
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId, date])
+  @@map("study_days")
 }
 
 model SavedWord {

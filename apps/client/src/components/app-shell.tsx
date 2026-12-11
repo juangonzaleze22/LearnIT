@@ -18,8 +18,8 @@ function navClasses(isActive: boolean) {
   return cn(
     'flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-colors',
     isActive
-      ? 'bg-primary text-primary-foreground shadow-sm'
-      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+      ? 'bg-primary text-primary-foreground shadow-[0_8px_18px_-10px_var(--primary)]'
+      : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground',
   );
 }
 
@@ -40,8 +40,8 @@ export function AppShell() {
   }
 
   return (
-    <div className="min-h-dvh bg-background">
-      <header className="safe-shell-header sticky top-0 z-40 border-b bg-background/88 backdrop-blur-xl">
+    <div className="app-ambient relative min-h-dvh overflow-x-clip bg-background">
+      <header className="safe-shell-header sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-8">
           <Link to="/app" aria-label="Ir al inicio de tu espacio">
             <Brand />
@@ -87,7 +87,7 @@ export function AppShell() {
       </main>
 
       <nav
-        className="safe-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t bg-background/94 backdrop-blur-xl sm:hidden"
+        className="safe-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-background/94 backdrop-blur-xl sm:hidden"
         aria-label="Navegación móvil"
       >
         <div className="mx-auto grid max-w-md grid-cols-5 px-1">

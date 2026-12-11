@@ -94,7 +94,7 @@ export function HomePage() {
               Inglés que se habla, no solo se estudia
             </div>
 
-            <h1 className="max-w-[12ch] font-display text-[clamp(3.4rem,8vw,6.4rem)] leading-[0.88] font-medium tracking-[-0.055em] text-balance">
+            <h1 className="max-w-[12ch] font-display text-[clamp(3.4rem,8vw,6.4rem)] leading-[0.88] font-semibold tracking-[-0.055em] text-balance">
               Habla inglés como si lo{' '}
               <span className="relative whitespace-nowrap text-[var(--chart-1)] italic">
                 vivieras.
@@ -157,7 +157,7 @@ export function HomePage() {
             <div className="absolute -inset-5 -z-10 rounded-[2.5rem] bg-[var(--chart-2)]/8 blur-2xl" />
             <Card
               id="escena"
-              className="scene-surface overflow-hidden border-white/10 py-0 text-[oklch(0.97_0.015_92)] shadow-[0_35px_90px_-35px_rgba(10,40,72,0.65)]"
+              className="scene-surface overflow-hidden border-white/10 py-0 text-[oklch(0.97_0.015_92)] shadow-[0_35px_90px_-35px_rgba(40,30,90,0.55)]"
             >
               <div className="relative min-h-[455px] overflow-hidden p-6 sm:aspect-[4/3] sm:min-h-0 sm:p-7">
                 <div className="scene-noise pointer-events-none absolute inset-0" />
@@ -211,7 +211,7 @@ export function HomePage() {
                 </div>
               </div>
 
-              <div className="relative border-t border-white/10 bg-[#0b2a45]/88 p-5 sm:p-6">
+              <div className="relative border-t border-white/10 bg-[#201a3d]/90 p-5 sm:p-6">
                 <div className="flex gap-3">
                   <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--chart-1)] text-white">
                     <MessageCircleMore className="size-4" aria-hidden="true" />
@@ -241,7 +241,7 @@ export function HomePage() {
               <p className="text-xs font-bold tracking-[0.16em] text-[var(--chart-1)] uppercase">
                 Un método con intención
               </p>
-              <h2 className="mt-3 max-w-2xl font-display text-4xl leading-[1.02] font-medium tracking-[-0.035em] sm:text-5xl">
+              <h2 className="mt-3 max-w-2xl font-display text-4xl leading-[1.02] font-semibold tracking-[-0.035em] sm:text-5xl">
                 Entiende, responde y corrige. En ese orden.
               </h2>
             </div>
@@ -265,7 +265,7 @@ export function HomePage() {
                       {step.number}
                     </span>
                   </div>
-                  <h3 className="mt-8 font-display text-[1.65rem] leading-[1.1] font-medium tracking-[-0.025em]">
+                  <h3 className="mt-8 font-display text-[1.65rem] leading-[1.1] font-semibold tracking-[-0.025em]">
                     {step.title}
                   </h3>
                   <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
@@ -293,7 +293,7 @@ export function HomePage() {
               <p className="text-xs font-bold tracking-[0.16em] text-[var(--chart-1)] uppercase">
                 Fase 2 · Ruta y diagnóstico
               </p>
-              <h2 className="mt-3 font-display text-4xl leading-none font-medium tracking-[-0.035em] sm:text-5xl">
+              <h2 className="mt-3 font-display text-4xl leading-none font-semibold tracking-[-0.035em] sm:text-5xl">
                 La base ya está en pie.
               </h2>
             </div>

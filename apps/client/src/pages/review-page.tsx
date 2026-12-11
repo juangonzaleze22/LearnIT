@@ -92,7 +92,7 @@ export function ReviewPage() {
             <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
               <Sparkles className="size-7" aria-hidden="true" />
             </span>
-            <h1 className="mt-6 font-display text-4xl leading-none font-medium tracking-[-0.04em]">
+            <h1 className="mt-6 font-display text-4xl leading-none font-semibold tracking-[-0.04em]">
               Repaso al día.
             </h1>
             <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
@@ -131,7 +131,7 @@ export function ReviewPage() {
         <p className="text-[0.68rem] font-bold tracking-[0.16em] text-[var(--chart-1)] uppercase">
           Repaso inteligente
         </p>
-        <h1 className="mt-2 font-display text-4xl leading-none font-medium tracking-[-0.04em] sm:text-5xl">
+        <h1 className="mt-2 font-display text-4xl leading-none font-semibold tracking-[-0.04em] sm:text-5xl">
           Una más.
         </h1>
       </div>

@@ -7,12 +7,13 @@ import {
 import type { Prisma } from '@prisma/client';
 
 import { PrismaService } from '../../prisma/prisma.service';
+import { StreakService } from '../progress/streak.service';
 import { VoiceService } from '../voice/voice.service';
+import { approximateWordTimestamps } from '../voice/timestamps';
 import type {
   ConversationFeedback,
   ConversationHistoryItem,
   SpokenSegment,
-  SynthesizedSpeech,
   WordTimestamp,
 } from '../voice/voice.types';
 
@@ -29,6 +30,25 @@ type SessionWithScene = Prisma.ScenePracticeSessionGetPayload<{
   };
 };
 
+export interface PreparedSceneTurn {
+  turnId: string;
+  meta: {
+    turnId: string;
+    sequence: number;
+    userTranscript: string;
+    agentReply: string;
+    spokenText: string;
+    feedback: ConversationFeedback;
+    canContinue: boolean;
+  };
+  segments: SpokenSegment[];
+}
+
+export type SceneTurnStreamEvent =
+  | { type: 'audio'; data: string; sampleRate: number }
+  | { type: 'done'; durationSeconds: number; wordTimestamps: WordTimestamp[] }
+  | { type: 'error'; message: string };
+
 @Injectable()
 export class ScenePracticeService {
   private readonly logger = new Logger(ScenePracticeService.name);
@@ -36,6 +56,7 @@ export class ScenePracticeService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly voice: VoiceService,
+    private readonly streak: StreakService,
   ) {}
 
   async getSession(userId: string, sessionId: string) {
@@ -74,12 +95,12 @@ export class ScenePracticeService {
     };
   }
 
-  async submitTurn(
+  async prepareTurn(
     userId: string,
     sessionId: string,
     audio: Buffer,
     mimeType: string,
-  ) {
+  ): Promise<PreparedSceneTurn> {
     const session = await this.loadSession(userId, sessionId);
 
     if (session.status !== 'ACTIVE') {
@@ -99,11 +120,6 @@ export class ScenePracticeService {
     }
 
     const vocabulary = session.scene.terms.map((term) => term.term);
-    const transcript = await this.voice.transcribe(audio, mimeType, vocabulary);
-
-    if (!transcript.trim()) {
-      throw new BadRequestException('No pudimos entender lo que dijiste.');
-    }
 
     const history: ConversationHistoryItem[] = [
       { role: 'agent', text: session.scene.openingLine },
@@ -124,11 +140,16 @@ export class ScenePracticeService {
       agentRole: session.scene.agentRole,
       level: user?.estimatedCefr ?? session.scene.cefrMin,
       focusTerms: vocabulary,
-      transcript,
       audio,
       audioMimeType: mimeType,
       history: history.slice(-8),
     });
+    const transcript = conversation.transcript.trim();
+
+    if (!transcript) {
+      throw new BadRequestException('No pudimos entender lo que dijiste.');
+    }
+
     const englishParts = [
       conversation.feedback.naturalVersion,
       conversation.reply,
@@ -153,17 +174,6 @@ export class ScenePracticeService {
       .map((part) => part.trim())
       .filter(Boolean)
       .join(' ');
-    let speech: SynthesizedSpeech | null = null;
-
-    try {
-      speech = await this.voice.synthesizeSegments(spokenSegments);
-    } catch (error) {
-      this.logger.warn(
-        `Reply TTS failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
-
-    const timestamps = speech?.wordTimestamps ?? [];
     const sequence = session.turns.length + 1;
     const savedTurn = await this.prisma.scenePracticeTurn.create({
       data: {
@@ -172,20 +182,83 @@ export class ScenePracticeService {
         userTranscript: transcript,
         agentReply: conversation.reply,
         feedback: this.toJson(conversation.feedback),
-        wordTimestamps: this.toJson(timestamps),
+        wordTimestamps: this.toJson([]),
       },
     });
 
+    await this.streak.recordActivity(userId);
+
     return {
       turnId: savedTurn.id,
-      sequence,
-      userTranscript: transcript,
-      agentReply: conversation.reply,
-      spokenText,
-      feedback: conversation.feedback,
-      audio: speech,
-      canContinue: sequence < MAX_TURNS,
+      meta: {
+        turnId: savedTurn.id,
+        sequence,
+        userTranscript: transcript,
+        agentReply: conversation.reply,
+        spokenText,
+        feedback: conversation.feedback,
+        canContinue: sequence < MAX_TURNS,
+      },
+      segments: spokenSegments,
     };
+  }
+
+  async *streamTurnAudio(
+    prepared: PreparedSceneTurn,
+    signal?: AbortSignal,
+  ): AsyncGenerator<SceneTurnStreamEvent> {
+    const textForTimestamps = prepared.segments
+      .map((segment) => segment.text)
+      .join(' ');
+    let sampleRate = 24000;
+    let totalBytes = 0;
+
+    try {
+      for await (const chunk of this.voice.streamSynthesize(
+        prepared.segments,
+        signal,
+      )) {
+        sampleRate = chunk.sampleRate || sampleRate;
+        totalBytes += chunk.data.length;
+        yield {
+          type: 'audio',
+          data: chunk.data.toString('base64'),
+          sampleRate,
+        };
+      }
+    } catch (error) {
+      if (signal?.aborted) {
+        return;
+      }
+
+      this.logger.warn(
+        `Reply TTS stream failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      yield {
+        type: 'error',
+        message: 'No pudimos generar la voz. Puedes leer la respuesta.',
+      };
+      return;
+    }
+
+    const durationSeconds = sampleRate > 0 ? totalBytes / (sampleRate * 2) : 0;
+    const wordTimestamps = approximateWordTimestamps(
+      textForTimestamps,
+      durationSeconds,
+    );
+
+    try {
+      await this.prisma.scenePracticeTurn.update({
+        where: { id: prepared.turnId },
+        data: { wordTimestamps: this.toJson(wordTimestamps) },
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Could not persist turn timestamps: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+
+    yield { type: 'done', durationSeconds, wordTimestamps };
   }
 
   async endSession(userId: string, sessionId: string) {

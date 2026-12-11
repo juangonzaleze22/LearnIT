@@ -5,6 +5,7 @@ import type { AuthenticatedPrincipal } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurriculumService } from './curriculum.service';
+import { CheckAnswerDto } from './dto/check-answer.dto';
 import { CompleteLessonDto } from './dto/complete-lesson.dto';
 
 @ApiTags('curriculum')
@@ -33,6 +34,16 @@ export class CurriculumController {
     @Param('lessonId', ParseUUIDPipe) lessonId: string,
   ) {
     return this.curriculumService.getLesson(user.id, lessonId);
+  }
+
+  @Post('lessons/:lessonId/check')
+  @ApiOperation({ summary: 'Corrige una actividad sin revelar la respuesta correcta' })
+  checkAnswer(
+    @CurrentUser() user: AuthenticatedPrincipal,
+    @Param('lessonId', ParseUUIDPipe) lessonId: string,
+    @Body() dto: CheckAnswerDto,
+  ) {
+    return this.curriculumService.checkAnswer(user.id, lessonId, dto);
   }
 
   @Post('lessons/:lessonId/complete')

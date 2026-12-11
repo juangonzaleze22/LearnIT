@@ -1,15 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { authorizedRequest } from '@/features/auth/session';
+import { ApiError } from '@/features/auth/auth-api';
+import { authorizedFetch, authorizedRequest } from '@/features/auth/session';
 
 import type {
   SceneDetail,
   SceneSessionStart,
   SceneSessionSummary,
   SceneSummary,
-  SceneTurn,
+  SceneTurnMeta,
+  SceneTurnStreamEvent,
   SynthesizedSpeech,
   WordLookup,
+  WordTimestamp,
 } from './types';
 
 export function useScenes() {
@@ -34,17 +37,105 @@ export function startSceneSession(sceneId: string): Promise<SceneSessionStart> {
   });
 }
 
-export async function submitSceneTurn(
+export interface SceneTurnStreamHandlers {
+  onTurn?: (meta: SceneTurnMeta) => void;
+  onAudio?: (chunk: { data: string; sampleRate: number }) => void;
+  onDone?: (info: {
+    durationSeconds: number;
+    wordTimestamps: WordTimestamp[];
+  }) => void;
+  onError?: (message: string) => void;
+}
+
+export async function streamSceneTurn(
   sessionId: string,
   audio: Blob,
-): Promise<SceneTurn> {
+  handlers: SceneTurnStreamHandlers,
+  signal?: AbortSignal,
+): Promise<void> {
   const formData = new FormData();
   formData.append('audio', audio, 'turn.wav');
 
-  return authorizedRequest<SceneTurn>(`/practice/scene-sessions/${sessionId}/turns`, {
-    method: 'POST',
-    body: formData,
-  });
+  const response = await authorizedFetch(
+    `/practice/scene-sessions/${sessionId}/turns`,
+    {
+      method: 'POST',
+      body: formData,
+      headers: { Accept: 'application/x-ndjson' },
+      signal,
+    },
+  );
+
+  if (!response.ok) {
+    let message = 'No pudimos procesar tu respuesta.';
+
+    try {
+      const payload = (await response.json()) as { message?: string | string[] };
+      message = Array.isArray(payload.message)
+        ? payload.message.join(' ')
+        : (payload.message ?? message);
+    } catch {
+      // Keep the generic message when the body is not JSON.
+    }
+
+    throw new ApiError(message, response.status);
+  }
+
+  if (!response.body) {
+    throw new ApiError('No pudimos procesar tu respuesta.', 0);
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+
+      if (done) {
+        break;
+      }
+
+      buffer += decoder.decode(value, { stream: true });
+
+      let newlineIndex: number;
+
+      while ((newlineIndex = buffer.indexOf('\n')) >= 0) {
+        const line = buffer.slice(0, newlineIndex).trim();
+        buffer = buffer.slice(newlineIndex + 1);
+
+        if (!line) {
+          continue;
+        }
+
+        let event: SceneTurnStreamEvent;
+
+        try {
+          event = JSON.parse(line) as SceneTurnStreamEvent;
+        } catch {
+          continue;
+        }
+
+        switch (event.type) {
+          case 'turn':
+            handlers.onTurn?.(event);
+            break;
+          case 'audio':
+            handlers.onAudio?.(event);
+            break;
+          case 'done':
+            handlers.onDone?.(event);
+            break;
+          case 'error':
+            handlers.onError?.(event.message);
+            break;
+        }
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
 }
 
 export function endSceneSession(sessionId: string): Promise<SceneSessionSummary> {

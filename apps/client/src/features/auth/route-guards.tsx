@@ -4,6 +4,7 @@ import { Brand } from '@/components/brand';
 import { Spinner } from '@/components/ui/spinner';
 
 import { useAuth } from './auth-provider';
+import { isNativePlatform } from './platform';
 
 function SessionLoader({ label }: { label: string }) {
   return (
@@ -19,6 +20,20 @@ function SessionLoader({ label }: { label: string }) {
       </div>
     </div>
   );
+}
+
+export function LandingRoute() {
+  const { status } = useAuth();
+
+  if (isNativePlatform) {
+    if (status === 'loading') {
+      return <SessionLoader label="Comprobando tu sesión" />;
+    }
+
+    return <Navigate to={status === 'authenticated' ? '/app' : '/login'} replace />;
+  }
+
+  return <Outlet />;
 }
 
 export function GuestRoute() {

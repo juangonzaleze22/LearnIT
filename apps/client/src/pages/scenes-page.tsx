@@ -7,6 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { useScenes } from '@/features/scenes/scene-api';
 import type { SceneSummary } from '@/features/scenes/types';
+import { cn } from '@/lib/utils';
 
 const LEVEL_ORDER: SceneSummary['cefrMin'][] = ['A1', 'A2', 'B1', 'B2', 'C1'];
 
@@ -22,7 +23,7 @@ function SceneCard({ scene }: { scene: SceneSummary }) {
   return (
     <Link
       to={`/app/scenes/${scene.id}`}
-      className="group overflow-hidden rounded-[1.5rem] border bg-card transition-all hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-lg"
+      className="pop-card group overflow-hidden rounded-[1.6rem] border bg-card transition-all hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-lg"
     >
       <div className="relative aspect-video overflow-hidden bg-primary">
         <img
@@ -44,7 +45,7 @@ function SceneCard({ scene }: { scene: SceneSummary }) {
         <p className="text-[0.65rem] font-bold tracking-[0.13em] text-[var(--chart-1)] uppercase">
           {scene.seriesTitle}
         </p>
-        <h2 className="mt-2 font-display text-3xl leading-none font-medium tracking-[-0.03em]">
+        <h2 className="mt-2 font-display text-3xl leading-none font-semibold tracking-[-0.03em]">
           {scene.title}
         </h2>
         <div className="mt-4 flex items-center justify-between gap-3 text-xs text-muted-foreground">
@@ -77,7 +78,7 @@ export function ScenesPage() {
           </p>
           <Badge variant="outline">Fase 3</Badge>
         </div>
-        <h1 className="mt-3 max-w-[15ch] font-display text-4xl leading-[0.96] font-medium tracking-[-0.045em] text-balance sm:text-6xl">
+        <h1 className="mt-3 max-w-[15ch] font-display text-4xl leading-[0.96] font-semibold tracking-[-0.045em] text-balance sm:text-6xl">
           Mira una escena. Después, háblala.
         </h1>
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -92,21 +93,29 @@ export function ScenesPage() {
             icon: Headphones,
             title: 'Escucha con contexto',
             text: 'Subtítulos, vocabulario y una situación que se entiende.',
+            tone: 'module-mint',
           },
           {
             icon: MessageCircle,
             title: 'Habla con Maya',
             text: 'Una llamada guiada sobre lo que acabas de ver.',
+            tone: 'module-peach',
           },
           {
             icon: Sparkles,
             title: 'Fíjate en la letra',
             text: 'Las palabras se iluminan mientras Maya habla.',
+            tone: 'module-lavender',
           },
         ].map((item) => (
-          <Card key={item.title} className="py-0">
+          <Card key={item.title} className="pop-card gap-0 py-0">
             <CardContent className="p-5">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
+              <span
+                className={cn(
+                  'flex size-10 items-center justify-center rounded-xl text-foreground',
+                  item.tone,
+                )}
+              >
                 <item.icon className="size-4" aria-hidden="true" />
               </span>
               <p className="mt-5 font-bold">{item.title}</p>
@@ -138,7 +147,7 @@ export function ScenesPage() {
           {groupedScenes.map((group) => (
             <section key={group.level}>
               <div className="mb-4 flex items-baseline gap-3">
-                <h2 className="font-display text-2xl font-medium tracking-[-0.03em]">
+                <h2 className="font-display text-2xl font-semibold tracking-[-0.03em]">
                   {group.level}
                 </h2>
                 <p className="text-sm text-muted-foreground">

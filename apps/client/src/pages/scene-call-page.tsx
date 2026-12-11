@@ -23,7 +23,7 @@ import { ApiError } from '@/features/auth/auth-api';
 import {
   endSceneSession,
   startSceneSession,
-  submitSceneTurn,
+  streamSceneTurn,
   synthesizeSpeech,
   translateToSpanish,
   useScene,
@@ -60,6 +60,37 @@ function formatElapsed(totalSeconds: number) {
 
 function cleanWord(value: string): string {
   return value.replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, '');
+}
+
+function decodeBase64(value: string): Uint8Array {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+
+  return bytes;
+}
+
+function encodeBase64(chunks: Uint8Array[]): string {
+  const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+  const merged = new Uint8Array(total);
+  let offset = 0;
+
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.length;
+  }
+
+  let binary = '';
+  const block = 0x2000;
+
+  for (let index = 0; index < merged.length; index += block) {
+    binary += String.fromCharCode(...merged.subarray(index, index + block));
+  }
+
+  return btoa(binary);
 }
 
 function WordButtons({
@@ -143,7 +174,7 @@ function AgentSubtitles({
             className={cn(
               'rounded-md px-0.5 transition-colors',
               activeWord === index
-                ? 'bg-[#0b6e7e]/10 text-[#0b6e7e]'
+                ? 'bg-primary/10 text-primary'
                 : isFocus
                   ? 'font-bold text-primary hover:bg-secondary'
                   : 'hover:bg-secondary',
@@ -295,12 +326,19 @@ export function SceneCallPage() {
   const [translationLoading, setTranslationLoading] = useState(false);
   const [translationError, setTranslationError] = useState<string | null>(null);
   const translationCache = useRef(new Map<string, string>());
+  const turnAbortRef = useRef<AbortController | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [showHint, setShowHint] = useState(false);
   const recorder = usePcmRecorder();
   const player = useSpeechPlayer(() => {
     setCallState((current) => (current === 'speaking' ? 'ready' : current));
   });
+
+  useEffect(() => {
+    return () => {
+      turnAbortRef.current?.abort();
+    };
+  }, []);
 
   const ensureTranslation = useCallback(async (text: string) => {
     if (!text.trim()) {
@@ -426,26 +464,70 @@ export function SceneCallPage() {
 
       setCallState('processing');
 
-      try {
-        if (!session) {
-          throw new Error('La llamada no está activa.');
-        }
-
-        const turn = await submitSceneTurn(session.sessionId, audio);
-        setTurns((current) => [...current, turn]);
-        setLatestTurn(turn);
-        setActiveSpeech({
-          text: turn.spokenText ?? turn.agentReply,
-          audio: turn.audio,
-        });
-        await playAgentSpeech(turn.audio);
-      } catch (turnError) {
-        setError(
-          turnError instanceof ApiError
-            ? turnError.message
-            : 'No pudimos procesar tu respuesta.',
-        );
+      if (!session) {
         setCallState('ready');
+        setError('La llamada no está activa.');
+        return;
+      }
+
+      const controller = new AbortController();
+      turnAbortRef.current = controller;
+      const stream = player.startStream();
+      const audioParts: Uint8Array[] = [];
+      let sampleRate = 24000;
+
+      try {
+        await streamSceneTurn(
+          session.sessionId,
+          audio,
+          {
+            onTurn: (turn) => {
+              const nextTurn = { ...turn, audio: null };
+              setTurns((current) => [...current, nextTurn]);
+              setLatestTurn(nextTurn);
+              setActiveSpeech({
+                text: turn.spokenText ?? turn.agentReply,
+                audio: null,
+              });
+              setCallState('speaking');
+            },
+            onAudio: (chunk) => {
+              sampleRate = chunk.sampleRate;
+              audioParts.push(decodeBase64(chunk.data));
+              stream.push(chunk.data, chunk.sampleRate);
+            },
+            onDone: (info) => {
+              const speech: SynthesizedSpeech = {
+                audioBase64: encodeBase64(audioParts),
+                mimeType: `audio/pcm;rate=${sampleRate}`,
+                sampleRate,
+                durationSeconds: info.durationSeconds,
+                wordTimestamps: info.wordTimestamps,
+              };
+              setActiveSpeech((current) =>
+                current ? { ...current, audio: speech } : current,
+              );
+              stream.setTimestamps(info.wordTimestamps);
+            },
+            onError: (message) => setError(message),
+          },
+          controller.signal,
+        );
+
+        stream.end();
+      } catch (turnError) {
+        player.stop();
+
+        if (!controller.signal.aborted) {
+          setError(
+            turnError instanceof ApiError
+              ? turnError.message
+              : 'No pudimos procesar tu respuesta.',
+          );
+          setCallState('ready');
+        }
+      } finally {
+        turnAbortRef.current = null;
       }
 
       return;
@@ -466,11 +548,14 @@ export function SceneCallPage() {
   }
 
   function interruptAgent() {
+    turnAbortRef.current?.abort();
     player.stop();
     setCallState('ready');
   }
 
   async function handleEndCall() {
+    turnAbortRef.current?.abort();
+
     if (recorder.recording) {
       await recorder.stop();
     }
@@ -544,7 +629,7 @@ export function SceneCallPage() {
             <p className="mt-6 text-[0.68rem] font-bold tracking-[0.16em] text-[var(--chart-1)] uppercase">
               Llamada terminada
             </p>
-            <h1 className="mt-2 font-display text-4xl font-medium tracking-[-0.04em]">
+            <h1 className="mt-2 font-display text-4xl font-semibold tracking-[-0.04em]">
               {turns.length} {turns.length === 1 ? 'turno' : 'turnos'} de conversación.
             </h1>
             <div className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-2">
@@ -567,7 +652,7 @@ export function SceneCallPage() {
         {corrections.length > 0 ? (
           <Card className="py-0">
             <CardContent className="p-5">
-              <h2 className="font-display text-2xl font-medium tracking-[-0.025em]">
+              <h2 className="font-display text-2xl font-semibold tracking-[-0.025em]">
                 Para llevarte
               </h2>
               <div className="mt-4 space-y-3">
@@ -642,7 +727,7 @@ export function SceneCallPage() {
             <p className="mt-6 text-[0.65rem] font-bold tracking-[0.16em] text-white/45 uppercase">
               Llamada de práctica
             </p>
-            <h1 className="mt-2 font-display text-4xl font-medium tracking-[-0.035em]">
+            <h1 className="mt-2 font-display text-4xl font-semibold tracking-[-0.035em]">
               {scene.data.agentName}
             </h1>
             <p className="mt-2 text-sm text-white/55">{scene.data.agentRole}</p>
@@ -692,9 +777,9 @@ export function SceneCallPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Badge className="gap-1.5 rounded-full border-transparent bg-[var(--accent)]/10 px-3 py-1.5 text-[#0b6e7e]">
+        <Badge className="gap-1.5 rounded-full border-transparent bg-[var(--accent)]/10 px-3 py-1.5 text-[var(--accent)]">
           <span
-            className="size-1.5 animate-pulse rounded-full bg-[#0b6e7e]"
+            className="size-1.5 animate-pulse rounded-full bg-[var(--accent)]"
             aria-hidden="true"
           />
           En llamada

@@ -19,6 +19,11 @@ export interface SynthesizedSpeech {
   durationSeconds: number;
 }
 
+export interface SpeechChunk {
+  data: Buffer;
+  sampleRate: number;
+}
+
 export interface ConversationHistoryItem {
   role: 'user' | 'agent';
   text: string;
@@ -44,6 +49,7 @@ export interface ConversationFeedback {
 }
 
 export interface AgentConversationResult {
+  transcript: string;
   reply: string;
   feedback: ConversationFeedback;
 }
@@ -56,7 +62,6 @@ export interface SceneConversationContext {
   agentRole: string;
   level: string;
   focusTerms: string[];
-  transcript: string;
   audio: Buffer;
   audioMimeType: string;
   history: ConversationHistoryItem[];

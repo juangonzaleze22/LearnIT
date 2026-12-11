@@ -7,12 +7,14 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Res,
   UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import { memoryStorage } from 'multer';
 
 import type { AuthenticatedPrincipal } from '../auth/auth.types';
@@ -63,22 +65,55 @@ export class ScenePracticeController {
       required: ['audio'],
     },
   })
-  @ApiOperation({ summary: 'Envía un turno de voz y recibe la respuesta del coach' })
-  submitTurn(
+  @ApiOperation({
+    summary: 'Envía un turno de voz y recibe la respuesta del coach en streaming (NDJSON)',
+  })
+  async submitTurn(
     @CurrentUser() user: AuthenticatedPrincipal,
     @Param('sessionId', ParseUUIDPipe) sessionId: string,
-    @UploadedFile() audio?: Express.Multer.File,
-  ) {
+    @UploadedFile() audio: Express.Multer.File | undefined,
+    @Res() res: Response,
+  ): Promise<void> {
     if (!audio) {
       throw new BadRequestException('Falta el audio del turno.');
     }
 
-    return this.scenePracticeService.submitTurn(
+    const prepared = await this.scenePracticeService.prepareTurn(
       user.id,
       sessionId,
       audio.buffer,
       audio.mimetype,
     );
+
+    const abort = new AbortController();
+    res.on('close', () => abort.abort());
+
+    res.status(HttpStatus.OK);
+    res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders();
+
+    res.write(`${JSON.stringify({ type: 'turn', ...prepared.meta })}\n`);
+
+    try {
+      for await (const event of this.scenePracticeService.streamTurnAudio(
+        prepared,
+        abort.signal,
+      )) {
+        if (res.writableEnded || res.destroyed) {
+          break;
+        }
+
+        res.write(`${JSON.stringify(event)}\n`);
+      }
+    } catch {
+      abort.abort();
+    } finally {
+      if (!res.writableEnded && !res.destroyed) {
+        res.end();
+      }
+    }
   }
 
   @Post(':sessionId/end')

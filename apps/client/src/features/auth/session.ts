@@ -1,3 +1,5 @@
+import { apiBaseUrl } from '@/lib/api';
+
 import {
   ApiError,
   authenticatedRequest,
@@ -7,7 +9,7 @@ import {
   registerRequest,
 } from './auth-api';
 import type { AuthResponse, LoginInput, RegisterInput } from './auth.types';
-import { isNativePlatform } from './platform';
+import { clientPlatform, isNativePlatform } from './platform';
 import {
   readStoredRefreshToken,
   removeStoredRefreshToken,
@@ -125,6 +127,51 @@ export async function authorizedRequest<T>(path: string, init: RequestInit = {})
 
     return authenticatedRequest<T>(path, init, restored.accessToken);
   }
+}
+
+export async function authorizedFetch(
+  path: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  let token = accessToken;
+
+  if (!token) {
+    const restored = await refreshSession();
+
+    if (!restored) {
+      sessionExpiredHandler?.();
+      throw new ApiError('Tu sesión ha expirado.', 401);
+    }
+
+    token = restored.accessToken;
+  }
+
+  const perform = (bearer: string) => {
+    const requestHeaders = new Headers(init.headers);
+    requestHeaders.set('X-Client-Platform', clientPlatform);
+    requestHeaders.set('Authorization', `Bearer ${bearer}`);
+
+    return fetch(`${apiBaseUrl}${path}`, {
+      ...init,
+      credentials: 'include',
+      headers: requestHeaders,
+    });
+  };
+
+  let response = await perform(token);
+
+  if (response.status === 401) {
+    const restored = await refreshSession();
+
+    if (!restored) {
+      sessionExpiredHandler?.();
+      throw new ApiError('Tu sesión ha expirado.', 401);
+    }
+
+    response = await perform(restored.accessToken);
+  }
+
+  return response;
 }
 
 export async function logoutSession(): Promise<void> {

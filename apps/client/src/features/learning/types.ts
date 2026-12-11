@@ -2,12 +2,23 @@ import type { CefrLevel } from '@/features/auth/auth.types';
 
 export type LessonStatus = 'LOCKED' | 'UNLOCKED' | 'IN_PROGRESS' | 'COMPLETED';
 export type ActivityType = 'VOCABULARY' | 'GRAMMAR' | 'LISTENING' | 'READING';
+export type ActivityFormat =
+  | 'MULTIPLE_CHOICE'
+  | 'LISTEN_SELECT'
+  | 'IMAGE_SELECT'
+  | 'WORD_BANK'
+  | 'MATCH_PAIRS'
+  | 'PRONUNCIATION';
 
 export interface LearningSummary {
   estimatedCefr: CefrLevel | null;
   totalLessons: number;
   completedLessons: number;
   dueReviews: number;
+  streak: {
+    current: number;
+    week: boolean[];
+  };
   currentLesson: {
     id: string;
     slug: string;
@@ -59,20 +70,78 @@ export interface CurriculumPath {
 export interface ChoiceOption {
   id: string;
   text: string;
+  audioText?: string;
+  image?: string;
 }
 
 export interface ActivityContent {
   prompt: string;
   question: string;
   options: ChoiceOption[];
+  audioText?: string;
+  hint?: string;
+}
+
+export interface WordBankContent {
+  prompt: string;
+  question: string;
+  words: ChoiceOption[];
+  hint?: string;
+}
+
+export interface PronunciationContent {
+  prompt: string;
+  targetPhrase: string;
+  translationEs: string | null;
+  audioText: string | null;
+  hint?: string;
+}
+
+export interface MatchPair {
+  id: string;
+  left: string;
+  right: string;
+}
+
+export interface MatchPairsContent {
+  prompt: string;
+  pairs: MatchPair[];
+  hint?: string;
+}
+
+export type ExerciseContent =
+  | ActivityContent
+  | WordBankContent
+  | PronunciationContent
+  | MatchPairsContent;
+
+export function isChoiceContent(content: ExerciseContent): content is ActivityContent {
+  return 'options' in content;
+}
+
+export function isWordBankContent(content: ExerciseContent): content is WordBankContent {
+  return 'words' in content;
+}
+
+export function isPronunciationContent(
+  content: ExerciseContent,
+): content is PronunciationContent {
+  return 'targetPhrase' in content;
+}
+
+export function isMatchPairsContent(
+  content: ExerciseContent,
+): content is MatchPairsContent {
+  return 'pairs' in content;
 }
 
 export interface LessonActivityView {
   id: string;
   code: string;
   type: ActivityType;
+  format: ActivityFormat;
   position: number;
-  content: ActivityContent;
+  content: ExerciseContent;
 }
 
 export interface LessonDetail {
@@ -98,9 +167,25 @@ export interface LessonDetail {
 export interface LessonFeedback {
   activityId: string;
   isCorrect: boolean;
-  selectedOptionId: string;
-  correctOptionId: string;
+  firstIsCorrect?: boolean;
+  selectedOptionId: string | null;
+  correctOptionId: string | null;
+  selectedWords?: string[] | null;
+  correctWords?: string[] | null;
+  firstSelectedOptionId?: string | null;
+  firstSelectedWords?: string[] | null;
   explanation: string;
+}
+
+export interface CheckAnswerResult {
+  isCorrect: boolean;
+  explanation: string | null;
+}
+
+export interface LessonAnswerPayload {
+  activityId: string;
+  optionId?: string;
+  words?: string[];
 }
 
 export interface CompleteLessonResult {

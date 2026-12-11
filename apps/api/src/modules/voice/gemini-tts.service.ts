@@ -7,7 +7,8 @@ import {
   retryDelayMs,
   sleep,
 } from '../../common/retry';
-import type { SynthesizedSpeech, WordTimestamp } from './voice.types';
+import type { SpeechChunk, SynthesizedSpeech } from './voice.types';
+import { approximateWordTimestamps } from './timestamps';
 
 interface GeminiTtsResponse {
   steps?: Array<{
@@ -39,7 +40,7 @@ export class GeminiTtsService {
 
     const model = this.config.get<string>(
       'GEMINI_TTS_MODEL',
-      'gemini-3.8-flash-lite-tts',
+      'gemini-3.8-flash-tts',
     );
     const voice = this.config.get<string>('GEMINI_TTS_VOICE', 'Sulafat');
     const style = this.config.get<string>('GEMINI_TTS_STYLE', 'warm and friendly');
@@ -136,10 +137,7 @@ export class GeminiTtsService {
           mimeType: `audio/pcm;rate=${sampleRate}`,
           sampleRate,
           durationSeconds,
-          wordTimestamps: this.approximateTimestamps(
-            this.stripVocalTags(text),
-            durationSeconds,
-          ),
+          wordTimestamps: approximateWordTimestamps(text, durationSeconds),
         };
       } catch (error) {
         if (error instanceof ServiceUnavailableException) {
@@ -170,26 +168,185 @@ export class GeminiTtsService {
     );
   }
 
-  private stripVocalTags(text: string): string {
-    return text.replace(/<[^>]+>/g, ' ');
-  }
+  async *streamSynthesize(
+    text: string,
+    signal?: AbortSignal,
+  ): AsyncGenerator<SpeechChunk> {
+    const apiKey = this.config.get<string>('GEMINI_API_KEY');
 
-  private approximateTimestamps(text: string, duration: number): WordTimestamp[] {
-    const words = text
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean);
-
-    if (words.length === 0) {
-      return [];
+    if (!apiKey) {
+      throw new ServiceUnavailableException('Gemini no está configurado.');
     }
 
-    const step = duration / words.length;
+    const model = this.config.get<string>(
+      'GEMINI_TTS_MODEL',
+      'gemini-3.8-flash-tts',
+    );
+    const voice = this.config.get<string>('GEMINI_TTS_VOICE', 'Sulafat');
+    const baseUrl = this.config.get<string>(
+      'GEMINI_BASE_URL',
+      'https://generativelanguage.googleapis.com/v1beta',
+    );
+    const payload = {
+      contents: [{ role: 'user', parts: [{ text }] }],
+      generationConfig: {
+        responseModalities: ['AUDIO'],
+        speechConfig: {
+          voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } },
+        },
+      },
+    };
+    const url = `${baseUrl.replace(/\/$/, '')}/models/${model}:streamGenerateContent?alt=sse`;
 
-    return words.map((word, index) => ({
-      word,
-      start: Number((index * step).toFixed(3)),
-      end: Number(((index + 1) * step).toFixed(3)),
-    }));
+    let response: Response | null = null;
+
+    for (let attempt = 1; attempt <= GEMINI_RETRY_ATTEMPTS; attempt += 1) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'x-goog-api-key': apiKey,
+            'Content-Type': 'application/json',
+            Accept: 'text/event-stream',
+          },
+          body: JSON.stringify(payload),
+          signal,
+        });
+
+        if (!res.ok) {
+          const detail = await res.text();
+
+          if (isRetryableStatus(res.status) && attempt < GEMINI_RETRY_ATTEMPTS) {
+            this.logger.warn(
+              `[gemini-tts] stream status=${res.status} attempt=${attempt}; retrying`,
+            );
+            await sleep(retryDelayMs(attempt));
+            continue;
+          }
+
+          this.logger.error(
+            `[gemini-tts] stream status=${res.status}: ${detail.slice(0, 300)}`,
+          );
+          throw new ServiceUnavailableException(
+            isRetryableStatus(res.status)
+              ? 'La voz está saturada ahora mismo. Puedes leer la respuesta o reintentar en unos segundos.'
+              : 'No pudimos generar la voz con Gemini.',
+          );
+        }
+
+        response = res;
+        break;
+      } catch (error) {
+        if (error instanceof ServiceUnavailableException) {
+          throw error;
+        }
+
+        if (attempt < GEMINI_RETRY_ATTEMPTS && !signal?.aborted) {
+          this.logger.warn(
+            `[gemini-tts] stream network error attempt=${attempt}; retrying`,
+          );
+          await sleep(retryDelayMs(attempt));
+          continue;
+        }
+
+        throw new ServiceUnavailableException(
+          'No pudimos generar la voz con Gemini.',
+        );
+      }
+    }
+
+    if (!response?.body) {
+      throw new ServiceUnavailableException('Gemini TTS no devolvió audio.');
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let sampleRate = 24000;
+    let totalBytes = 0;
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+
+        if (done) {
+          break;
+        }
+
+        buffer += decoder.decode(value, { stream: true });
+
+        let newlineIndex: number;
+
+        while ((newlineIndex = buffer.indexOf('\n')) >= 0) {
+          const line = buffer.slice(0, newlineIndex).trim();
+          buffer = buffer.slice(newlineIndex + 1);
+
+          if (!line.startsWith('data:')) {
+            continue;
+          }
+
+          const parsed = this.parseStreamEvent(line.slice(5).trim());
+
+          if (!parsed) {
+            continue;
+          }
+
+          const rateMatch = /rate=(\d+)/i.exec(parsed.mimeType);
+          if (rateMatch) {
+            sampleRate = Number(rateMatch[1]) || sampleRate;
+          }
+
+          totalBytes += parsed.data.length;
+          yield { data: parsed.data, sampleRate };
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
+
+    const durationSeconds = totalBytes / (sampleRate * 2);
+
+    this.logger.log(
+      `[usage] tts(stream) provider=gemini model=${model} voice=${voice} chars=${text.length} audioSeconds=${durationSeconds.toFixed(1)}`,
+    );
+  }
+
+  private parseStreamEvent(
+    raw: string,
+  ): { data: Buffer; mimeType: string } | null {
+    if (!raw || raw === '[DONE]') {
+      return null;
+    }
+
+    let json: unknown;
+
+    try {
+      json = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+
+    const parts = (
+      json as {
+        candidates?: Array<{
+          content?: {
+            parts?: Array<{
+              inlineData?: { data?: string; mimeType?: string };
+            }>;
+          };
+        }>;
+      }
+    ).candidates?.[0]?.content?.parts;
+
+    const part = parts?.find((item) => Boolean(item.inlineData?.data));
+
+    if (!part?.inlineData?.data) {
+      return null;
+    }
+
+    return {
+      data: Buffer.from(part.inlineData.data, 'base64'),
+      mimeType: part.inlineData.mimeType ?? '',
+    };
   }
 }

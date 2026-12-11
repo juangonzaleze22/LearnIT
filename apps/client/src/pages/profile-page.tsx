@@ -74,7 +74,7 @@ export function ProfilePage() {
         <p className="mt-6 text-[0.68rem] font-bold tracking-[0.16em] text-[var(--chart-1)] uppercase">
           Cuenta y preferencias
         </p>
-        <h1 className="mt-2 font-display text-4xl leading-none font-medium tracking-[-0.04em] sm:text-5xl">
+        <h1 className="mt-2 font-display text-4xl leading-none font-semibold tracking-[-0.04em] sm:text-5xl">
           Tu perfil.
         </h1>
         <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
@@ -84,7 +84,7 @@ export function ProfilePage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-2xl font-medium tracking-[-0.025em]">
+          <CardTitle className="font-display text-2xl font-semibold tracking-[-0.025em]">
             Datos personales
           </CardTitle>
         </CardHeader>

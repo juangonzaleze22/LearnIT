@@ -4,30 +4,43 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { LessonStatus } from '@prisma/client';
+import { ActivityFormat, LessonStatus } from '@prisma/client';
 import type { CefrLevel, LessonActivity, Prisma } from '@prisma/client';
 
 import { PrismaService } from '../../prisma/prisma.service';
-import type { CompleteLessonDto } from './dto/complete-lesson.dto';
-import { readActivityContent, readCorrectOptionId } from './lesson-content';
+import { StreakService } from '../progress/streak.service';
+import type { CheckAnswerDto } from './dto/check-answer.dto';
+import type { CompleteLessonDto, LessonAnswerDto } from './dto/complete-lesson.dto';
+import {
+  readActivityContent,
+  readCorrectOptionId,
+  readExerciseContent,
+  readWordBankOrder,
+} from './lesson-content';
 
 const PASSING_SCORE = 80;
 
 @Injectable()
 export class CurriculumService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly streak: StreakService,
+  ) {}
 
   async getSummary(userId: string) {
     const path = await this.ensurePath(userId);
     const completedLessons = path.orderedLessons.filter(
       (lesson) => path.progressByLesson.get(lesson.id)?.status === LessonStatus.COMPLETED,
     ).length;
-    const dueReviews = await this.prisma.reviewCard.count({
-      where: {
-        userId,
-        dueAt: { lte: new Date() },
-      },
-    });
+    const [dueReviews, streak] = await Promise.all([
+      this.prisma.reviewCard.count({
+        where: {
+          userId,
+          dueAt: { lte: new Date() },
+        },
+      }),
+      this.streak.getSummary(userId),
+    ]);
     const currentLesson =
       path.orderedLessons.find((lesson) => {
         const status = path.progressByLesson.get(lesson.id)?.status;
@@ -44,6 +57,7 @@ export class CurriculumService {
       totalLessons: path.orderedLessons.length,
       completedLessons,
       dueReviews,
+      streak,
       currentLesson: currentLesson
         ? {
             id: currentLesson.id,
@@ -163,9 +177,53 @@ export class CurriculumService {
         id: activity.id,
         code: activity.code,
         type: activity.type,
+        format: activity.format,
         position: activity.position,
-        content: readActivityContent(activity.content),
+        content: readExerciseContent(activity.format, activity.content),
       })),
+    };
+  }
+
+  async checkAnswer(userId: string, lessonId: string, dto: CheckAnswerDto) {
+    const path = await this.ensurePath(userId);
+    const progress = path.progressByLesson.get(lessonId);
+
+    if (!progress || progress.status === LessonStatus.LOCKED) {
+      throw new ForbiddenException('Esta lección todavía está bloqueada.');
+    }
+
+    const lesson = await this.prisma.lesson.findUnique({
+      where: { id: lessonId },
+      include: { activities: true },
+    });
+
+    if (!lesson) {
+      throw new NotFoundException('Lección no encontrada.');
+    }
+
+    const activity = lesson.activities.find((item) => item.id === dto.activityId);
+
+    if (!activity) {
+      throw new NotFoundException('Actividad no encontrada.');
+    }
+
+    if (!this.isScorableFormat(activity.format)) {
+      throw new BadRequestException('Esta actividad no se corrige aquí.');
+    }
+
+    if (activity.format === ActivityFormat.WORD_BANK) {
+      if (!dto.words?.length) {
+        throw new BadRequestException('Falta el orden de las palabras.');
+      }
+    } else if (!dto.optionId) {
+      throw new BadRequestException('Falta la opción seleccionada.');
+    }
+
+    const grade = this.gradeActivity(activity, dto);
+
+    return {
+      isCorrect: grade.isCorrect,
+      explanation: grade.isCorrect ? activity.explanation : null,
     };
   }
 
@@ -188,38 +246,44 @@ export class CurriculumService {
       throw new ForbiddenException('Esta lección todavía está bloqueada.');
     }
 
-    const answerIds = dto.answers.map((answer) => answer.activityId);
-
-    if (new Set(answerIds).size !== answerIds.length) {
-      throw new BadRequestException('No puedes enviar dos respuestas para la misma actividad.');
-    }
-
-    const answerByActivity = new Map(
-      dto.answers.map((answer) => [answer.activityId, answer.optionId]),
+    const scorableActivities = lesson.activities.filter((activity) =>
+      this.isScorableFormat(activity.format),
     );
-    const feedback = lesson.activities.map((activity) => {
-      const correctOptionId = readCorrectOptionId(activity.correctAnswer);
-      const selectedOptionId = answerByActivity.get(activity.id) ?? '';
-
-      return {
-        activityId: activity.id,
-        isCorrect: selectedOptionId === correctOptionId,
-        selectedOptionId,
-        correctOptionId,
-        explanation: activity.explanation,
-      };
-    });
-    const correctCount = feedback.filter((item) => item.isCorrect).length;
-    const totalCount = feedback.length;
+    const finalAnswers = this.indexAnswers(dto.answers, scorableActivities, 'answers');
+    const firstAnswers = this.indexAnswers(
+      dto.firstAnswers ?? dto.answers,
+      scorableActivities,
+      'firstAnswers',
+    );
+    const graded = scorableActivities.map((activity) => ({
+      activity,
+      finalGrade: this.gradeActivity(activity, finalAnswers.get(activity.id)),
+      firstGrade: this.gradeActivity(activity, firstAnswers.get(activity.id)),
+    }));
+    const feedback = graded.map(({ activity, finalGrade, firstGrade }) => ({
+      activityId: activity.id,
+      isCorrect: finalGrade.isCorrect,
+      firstIsCorrect: firstGrade.isCorrect,
+      selectedOptionId: finalGrade.selectedOptionId,
+      correctOptionId: finalGrade.correctOptionId,
+      selectedWords: finalGrade.selectedWords,
+      correctWords: finalGrade.correctWords,
+      firstSelectedOptionId: firstGrade.selectedOptionId,
+      firstSelectedWords: firstGrade.selectedWords,
+      explanation: activity.explanation,
+    }));
+    const correctCount = graded.filter(({ firstGrade }) => firstGrade.isCorrect).length;
+    const totalCount = graded.length;
     const score = totalCount === 0 ? 0 : Math.round((correctCount / totalCount) * 100);
     const passed = score >= PASSING_SCORE;
     const attempts = progress.attempts + 1;
     const bestScore = Math.max(progress.bestScore ?? 0, score);
     const now = new Date();
     const nextLesson = this.findNextLesson(path.orderedLessons, lessonId);
-    const incorrectActivities = lesson.activities.filter(
-      (activity) => !feedback.find((item) => item.activityId === activity.id)?.isCorrect,
-    );
+    const incorrectActivities = graded
+      .filter(({ firstGrade }) => !firstGrade.isCorrect)
+      .map(({ activity }) => activity)
+      .filter((activity) => this.isChoiceFormat(activity.format));
 
     await this.prisma.$transaction(async (transaction) => {
       await transaction.userLessonProgress.update({
@@ -250,6 +314,8 @@ export class CurriculumService {
       }
     });
 
+    await this.streak.recordActivity(userId);
+
     return {
       lessonId,
       score,
@@ -267,6 +333,83 @@ export class CurriculumService {
           }
         : null,
     };
+  }
+
+  private indexAnswers(
+    answers: LessonAnswerDto[],
+    activities: LessonActivity[],
+    label: string,
+  ) {
+    const validIds = new Set(activities.map((activity) => activity.id));
+    const byActivity = new Map<string, LessonAnswerDto>();
+
+    for (const answer of answers) {
+      if (!validIds.has(answer.activityId)) {
+        throw new BadRequestException(
+          'Hay una respuesta para una actividad que no pertenece a esta lección.',
+        );
+      }
+
+      if (byActivity.has(answer.activityId)) {
+        throw new BadRequestException('No puedes enviar dos respuestas para la misma actividad.');
+      }
+
+      if (!answer.optionId && !answer.words) {
+        throw new BadRequestException(`La respuesta de ${label} está incompleta.`);
+      }
+
+      byActivity.set(answer.activityId, answer);
+    }
+
+    return byActivity;
+  }
+
+  private gradeActivity(
+    activity: LessonActivity,
+    answer: Pick<LessonAnswerDto, 'optionId' | 'words'> | undefined,
+  ) {
+    if (activity.format === ActivityFormat.WORD_BANK) {
+      const correctWords = readWordBankOrder(activity.correctAnswer);
+      const selectedWords = answer?.words ?? [];
+
+      return {
+        isCorrect:
+          selectedWords.length === correctWords.length &&
+          selectedWords.every((word, index) => word === correctWords[index]),
+        selectedOptionId: null,
+        correctOptionId: null,
+        selectedWords,
+        correctWords,
+      };
+    }
+
+    const correctOptionId = readCorrectOptionId(activity.correctAnswer);
+    const selectedOptionId = answer?.optionId ?? '';
+
+    return {
+      isCorrect: selectedOptionId === correctOptionId,
+      selectedOptionId,
+      correctOptionId,
+      selectedWords: null,
+      correctWords: null,
+    };
+  }
+
+  private isScorableFormat(format: ActivityFormat) {
+    return (
+      format === ActivityFormat.MULTIPLE_CHOICE ||
+      format === ActivityFormat.LISTEN_SELECT ||
+      format === ActivityFormat.IMAGE_SELECT ||
+      format === ActivityFormat.WORD_BANK
+    );
+  }
+
+  private isChoiceFormat(format: ActivityFormat) {
+    return (
+      format === ActivityFormat.MULTIPLE_CHOICE ||
+      format === ActivityFormat.LISTEN_SELECT ||
+      format === ActivityFormat.IMAGE_SELECT
+    );
   }
 
   private async createReviewCard(

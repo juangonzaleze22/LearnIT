@@ -37,43 +37,6 @@ export class GeminiService {
 
   constructor(private readonly config: ConfigService) {}
 
-  async transcribe(
-    audio: Buffer,
-    mimeType: string,
-    vocabulary: string[] = [],
-  ): Promise<string> {
-    const model = this.config.get<string>('GEMINI_TRANSCRIBE_MODEL', 'gemini-3.5-transcribe');
-    const payload = {
-      contents: [
-        {
-          parts: [
-            {
-              inlineData: {
-                mimeType,
-                data: audio.toString('base64'),
-              },
-            },
-          ],
-        },
-      ],
-      generationConfig: {
-        audioTranscriptionConfig: {
-          languageCodes: ['en-US'],
-          ...(vocabulary.length > 0 ? { customVocabulary: vocabulary.slice(0, 100) } : {}),
-        },
-      },
-    };
-
-    const response = await this.request(model, payload);
-    const text = this.extractText(response).trim();
-
-    if (!text) {
-      throw new ServiceUnavailableException('No pudimos entender el audio.');
-    }
-
-    return text;
-  }
-
   async converse(context: SceneConversationContext): Promise<AgentConversationResult> {
     const model = this.config.get<string>('GEMINI_CHAT_MODEL', 'gemini-3.5-flash-lite');
     const history = context.history
@@ -82,8 +45,9 @@ export class GeminiService {
       .join('\n');
     const prompt = [
       'You are Maya, a warm bilingual tutor who teaches English to Spanish speakers.',
-      'The learner has just watched a scene and is now talking with you by voice.',
-      'Stay in the context of the scene. Do not imitate or clone any actor.',
+      'The learner has just watched a scene and is now talking with you by voice. You receive their spoken audio.',
+      'First, transcribe verbatim in English what the learner said into the "transcript" field. Transcribe exactly, without correcting it.',
+      'Then respond to what the learner said. Stay in the context of the scene. Do not imitate or clone any actor.',
       'Your spoken turn is played in this order: overallEs (Spanish), then naturalVersion (English), then reply (English).',
       'Reply in English in at most two short sentences, then ask exactly one natural follow-up question. Keep it under 220 characters.',
       'Keep the whole spoken turn short: it is read aloud by a voice, and brevity sounds better and costs less.',
@@ -92,7 +56,6 @@ export class GeminiService {
       `Your role: ${context.agentRole}.`,
       `Useful expressions from the scene: ${context.focusTerms.join(', ')}.`,
       `Conversation so far:\n${history || 'This is the first learner turn.'}`,
-      `The learner just said: "${context.transcript}"`,
       'Also provide tutor feedback that will be read aloud in Spanish:',
       '- overallEs: the Spanish coaching note the learner will HEAR. At most two short spoken sentences, under 220 characters. Say what they did well or almost, then the single most important correction, and one practical pronunciation tip if it applies. Sound like a friendly tutor talking, not writing. Keep English words to a minimum. Do not mention scores. End with a short cue that leads into naturalVersion, like "Ahora escucha y repite."',
       '- naturalVersion: the corrected, natural English version of what they said, spoken right after overallEs. One short phrase, at most 10 words, that the learner can repeat after you. Never a long paraphrase.',
@@ -123,6 +86,7 @@ export class GeminiService {
         responseSchema: {
           type: 'OBJECT',
           properties: {
+            transcript: { type: 'STRING' },
             reply: { type: 'STRING' },
             feedback: {
               type: 'OBJECT',
@@ -174,7 +138,7 @@ export class GeminiService {
               ],
             },
           },
-          required: ['reply', 'feedback'],
+          required: ['transcript', 'reply', 'feedback'],
         },
       },
     };
@@ -187,6 +151,7 @@ export class GeminiService {
     }
 
     return {
+      transcript: typeof parsed.transcript === 'string' ? parsed.transcript.trim() : '',
       reply: parsed.reply.trim(),
       feedback: this.normalizeFeedback(parsed.feedback),
     };

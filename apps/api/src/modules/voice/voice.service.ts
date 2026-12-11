@@ -7,6 +7,7 @@ import { GeminiService } from './gemini.service';
 import type {
   AgentConversationResult,
   SceneConversationContext,
+  SpeechChunk,
   SpeechLanguage,
   SpokenSegment,
   SynthesizedSpeech,
@@ -57,21 +58,9 @@ export class VoiceService {
     );
   }
 
-  async transcribe(
-    audio: Buffer,
-    mimeType: string,
-    vocabulary: string[],
-  ): Promise<string> {
-    if (this.useMock) {
-      return 'I would give a concrete example from my last job and explain the result.';
-    }
-
-    return this.gemini.transcribe(audio, mimeType, vocabulary);
-  }
-
   async converse(context: SceneConversationContext): Promise<AgentConversationResult> {
     if (this.useMock) {
-      return this.mockConversation(context.transcript);
+      return this.mockConversation();
     }
 
     return this.gemini.converse(context);
@@ -116,6 +105,45 @@ export class VoiceService {
     );
 
     return this.mergeSpeech(synthesized);
+  }
+
+  async *streamSynthesize(
+    segments: SpokenSegment[],
+    signal?: AbortSignal,
+  ): AsyncGenerator<SpeechChunk> {
+    const parts = segments.filter((segment) => segment.text.trim().length > 0);
+
+    if (parts.length === 0) {
+      throw new Error('No hay texto para sintetizar.');
+    }
+
+    if (this.useMock) {
+      const speech = this.mockSpeech(
+        parts.map((segment) => segment.text.trim()).join(' '),
+      );
+      yield {
+        data: Buffer.from(speech.audioBase64, 'base64'),
+        sampleRate: speech.sampleRate,
+      };
+      return;
+    }
+
+    if (this.ttsProvider === 'gemini') {
+      const text = parts
+        .map((segment) => segment.text.trim())
+        .join(' <short pause> ');
+
+      yield* this.geminiTts.streamSynthesize(text, signal);
+      return;
+    }
+
+    for (const part of parts) {
+      const speech = await this.synthesize(part.text, part.language);
+      yield {
+        data: Buffer.from(speech.audioBase64, 'base64'),
+        sampleRate: speech.sampleRate,
+      };
+    }
   }
 
   private mergeSpeech(parts: SynthesizedSpeech[]): SynthesizedSpeech {
@@ -183,8 +211,12 @@ export class VoiceService {
     return this.gemini.lookupWord(term, sentence, sceneContext);
   }
 
-  private mockConversation(transcript: string): AgentConversationResult {
+  private mockConversation(): AgentConversationResult {
+    const transcript =
+      'I would give a concrete example from my last job and explain the result.';
+
     return {
+      transcript,
       reply:
         'That makes sense, and you gave a clear direction. A concrete result would make it even stronger. What changed because of what you did?',
       feedback: {

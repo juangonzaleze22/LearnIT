@@ -22,23 +22,45 @@ async function openFirstLesson(page: Page) {
     page.getByRole('heading', { name: /Tu camino\.|La ruta\./ }),
   ).toBeVisible();
   await page.getByRole('link', { name: /Hello, I'm/ }).click();
-  await expect(page.getByText(/^Pregunta 1 de 2$/)).toBeVisible();
+  await expect(page.getByText(/^Pregunta 1 de 6$/)).toBeVisible();
 }
 
-async function answerFirstLesson(page: Page, correct: boolean) {
-  await page
-    .getByRole('group', { name: 'Opciones para la pregunta 1' })
-    .getByRole('button', { name: correct ? 'am' : 'is', exact: true })
-    .click();
-  await page.getByRole('button', { name: 'Siguiente pregunta' }).click();
-  await page
-    .getByRole('group', { name: 'Opciones para la pregunta 2' })
-    .getByRole('button', {
-      name: correct ? 'Good afternoon.' : 'Good night.',
-      exact: true,
-    })
-    .click();
-  await page.getByRole('button', { name: 'Comprobar lección' }).click();
+async function chooseOption(page: Page, name: string) {
+  await page.getByRole('button', { name, exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+}
+
+async function continueFeedback(page: Page) {
+  await page.getByRole('button', { name: 'Continuar' }).click();
+}
+
+async function answerFirstLesson(
+  page: Page,
+  options: { wrongGreeting?: boolean } = {},
+) {
+  await chooseOption(page, 'am');
+  await continueFeedback(page);
+
+  await chooseOption(
+    page,
+    options.wrongGreeting ? 'Good night.' : 'Good afternoon.',
+  );
+  await continueFeedback(page);
+
+  await chooseOption(page, 'sol');
+  await continueFeedback(page);
+
+  await chooseOption(page, 'Good morning.');
+  await continueFeedback(page);
+
+  await page.getByRole('button', { name: 'I', exact: true }).click();
+  await page.getByRole('button', { name: 'am', exact: true }).click();
+  await page.getByRole('button', { name: 'Ana', exact: true }).click();
+  await page.getByRole('button', { name: 'Comprobar' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await continueFeedback(page);
+
+  await page.getByRole('button', { name: 'No puedo hablar ahora' }).click();
 }
 
 test.describe('Adaptive learning journey', () => {
@@ -78,27 +100,29 @@ test.describe('Adaptive learning journey', () => {
     await expect(page.getByRole('link', { name: /Hello, I'm/ })).toBeVisible();
   });
 
-  test('fails, creates a review, retries successfully and unlocks the next lesson', async ({
+  test('keeps the first-pass score, retries mistakes and creates a review card', async ({
     page,
   }, testInfo) => {
     const email = uniqueEmail(testInfo.project.name, 'learning');
     await registerUser(page, email);
     await openFirstLesson(page);
 
-    await answerFirstLesson(page, false);
-    await expect(page.getByText('Sigue practicando')).toBeVisible();
-    await expect(page.getByText('Tus errores ya están en Repaso')).toBeVisible();
+    await answerFirstLesson(page, { wrongGreeting: true });
+    await expect(page.getByText('Repaso rápido')).toBeVisible();
+    await page.getByRole('button', { name: 'Repasar ahora' }).click();
 
-    await page.getByRole('button', { name: 'Repetir lección' }).click();
-    await answerFirstLesson(page, true);
+    await expect(page.getByText(/^Repaso 1 de 1$/)).toBeVisible();
+    await chooseOption(page, 'Good afternoon.');
+    await page.getByRole('button', { name: 'Ver resumen' }).click();
+
     await expect(page.getByText('Lección completada')).toBeVisible();
-
+    await expect(page.getByText('80%')).toBeVisible();
     await page.getByRole('link', { name: 'Ver la ruta' }).click();
     await expect(page.getByRole('link', { name: /Where are you from\?/ })).toBeVisible();
 
     await page.goto('/app/review');
     await expect(page.getByRole('heading', { name: 'Una más.' })).toBeVisible();
-    await expect(page.getByText('2 pendientes')).toBeVisible();
+    await expect(page.getByText('1 pendientes')).toBeVisible();
     await page.getByTestId('review-option').first().click();
     await page.getByRole('button', { name: 'Comprobar' }).click();
     await expect(page.getByText(/^(Bien recuperado|Volverá pronto)$/)).toBeVisible();

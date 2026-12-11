@@ -3,6 +3,7 @@ import type { Prisma, ReviewCard } from '@prisma/client';
 
 import { PrismaService } from '../../prisma/prisma.service';
 import { readActivityContent } from '../curriculum/lesson-content';
+import { StreakService } from '../progress/streak.service';
 import type { AnswerReviewDto } from './dto/answer-review.dto';
 
 interface ReviewContent {
@@ -12,7 +13,10 @@ interface ReviewContent {
 
 @Injectable()
 export class ReviewsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly streak: StreakService,
+  ) {}
 
   async getSummary(userId: string) {
     const due = await this.prisma.reviewCard.count({
@@ -60,6 +64,8 @@ export class ReviewsService {
       where: { id: card.id },
       data: schedule,
     });
+
+    await this.streak.recordActivity(userId);
 
     const remainingDue = await this.prisma.reviewCard.count({
       where: { userId, dueAt: { lte: new Date() } },

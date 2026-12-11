@@ -3,30 +3,48 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsOptional,
   IsString,
   IsUUID,
   MaxLength,
   ValidateNested,
 } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class LessonAnswerDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   activityId!: string;
 
-  @ApiProperty({ example: 'a' })
+  @ApiPropertyOptional({ example: 'a' })
+  @IsOptional()
   @IsString()
   @MaxLength(40)
-  optionId!: string;
+  optionId?: string;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(60, { each: true })
+  words?: string[];
 }
 
 export class CompleteLessonDto {
   @ApiProperty({ type: [LessonAnswerDto] })
   @IsArray()
   @ArrayMinSize(1)
-  @ArrayMaxSize(20)
+  @ArrayMaxSize(40)
   @ValidateNested({ each: true })
   @Type(() => LessonAnswerDto)
   answers!: LessonAnswerDto[];
+
+  @ApiPropertyOptional({ type: [LessonAnswerDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(40)
+  @ValidateNested({ each: true })
+  @Type(() => LessonAnswerDto)
+  firstAnswers?: LessonAnswerDto[];
 }

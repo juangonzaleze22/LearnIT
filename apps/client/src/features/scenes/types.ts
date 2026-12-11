@@ -117,6 +117,14 @@ export interface SceneTurn {
   canContinue: boolean;
 }
 
+export type SceneTurnMeta = Omit<SceneTurn, 'audio'>;
+
+export type SceneTurnStreamEvent =
+  | ({ type: 'turn' } & SceneTurnMeta)
+  | { type: 'audio'; data: string; sampleRate: number }
+  | { type: 'done'; durationSeconds: number; wordTimestamps: WordTimestamp[] }
+  | { type: 'error'; message: string };
+
 export interface SceneSessionSummary {
   sessionId: string;
   status: 'COMPLETED';

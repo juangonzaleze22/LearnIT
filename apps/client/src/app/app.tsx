@@ -6,7 +6,7 @@ import { AppShell } from '@/components/app-shell';
 import { AuthProvider } from '@/features/auth/auth-provider';
 import { LoginPage } from '@/features/auth/login-page';
 import { RegisterPage } from '@/features/auth/register-page';
-import { GuestRoute, ProtectedRoute } from '@/features/auth/route-guards';
+import { GuestRoute, LandingRoute, ProtectedRoute } from '@/features/auth/route-guards';
 import { AppHomePage } from '@/pages/app-home-page';
 import { HomePage } from '@/pages/home-page';
 import { LearningPathPage } from '@/pages/learning-path-page';
@@ -44,7 +44,9 @@ export function App() {
         <BrowserRouter>
           <ScrollToTop />
           <Routes>
-            <Route path="/" element={<HomePage />} />
+            <Route element={<LandingRoute />}>
+              <Route path="/" element={<HomePage />} />
+            </Route>
 
             <Route element={<GuestRoute />}>
               <Route path="/login" element={<LoginPage />} />
