@@ -7,6 +7,11 @@ import {
   SceneRightsStatus,
 } from '@prisma/client';
 
+import { a1CategoryUnits } from './seed/content/a1';
+import { a2CategoryUnits } from './seed/content/a2';
+import { b1CategoryUnits } from './seed/content/b1';
+import { b2CategoryUnits } from './seed/content/b2';
+
 const prisma = new PrismaClient();
 
 interface ActivitySeed {
@@ -17,6 +22,7 @@ interface ActivitySeed {
   question: string;
   options?: Array<{ id: string; text: string; audioText?: string; image?: string }>;
   words?: Array<{ id: string; text: string }>;
+  pairs?: Array<{ id: string; left: string; right: string }>;
   targetPhrase?: string;
   translationEs?: string;
   audioText?: string;
@@ -38,6 +44,8 @@ interface UnitSeed {
   slug: string;
   title: string;
   description: string;
+  category?: string;
+  icon?: string;
   lessons: LessonSeed[];
 }
 
@@ -62,6 +70,8 @@ const curriculum: SectionSeed[] = [
         slug: 'a1-u1-introductions',
         title: 'Presentarte',
         description: 'Tu nombre, tu origen y las primeras respuestas naturales.',
+        category: 'common',
+        icon: 'MessageCircle',
         lessons: [
           {
             slug: 'a1-l1-hello',
@@ -368,6 +378,8 @@ const curriculum: SectionSeed[] = [
         slug: 'a2-u1-routines',
         title: 'Rutinas y planes',
         description: 'Habla de lo que haces normalmente y de lo que viene después.',
+        category: 'home',
+        icon: 'CalendarClock',
         lessons: [
           {
             slug: 'a2-l1-daily-routine',
@@ -680,6 +692,8 @@ const curriculum: SectionSeed[] = [
         slug: 'b1-u1-tell-your-story',
         title: 'Tell your story',
         description: 'Narra experiencias y reacciona a lo que ocurre.',
+        category: 'conversation',
+        icon: 'MessagesSquare',
         lessons: [
           {
             slug: 'b1-l1-story',
@@ -998,6 +1012,8 @@ const curriculum: SectionSeed[] = [
         slug: 'b2-u1-take-a-position',
         title: 'Take a position',
         description: 'Argumenta, concede y elige el registro adecuado.',
+        category: 'opinion',
+        icon: 'Scale',
         lessons: [
           {
             slug: 'b2-l1-register',
@@ -1314,6 +1330,456 @@ const curriculum: SectionSeed[] = [
   },
 ];
 
+const a1Section = curriculum.find((section) => section.slug === 'a1-first-steps');
+
+if (a1Section) {
+  a1Section.units.push(...(a1CategoryUnits as unknown as UnitSeed[]));
+}
+
+const a2Section = curriculum.find((section) => section.slug === 'a2-everyday-life');
+
+if (a2Section) {
+  a2Section.units.push(...(a2CategoryUnits as unknown as UnitSeed[]));
+}
+
+const b1Section = curriculum.find((section) => section.slug === 'b1-real-conversations');
+
+if (b1Section) {
+  b1Section.units.push(...(b1CategoryUnits as unknown as UnitSeed[]));
+}
+
+const b2Section = curriculum.find((section) => section.slug === 'b2-nuance-opinion');
+
+if (b2Section) {
+  b2Section.units.push(...(b2CategoryUnits as unknown as UnitSeed[]));
+}
+
+const extraLessons: Array<{ unitSlug: string; lesson: LessonSeed }> = [
+  {
+    unitSlug: 'a1-u9-studies',
+    lesson: {
+      slug: 'a1-l4-my-school',
+      title: 'My school',
+      description: 'Habla de tu escuela y de lo que hay cerca con there is y there are.',
+      estimatedMinutes: 9,
+      activities: [
+        {
+          code: 'a1-l4-a1',
+          type: ActivityType.GRAMMAR,
+          prompt: 'Elige la forma correcta.',
+          question: '___ a library in my school.',
+          options: [
+            { id: 'a', text: 'There is' },
+            { id: 'b', text: 'There are' },
+            { id: 'c', text: 'It have' },
+          ],
+          correctOptionId: 'a',
+          explanation: 'Con un sustantivo singular usamos "There is".',
+        },
+        {
+          code: 'a1-l4-a2',
+          type: ActivityType.VOCABULARY,
+          prompt: 'Completa la frase.',
+          question: 'I ___ to school by bus.',
+          options: [
+            { id: 'a', text: 'go' },
+            { id: 'b', text: 'goes' },
+            { id: 'c', text: 'going' },
+          ],
+          correctOptionId: 'a',
+          explanation: 'Con "I" usamos "go": I go to school.',
+        },
+        {
+          code: 'a1-l4-a3',
+          type: ActivityType.VOCABULARY,
+          format: ActivityFormat.IMAGE_SELECT,
+          prompt: 'Escucha y elige la imagen.',
+          question: 'Toca la imagen que corresponde.',
+          audioText: 'school',
+          options: [
+            { id: 'a', text: 'casa', image: '/art/emoji/house_3d.png', audioText: 'house' },
+            { id: 'b', text: 'escuela', image: '/art/emoji/school_3d.png', audioText: 'school' },
+            { id: 'c', text: 'autobús', image: '/art/emoji/bus_3d.png', audioText: 'bus' },
+            { id: 'd', text: 'libros', image: '/art/emoji/books_3d.png', audioText: 'books' },
+          ],
+          correctOptionId: 'b',
+          explanation: 'School significa escuela.',
+          hint: 'Es el lugar donde estudias.',
+        },
+        {
+          code: 'a1-l4-a4',
+          type: ActivityType.LISTENING,
+          format: ActivityFormat.LISTEN_SELECT,
+          prompt: 'Escucha y elige la frase.',
+          question: '¿Qué frase escuchaste?',
+          audioText: 'There are twenty students in my class.',
+          options: [
+            { id: 'a', text: 'There is a library in my school.' },
+            { id: 'b', text: 'There are twenty students in my class.' },
+            { id: 'c', text: 'I go to school by bus.' },
+            { id: 'd', text: 'My school is very small.' },
+          ],
+          correctOptionId: 'b',
+          explanation: 'There are twenty students in my class habla de los estudiantes.',
+          hint: 'Fíjate en twenty students.',
+        },
+        {
+          code: 'a1-l4-a5',
+          type: ActivityType.GRAMMAR,
+          format: ActivityFormat.WORD_BANK,
+          prompt: 'Ordena la frase.',
+          question: 'Hay una biblioteca en mi escuela.',
+          words: [
+            { id: 'w1', text: 'There' },
+            { id: 'w2', text: 'is' },
+            { id: 'w3', text: 'a' },
+            { id: 'w4', text: 'library' },
+            { id: 'w5', text: 'in' },
+            { id: 'w6', text: 'my' },
+            { id: 'w7', text: 'school' },
+            { id: 'w8', text: 'are' },
+          ],
+          wordOrder: ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7'],
+          explanation: 'La frase es There is a library in my school.',
+          hint: 'There is va seguido de un sustantivo singular.',
+        },
+        {
+          code: 'a1-l4-a6',
+          type: ActivityType.LISTENING,
+          format: ActivityFormat.PRONUNCIATION,
+          prompt: 'Di la frase en voz alta.',
+          question: '',
+          targetPhrase: 'There is a library in my school.',
+          translationEs: 'Hay una biblioteca en mi escuela.',
+          audioText: 'There is a library in my school.',
+          explanation: 'Frase útil para describir tu escuela.',
+          hint: 'Enlaza there is como una sola unidad.',
+        },
+      ],
+    },
+  },
+  {
+    unitSlug: 'a2-u3-shopping',
+    lesson: {
+      slug: 'a2-l4-shopping',
+      title: 'At the store',
+      description: 'Pide precios, cantidades y resuelve una compra sencilla.',
+      estimatedMinutes: 10,
+      activities: [
+        {
+          code: 'a2-l4-a1',
+          type: ActivityType.GRAMMAR,
+          prompt: 'Completa la pregunta.',
+          question: 'How ___ is this T-shirt?',
+          options: [
+            { id: 'a', text: 'much' },
+            { id: 'b', text: 'many' },
+            { id: 'c', text: 'cost' },
+          ],
+          correctOptionId: 'a',
+          explanation: 'Con precios usamos "How much".',
+        },
+        {
+          code: 'a2-l4-a2',
+          type: ActivityType.VOCABULARY,
+          prompt: 'Elige la expresión natural.',
+          question: 'I would like to ___ this jacket.',
+          options: [
+            { id: 'a', text: 'try on' },
+            { id: 'b', text: 'try in' },
+            { id: 'c', text: 'trying' },
+          ],
+          correctOptionId: 'a',
+          explanation: '"Try on" significa probarse ropa.',
+        },
+        {
+          code: 'a2-l4-a3',
+          type: ActivityType.VOCABULARY,
+          format: ActivityFormat.IMAGE_SELECT,
+          prompt: 'Escucha y elige la imagen.',
+          question: 'Toca la imagen que corresponde.',
+          audioText: 'money',
+          options: [
+            { id: 'a', text: 'dinero', image: '/art/emoji/money_bag_3d.png', audioText: 'money' },
+            { id: 'b', text: 'manzana', image: '/art/emoji/red_apple_3d.png', audioText: 'apple' },
+            { id: 'c', text: 'autobús', image: '/art/emoji/bus_3d.png', audioText: 'bus' },
+            { id: 'd', text: 'portátil', image: '/art/emoji/laptop_3d.png', audioText: 'laptop' },
+          ],
+          correctOptionId: 'a',
+          explanation: 'Money significa dinero.',
+          hint: 'Lo necesitas para pagar en la tienda.',
+        },
+        {
+          code: 'a2-l4-a4',
+          type: ActivityType.LISTENING,
+          format: ActivityFormat.LISTEN_SELECT,
+          prompt: 'Escucha y elige la pregunta.',
+          question: '¿Qué pregunta escuchaste?',
+          audioText: 'How much does it cost?',
+          options: [
+            { id: 'a', text: 'How many do you need?' },
+            { id: 'b', text: 'How much does it cost?' },
+            { id: 'c', text: 'Where is the store?' },
+            { id: 'd', text: 'When does it open?' },
+          ],
+          correctOptionId: 'b',
+          explanation: 'How much does it cost pregunta el precio.',
+          hint: 'Fíjate en how much.',
+        },
+        {
+          code: 'a2-l4-a5',
+          type: ActivityType.GRAMMAR,
+          format: ActivityFormat.WORD_BANK,
+          prompt: 'Ordena la pregunta.',
+          question: '¿Cuánto cuesta esta chaqueta?',
+          words: [
+            { id: 'w1', text: 'How' },
+            { id: 'w2', text: 'much' },
+            { id: 'w3', text: 'does' },
+            { id: 'w4', text: 'this' },
+            { id: 'w5', text: 'jacket' },
+            { id: 'w6', text: 'cost' },
+            { id: 'w7', text: 'many' },
+          ],
+          wordOrder: ['w1', 'w2', 'w3', 'w4', 'w5', 'w6'],
+          explanation: 'La pregunta es How much does this jacket cost?',
+          hint: 'Does va antes del sujeto en las preguntas con he/she/it.',
+        },
+        {
+          code: 'a2-l4-a6',
+          type: ActivityType.LISTENING,
+          format: ActivityFormat.PRONUNCIATION,
+          prompt: 'Di la pregunta en voz alta.',
+          question: '',
+          targetPhrase: 'How much does this jacket cost?',
+          translationEs: '¿Cuánto cuesta esta chaqueta?',
+          audioText: 'How much does this jacket cost?',
+          explanation: 'Pregunta básica para conocer un precio.',
+          hint: 'Enlaza how much y marca cost al final.',
+        },
+      ],
+    },
+  },
+  {
+    unitSlug: 'b1-u1-tell-your-story',
+    lesson: {
+      slug: 'b1-l4-advice',
+      title: 'Giving advice',
+      description: 'Da consejos con should, why don’t you y had better.',
+      estimatedMinutes: 11,
+      activities: [
+        {
+          code: 'b1-l4-a1',
+          type: ActivityType.GRAMMAR,
+          prompt: 'Elige la forma correcta.',
+          question: 'You ___ see a doctor.',
+          options: [
+            { id: 'a', text: 'should' },
+            { id: 'b', text: 'should to' },
+            { id: 'c', text: 'are should' },
+          ],
+          correctOptionId: 'a',
+          explanation: 'Should va seguido del verbo sin to: should see.',
+        },
+        {
+          code: 'b1-l4-a2',
+          type: ActivityType.READING,
+          prompt: 'Lee y elige el mejor consejo.',
+          question: 'A friend says: "I am exhausted." What is the best advice?',
+          options: [
+            { id: 'a', text: "Why don't you take a break?" },
+            { id: 'b', text: 'You must work more.' },
+            { id: 'c', text: 'You should ignore it.' },
+          ],
+          correctOptionId: 'a',
+          explanation: 'Why don’t you + verbo es una forma amable de sugerir.',
+        },
+        {
+          code: 'b1-l4-a3',
+          type: ActivityType.VOCABULARY,
+          format: ActivityFormat.IMAGE_SELECT,
+          prompt: 'Escucha y elige la imagen.',
+          question: 'Toca la imagen que corresponde.',
+          audioText: 'think',
+          options: [
+            { id: 'a', text: 'periódico', image: '/art/emoji/newspaper_3d.png', audioText: 'newspaper' },
+            { id: 'b', text: 'pensar', image: '/art/emoji/thinking_face_3d.png', audioText: 'think' },
+            { id: 'c', text: 'mensaje', image: '/art/emoji/speech_balloon_3d.png', audioText: 'message' },
+            { id: 'd', text: 'corazón', image: '/art/emoji/red_heart_3d.png', audioText: 'heart' },
+          ],
+          correctOptionId: 'b',
+          explanation: 'Think significa pensar.',
+          hint: 'Es lo que haces antes de dar un consejo.',
+        },
+        {
+          code: 'b1-l4-a4',
+          type: ActivityType.LISTENING,
+          format: ActivityFormat.LISTEN_SELECT,
+          prompt: 'Escucha y elige el consejo.',
+          question: '¿Qué consejo escuchaste?',
+          audioText: 'You had better get some rest.',
+          options: [
+            { id: 'a', text: 'You should work tonight.' },
+            { id: 'b', text: 'You had better get some rest.' },
+            { id: 'c', text: 'You can stay here.' },
+            { id: 'd', text: 'You had better call me.' },
+          ],
+          correctOptionId: 'b',
+          explanation: 'Had better get some rest es una recomendación fuerte.',
+          hint: 'Fíjate en rest.',
+        },
+        {
+          code: 'b1-l4-a5',
+          type: ActivityType.GRAMMAR,
+          format: ActivityFormat.WORD_BANK,
+          prompt: 'Ordena la frase.',
+          question: 'Deberías descansar esta noche.',
+          words: [
+            { id: 'w1', text: 'You' },
+            { id: 'w2', text: 'should' },
+            { id: 'w3', text: 'get' },
+            { id: 'w4', text: 'some' },
+            { id: 'w5', text: 'rest' },
+            { id: 'w6', text: 'tonight' },
+            { id: 'w7', text: 'resting' },
+          ],
+          wordOrder: ['w1', 'w2', 'w3', 'w4', 'w5', 'w6'],
+          explanation: 'La frase es You should get some rest tonight.',
+          hint: 'Should va seguido del verbo base.',
+        },
+        {
+          code: 'b1-l4-a6',
+          type: ActivityType.LISTENING,
+          format: ActivityFormat.PRONUNCIATION,
+          prompt: 'Di el consejo en voz alta.',
+          question: '',
+          targetPhrase: 'You had better get some rest.',
+          translationEs: 'Será mejor que descanses.',
+          audioText: 'You had better get some rest.',
+          explanation: 'Consejo directo para cuidar la salud.',
+          hint: 'Enlaza had better como una sola expresión.',
+        },
+      ],
+    },
+  },
+  {
+    unitSlug: 'b2-u1-take-a-position',
+    lesson: {
+      slug: 'b2-l4-negotiation',
+      title: 'Negotiating a deal',
+      description: 'Propón condiciones, suaviza el tono y cierra un acuerdo.',
+      estimatedMinutes: 12,
+      activities: [
+        {
+          code: 'b2-l4-a1',
+          type: ActivityType.GRAMMAR,
+          prompt: 'Completa la condicional.',
+          question: 'If we ___ the price, we would close the deal.',
+          options: [
+            { id: 'a', text: 'lowered' },
+            { id: 'b', text: 'lower' },
+            { id: 'c', text: 'will lower' },
+          ],
+          correctOptionId: 'a',
+          explanation: 'El segundo condicional usa pasado en la condición.',
+        },
+        {
+          code: 'b2-l4-a2',
+          type: ActivityType.VOCABULARY,
+          prompt: 'Elige la colocación natural.',
+          question: 'We are willing to ___ a compromise.',
+          options: [
+            { id: 'a', text: 'reach' },
+            { id: 'b', text: 'arrive' },
+            { id: 'c', text: 'get' },
+          ],
+          correctOptionId: 'a',
+          explanation: 'La colocación es "reach a compromise".',
+        },
+        {
+          code: 'b2-l4-a3',
+          type: ActivityType.VOCABULARY,
+          format: ActivityFormat.IMAGE_SELECT,
+          prompt: 'Escucha y elige la imagen.',
+          question: 'Toca la imagen que corresponde.',
+          audioText: 'briefcase',
+          options: [
+            { id: 'a', text: 'maletín', image: '/art/emoji/briefcase_3d.png', audioText: 'briefcase' },
+            { id: 'b', text: 'portátil', image: '/art/emoji/laptop_3d.png', audioText: 'laptop' },
+            { id: 'c', text: 'calendario', image: '/art/emoji/calendar_3d.png', audioText: 'calendar' },
+            { id: 'd', text: 'dinero', image: '/art/emoji/money_bag_3d.png', audioText: 'money' },
+          ],
+          correctOptionId: 'a',
+          explanation: 'Briefcase significa maletín.',
+          hint: 'Se usa para llevar documentos a una reunión.',
+        },
+        {
+          code: 'b2-l4-a4',
+          type: ActivityType.LISTENING,
+          format: ActivityFormat.LISTEN_SELECT,
+          prompt: 'Escucha y elige la propuesta.',
+          question: '¿Qué propuesta escuchaste?',
+          audioText: 'We could offer a discount if you increase the order.',
+          options: [
+            { id: 'a', text: 'We could cancel the order if you pay now.' },
+            { id: 'b', text: 'We could offer a discount if you increase the order.' },
+            { id: 'c', text: 'We could increase the price next week.' },
+            { id: 'd', text: 'We could offer a discount on a smaller order.' },
+          ],
+          correctOptionId: 'b',
+          explanation: 'La propuesta cambia descuento por un pedido mayor.',
+          hint: 'Fíjate en discount y increase.',
+        },
+        {
+          code: 'b2-l4-a5',
+          type: ActivityType.GRAMMAR,
+          format: ActivityFormat.WORD_BANK,
+          prompt: 'Ordena la propuesta.',
+          question: 'Podríamos ofrecer un descuento si aumentas el pedido.',
+          words: [
+            { id: 'w1', text: 'We' },
+            { id: 'w2', text: 'could' },
+            { id: 'w3', text: 'offer' },
+            { id: 'w4', text: 'a' },
+            { id: 'w5', text: 'discount' },
+            { id: 'w6', text: 'if' },
+            { id: 'w7', text: 'you' },
+            { id: 'w8', text: 'increase' },
+            { id: 'w9', text: 'the' },
+            { id: 'w10', text: 'order' },
+            { id: 'w11', text: 'order' },
+          ],
+          wordOrder: ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'w8', 'w9', 'w10'],
+          explanation: 'Could + verbo suaviza la propuesta en una negociación.',
+          hint: 'If introduce la condición.',
+        },
+        {
+          code: 'b2-l4-a6',
+          type: ActivityType.LISTENING,
+          format: ActivityFormat.PRONUNCIATION,
+          prompt: 'Di la propuesta en voz alta.',
+          question: '',
+          targetPhrase: 'We could offer a discount if you increase the order.',
+          translationEs: 'Podríamos ofrecer un descuento si aumentas el pedido.',
+          audioText: 'We could offer a discount if you increase the order.',
+          explanation: 'Propuesta habitual en una negociación.',
+          hint: 'Haz una pausa breve antes de if.',
+        },
+      ],
+    },
+  },
+];
+
+const unitsBySlug = new Map(
+  curriculum
+    .flatMap((section) => section.units)
+    .map((unit) => [unit.slug, unit] as const),
+);
+
+for (const { unitSlug, lesson } of extraLessons) {
+  unitsBySlug.get(unitSlug)?.lessons.push(lesson);
+}
+
 const placementItems = [
   {
     code: 'pv-a1-01',
@@ -1500,6 +1966,129 @@ const placementItems = [
   },
 ];
 
+const extraPlacementItems = [
+  {
+    code: 'pv-a1-04',
+    skill: 'grammar',
+    cefrLevel: CefrLevel.A1,
+    difficulty: 1.05,
+    prompt: 'Completa la pregunta.',
+    question: '___ you like coffee?',
+    options: [
+      { id: 'a', text: 'Do' },
+      { id: 'b', text: 'Does' },
+      { id: 'c', text: 'Are' },
+    ],
+    correctOptionId: 'a',
+    explanation: 'Con "you" usamos "Do": Do you like coffee?',
+  },
+  {
+    code: 'pv-a1-05',
+    skill: 'vocabulary',
+    cefrLevel: CefrLevel.A1,
+    difficulty: 1.2,
+    prompt: 'Elige la forma correcta.',
+    question: 'I have two ___.',
+    options: [
+      { id: 'a', text: 'brother' },
+      { id: 'b', text: 'brothers' },
+      { id: 'c', text: "brother's" },
+    ],
+    correctOptionId: 'b',
+    explanation: 'El plural de brother es brothers.',
+  },
+  {
+    code: 'pv-a2-04',
+    skill: 'grammar',
+    cefrLevel: CefrLevel.A2,
+    difficulty: 2.05,
+    prompt: 'Completa la pregunta.',
+    question: 'Where ___ you go last weekend?',
+    options: [
+      { id: 'a', text: 'did' },
+      { id: 'b', text: 'do' },
+      { id: 'c', text: 'are' },
+    ],
+    correctOptionId: 'a',
+    explanation: 'Con pasado simple usamos did: Where did you go?',
+  },
+  {
+    code: 'pv-a2-05',
+    skill: 'reading',
+    cefrLevel: CefrLevel.A2,
+    difficulty: 2.2,
+    prompt: 'Lee y responde.',
+    question: 'The ticket costs $10 and Ana has $7. Can she buy it?',
+    options: [
+      { id: 'a', text: 'Yes, she can.' },
+      { id: 'b', text: 'No, she cannot.' },
+      { id: 'c', text: 'The text does not say.' },
+    ],
+    correctOptionId: 'b',
+    explanation: 'Le faltan $3, así que no puede comprarlo.',
+  },
+  {
+    code: 'pv-b1-04',
+    skill: 'grammar',
+    cefrLevel: CefrLevel.B1,
+    difficulty: 3.05,
+    prompt: 'Completa la frase.',
+    question: 'I have lived here ___ 2019.',
+    options: [
+      { id: 'a', text: 'since' },
+      { id: 'b', text: 'for' },
+      { id: 'c', text: 'from' },
+    ],
+    correctOptionId: 'a',
+    explanation: 'Con un punto de inicio usamos since: since 2019.',
+  },
+  {
+    code: 'pv-b1-05',
+    skill: 'vocabulary',
+    cefrLevel: CefrLevel.B1,
+    difficulty: 3.2,
+    prompt: 'Elige la colocación natural.',
+    question: 'We need to ___ a solution before Friday.',
+    options: [
+      { id: 'a', text: 'come up with' },
+      { id: 'b', text: 'come up' },
+      { id: 'c', text: 'get up with' },
+    ],
+    correctOptionId: 'a',
+    explanation: '"Come up with a solution" significa proponer una solución.',
+  },
+  {
+    code: 'pv-b2-04',
+    skill: 'grammar',
+    cefrLevel: CefrLevel.B2,
+    difficulty: 4.05,
+    prompt: 'Completa la condicional.',
+    question: 'Had I known, I ___ differently.',
+    options: [
+      { id: 'a', text: 'would have acted' },
+      { id: 'b', text: 'would act' },
+      { id: 'c', text: 'acted' },
+    ],
+    correctOptionId: 'a',
+    explanation: 'La tercera condicional invertida pide would have + participio.',
+  },
+  {
+    code: 'pv-b2-05',
+    skill: 'vocabulary',
+    cefrLevel: CefrLevel.B2,
+    difficulty: 4.2,
+    prompt: 'Elige la combinación natural.',
+    question: 'The report was ___ criticized for its lack of evidence.',
+    options: [
+      { id: 'a', text: 'heavily' },
+      { id: 'b', text: 'strongly' },
+      { id: 'c', text: 'hardly' },
+    ],
+    correctOptionId: 'a',
+    explanation: '"Heavily criticized" es una colocación habitual.',
+  },
+];
+
 async function seedCurriculum() {
   for (const [sectionIndex, section] of curriculum.entries()) {
     const savedSection = await prisma.curriculumSection.upsert({
@@ -1528,6 +2117,8 @@ async function seedCurriculum() {
           sectionId: savedSection.id,
           title: unit.title,
           description: unit.description,
+          category: unit.category ?? null,
+          icon: unit.icon ?? null,
           position: unitIndex + 1,
         },
         create: {
@@ -1535,6 +2126,8 @@ async function seedCurriculum() {
           slug: unit.slug,
           title: unit.title,
           description: unit.description,
+          category: unit.category ?? null,
+          icon: unit.icon ?? null,
           position: unitIndex + 1,
         },
       });
@@ -1576,6 +2169,14 @@ async function seedCurriculum() {
             } satisfies Prisma.InputJsonValue;
             correctAnswer = {
               order: activity.wordOrder ?? [],
+            } satisfies Prisma.InputJsonValue;
+          } else if (format === ActivityFormat.MATCH_PAIRS) {
+            content = {
+              ...base,
+              pairs: activity.pairs ?? [],
+            } satisfies Prisma.InputJsonValue;
+            correctAnswer = {
+              pairs: activity.pairs ?? [],
             } satisfies Prisma.InputJsonValue;
           } else if (format === ActivityFormat.PRONUNCIATION) {
             content = {
@@ -1628,7 +2229,7 @@ async function seedCurriculum() {
 }
 
 async function seedPlacementItems() {
-  for (const item of placementItems) {
+  for (const item of [...placementItems, ...extraPlacementItems]) {
     const content = {
       prompt: item.prompt,
       question: item.question,

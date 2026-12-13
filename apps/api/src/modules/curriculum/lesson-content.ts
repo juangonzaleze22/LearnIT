@@ -38,6 +38,7 @@ export interface MatchPair {
 export interface MatchPairsContent {
   prompt: string;
   pairs: MatchPair[];
+  hint?: string;
 }
 
 export type ExerciseContent =
@@ -157,7 +158,11 @@ export function readMatchPairsContent(value: Prisma.JsonValue): MatchPairsConten
     throw new InternalServerErrorException('La actividad no tiene pares suficientes.');
   }
 
-  return { prompt: content.prompt, pairs };
+  return {
+    prompt: content.prompt,
+    pairs,
+    ...(typeof content.hint === 'string' ? { hint: content.hint } : {}),
+  };
 }
 
 export function readCorrectOptionId(value: Prisma.JsonValue): string {

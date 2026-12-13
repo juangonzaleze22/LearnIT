@@ -45,6 +45,8 @@ export interface PathUnit {
   slug: string;
   title: string;
   description: string;
+  category: string | null;
+  icon: string | null;
   position: number;
   lessons: PathLesson[];
 }
@@ -107,6 +109,11 @@ export interface MatchPairsContent {
   prompt: string;
   pairs: MatchPair[];
   hint?: string;
+}
+
+export interface MatchPairAnswer {
+  leftId: string;
+  rightId: string;
 }
 
 export type ExerciseContent =
@@ -172,8 +179,11 @@ export interface LessonFeedback {
   correctOptionId: string | null;
   selectedWords?: string[] | null;
   correctWords?: string[] | null;
+  selectedMatches?: MatchPairAnswer[] | null;
+  correctMatches?: MatchPairAnswer[] | null;
   firstSelectedOptionId?: string | null;
   firstSelectedWords?: string[] | null;
+  firstSelectedMatches?: MatchPairAnswer[] | null;
   explanation: string;
 }
 
@@ -186,6 +196,7 @@ export interface LessonAnswerPayload {
   activityId: string;
   optionId?: string;
   words?: string[];
+  matches?: MatchPairAnswer[];
 }
 
 export interface CompleteLessonResult {

@@ -1,7 +1,9 @@
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Check,
+  LockKeyhole,
   RotateCcw,
   Sparkles,
   X,
@@ -9,6 +11,7 @@ import {
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
+import { ErrorState } from '@/components/error-state';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,6 +19,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { ApiError } from '@/features/auth/auth-api';
 import { ChoiceExercise } from '@/features/learning/exercises/choice-exercise';
+import { MatchPairsExercise } from '@/features/learning/exercises/match-pairs-exercise';
 import { PronunciationExercise } from '@/features/learning/exercises/pronunciation-exercise';
 import { WordBankExercise } from '@/features/learning/exercises/word-bank-exercise';
 import { ExerciseFeedbackSheet } from '@/features/learning/exercise-feedback';
@@ -27,6 +31,7 @@ import {
 import { seededShuffle } from '@/features/learning/shuffle';
 import {
   isChoiceContent,
+  isMatchPairsContent,
   isPronunciationContent,
   isWordBankContent,
 } from '@/features/learning/types';
@@ -35,6 +40,7 @@ import type {
   CompleteLessonResult,
   LessonActivityView,
   LessonAnswerPayload,
+  MatchPairAnswer,
 } from '@/features/learning/types';
 import { playCelebrate, playCorrect, playIncorrect } from '@/lib/audio/sfx';
 import { cn } from '@/lib/utils';
@@ -63,9 +69,11 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [selectedWords, setSelectedWords] = useState<string[]>([]);
+  const [selectedMatches, setSelectedMatches] = useState<MatchPairAnswer[]>([]);
   const [feedback, setFeedback] = useState<{
     isCorrect: boolean;
     explanation: string | null;
+    isPractice?: boolean;
   } | null>(null);
   const [phase, setPhase] = useState<'question' | 'retry-intro' | 'summary'>('question');
   const [result, setResult] = useState<CompleteLessonResult | null>(null);
@@ -94,11 +102,23 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
     return seededShuffle(activity.content.words, `${activity.id}:${round}`);
   }, [activity, round]);
 
+  const rightPairs = useMemo(() => {
+    if (!activity || !isMatchPairsContent(activity.content)) {
+      return [];
+    }
+
+    return seededShuffle(activity.content.pairs, `${activity.id}:${round}`);
+  }, [activity, round]);
+
   function scrollTop() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  async function submitAnswer(answer: { optionId?: string; words?: string[] }) {
+  async function submitAnswer(answer: {
+    optionId?: string;
+    words?: string[];
+    matches?: MatchPairAnswer[];
+  }) {
     if (!activity || feedback || checkAnswer.isPending) {
       return;
     }
@@ -165,6 +185,23 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
     void submitAnswer({ words: selectedWords });
   }
 
+  function handleMatch(leftId: string, rightId: string) {
+    setSelectedMatches((current) => [
+      ...current.filter((match) => match.leftId !== leftId),
+      { leftId, rightId },
+    ]);
+  }
+
+  function handleUnmatch(leftId: string) {
+    setSelectedMatches((current) =>
+      current.filter((match) => match.leftId !== leftId),
+    );
+  }
+
+  function handleCheckMatches() {
+    void submitAnswer({ matches: selectedMatches });
+  }
+
   function handlePronunciationResult(result: {
     isCorrect: boolean;
     transcript: string;
@@ -172,14 +209,18 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
   }) {
     setFeedback({
       isCorrect: result.isCorrect,
-      explanation: `${result.tip} Escuchamos: “${result.transcript}”.`,
+      isPractice: true,
+      explanation: `${result.tip} Escuchamos: “${result.transcript}”. La práctica de voz no cuenta para la nota.`,
     });
 
     if (result.isCorrect) {
       playCorrect();
-    } else {
-      playIncorrect();
     }
+  }
+
+  function handlePronunciationRetry() {
+    setFeedback(null);
+    setError(null);
   }
 
   async function finish() {
@@ -209,6 +250,7 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
     setFeedback(null);
     setSelectedOption(null);
     setSelectedWords([]);
+    setSelectedMatches([]);
     setError(null);
 
     if (nextIndex < currentQueue.length) {
@@ -248,6 +290,7 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
     setCurrentIndex(0);
     setSelectedOption(null);
     setSelectedWords([]);
+    setSelectedMatches([]);
     setFeedback(null);
     setError(null);
     setPhase('question');
@@ -263,6 +306,7 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
     setCurrentIndex(0);
     setSelectedOption(null);
     setSelectedWords([]);
+    setSelectedMatches([]);
     setFeedback(null);
     setError(null);
     setResult(null);
@@ -282,23 +326,39 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
   }
 
   if (lesson.isError) {
+    const isLocked = lesson.error instanceof ApiError && lesson.error.status === 403;
+
     return (
-      <div className="mx-auto max-w-xl space-y-5">
-        <Alert variant="destructive">
-          <AlertTitle>No pudimos abrir esta lección</AlertTitle>
-          <AlertDescription>
-            {lesson.error instanceof ApiError
-              ? lesson.error.message
-              : 'Puede que todavía esté bloqueada.'}
-          </AlertDescription>
-        </Alert>
-        <Button asChild variant="outline">
-          <Link to="/app/learn">
-            <ArrowLeft aria-hidden="true" />
-            Volver a la ruta
-          </Link>
-        </Button>
-      </div>
+      <ErrorState
+        tone={isLocked ? 'neutral' : 'danger'}
+        icon={isLocked ? LockKeyhole : AlertTriangle}
+        title={isLocked ? 'Esta lección está bloqueada' : 'No pudimos abrir esta lección'}
+        description={
+          isLocked
+            ? 'Completa la lección anterior o vuelve a tu ruta para continuar.'
+            : 'Revisa tu conexión e inténtalo de nuevo. Si el problema continúa, vuelve a la ruta.'
+        }
+        action={
+          <Button asChild>
+            <Link to="/app/learn">
+              <ArrowLeft aria-hidden="true" />
+              Volver a la ruta
+            </Link>
+          </Button>
+        }
+        secondaryAction={
+          !isLocked ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void lesson.refetch()}
+            >
+              <RotateCcw aria-hidden="true" />
+              Reintentar
+            </Button>
+          ) : undefined
+        }
+      />
     );
   }
 
@@ -373,7 +433,9 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
   const isLast = safeIndex === total - 1;
   const cardLabel = isPronunciationContent(activity.content)
     ? 'Pronunciación'
-    : activityLabels[activity.type];
+    : isMatchPairsContent(activity.content)
+      ? 'Emparejar'
+      : activityLabels[activity.type];
   const errorMessage = error ?? (completeLesson.isError ? 'No pudimos guardar la lección.' : null);
 
   return (
@@ -450,6 +512,20 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
               />
             ) : null}
 
+            {isMatchPairsContent(activity.content) ? (
+              <MatchPairsExercise
+                content={activity.content}
+                rightPairs={rightPairs}
+                selectedMatches={selectedMatches}
+                disabled={Boolean(feedback) || checkAnswer.isPending}
+                checking={checkAnswer.isPending}
+                feedback={feedback}
+                onMatch={handleMatch}
+                onUnmatch={handleUnmatch}
+                onCheck={handleCheckMatches}
+              />
+            ) : null}
+
             {isPronunciationContent(activity.content) ? (
               <PronunciationExercise
                 content={activity.content}
@@ -461,7 +537,8 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
 
             {!isChoiceContent(activity.content) &&
             !isWordBankContent(activity.content) &&
-            !isPronunciationContent(activity.content) ? (
+            !isPronunciationContent(activity.content) &&
+            !isMatchPairsContent(activity.content) ? (
               <div className="space-y-3">
                 <Alert>
                   <AlertTitle>Este ejercicio estará disponible pronto</AlertTitle>
@@ -500,16 +577,36 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
 
       {feedback ? (
         <ExerciseFeedbackSheet
-          variant={feedback.isCorrect ? 'correct' : 'incorrect'}
-          title={feedback.isCorrect ? '¡Bien!' : 'Casi'}
+          variant={
+            feedback.isCorrect
+              ? 'correct'
+              : feedback.isPractice
+                ? 'info'
+                : 'incorrect'
+          }
+          title={
+            feedback.isCorrect
+              ? '¡Bien!'
+              : feedback.isPractice
+                ? 'Práctica de voz'
+                : 'Casi'
+          }
           description={
             feedback.isCorrect
               ? (feedback.explanation ?? 'Correcto. Sigue con la siguiente.')
-              : (activity.content.hint ??
-                'No te mostramos la respuesta todavía. Al final de la lección la repasamos.')
+              : feedback.isPractice
+                ? (feedback.explanation ??
+                  'Esta práctica no afecta la nota. Puedes reintentar o continuar.')
+                : (activity.content.hint ??
+                  'No te mostramos la respuesta todavía. Al final de la lección la repasamos.')
           }
           continueLabel={isLast ? (round === 'retry' ? 'Ver resumen' : 'Continuar') : 'Continuar'}
           onContinue={handleContinue}
+          onRetry={
+            feedback.isPractice && !feedback.isCorrect
+              ? handlePronunciationRetry
+              : undefined
+          }
         />
       ) : null}
     </div>
@@ -548,6 +645,16 @@ function LessonSummary({
         feedback.correctWords
           ?.map((id) => content.words.find((word) => word.id === id)?.text ?? id)
           .join(' ') || null;
+    } else if (isMatchPairsContent(content)) {
+      const describe = (match: MatchPairAnswer) => {
+        const left = content.pairs.find((pair) => pair.id === match.leftId)?.left;
+        const right = content.pairs.find((pair) => pair.id === match.rightId)?.right;
+        return `${left ?? match.leftId} → ${right ?? match.rightId}`;
+      };
+
+      selected =
+        feedback.firstSelectedMatches?.map(describe).join(' · ') || null;
+      correct = feedback.correctMatches?.map(describe).join(' · ') || null;
     } else if (isChoiceContent(content)) {
       selected = feedback.firstSelectedOptionId
         ? (content.options.find(
@@ -605,6 +712,11 @@ function LessonSummary({
               ? `Has acertado ${result.correctCount} de ${result.totalCount} en la primera pasada. La siguiente lección ya está disponible.`
               : `Has acertado ${result.correctCount} de ${result.totalCount} en la primera pasada. Necesitas un 80%. Vuelve a repasar la lección.`}
           </p>
+          {activities.some((item) => isPronunciationContent(item.content)) ? (
+            <p className="mx-auto mt-2 max-w-md text-[0.7rem] font-semibold text-muted-foreground">
+              La práctica de voz es opcional y no cuenta para la nota.
+            </p>
+          ) : null}
 
           <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
             {result.passed && result.nextLesson ? (

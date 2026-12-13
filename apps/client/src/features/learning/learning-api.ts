@@ -10,6 +10,7 @@ import type {
   LearningSummary,
   LessonAnswerPayload,
   LessonDetail,
+  MatchPairAnswer,
   ReviewAnswer,
 } from './types';
 
@@ -40,7 +41,12 @@ export function useLesson(lessonId: string | undefined) {
 
 export function useCheckAnswer(lessonId: string | undefined) {
   return useMutation({
-    mutationFn: (answer: { activityId: string; optionId?: string; words?: string[] }) =>
+    mutationFn: (answer: {
+      activityId: string;
+      optionId?: string;
+      words?: string[];
+      matches?: MatchPairAnswer[];
+    }) =>
       authorizedRequest<CheckAnswerResult>(`/curriculum/lessons/${lessonId}/check`, {
         method: 'POST',
         body: JSON.stringify(answer),

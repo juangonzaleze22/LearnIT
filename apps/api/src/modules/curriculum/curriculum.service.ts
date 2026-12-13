@@ -15,10 +15,35 @@ import {
   readActivityContent,
   readCorrectOptionId,
   readExerciseContent,
+  readMatchPairsContent,
   readWordBankOrder,
 } from './lesson-content';
 
 const PASSING_SCORE = 80;
+
+export function nextLessonsToUnlock(
+  orderedLessons: Array<{ id: string }>,
+  statusByLesson: Map<string, LessonStatus>,
+): string[] {
+  const lessonIds: string[] = [];
+
+  orderedLessons.forEach((lesson, index) => {
+    if (statusByLesson.get(lesson.id) !== LessonStatus.COMPLETED) {
+      return;
+    }
+
+    const nextLesson = orderedLessons[index + 1];
+
+    if (
+      nextLesson &&
+      statusByLesson.get(nextLesson.id) === LessonStatus.LOCKED
+    ) {
+      lessonIds.push(nextLesson.id);
+    }
+  });
+
+  return lessonIds;
+}
 
 @Injectable()
 export class CurriculumService {
@@ -112,6 +137,8 @@ export class CurriculumService {
             slug: unit.slug,
             title: unit.title,
             description: unit.description,
+            category: unit.category,
+            icon: unit.icon,
             position: unit.position,
             lessons: lessons.filter((lesson) =>
               unit.lessons.some((unitLesson) => unitLesson.id === lesson.id),
@@ -215,6 +242,10 @@ export class CurriculumService {
       if (!dto.words?.length) {
         throw new BadRequestException('Falta el orden de las palabras.');
       }
+    } else if (activity.format === ActivityFormat.MATCH_PAIRS) {
+      if (!dto.matches?.length) {
+        throw new BadRequestException('Faltan las parejas seleccionadas.');
+      }
     } else if (!dto.optionId) {
       throw new BadRequestException('Falta la opción seleccionada.');
     }
@@ -268,8 +299,11 @@ export class CurriculumService {
       correctOptionId: finalGrade.correctOptionId,
       selectedWords: finalGrade.selectedWords,
       correctWords: finalGrade.correctWords,
+      selectedMatches: finalGrade.selectedMatches,
+      correctMatches: finalGrade.correctMatches,
       firstSelectedOptionId: firstGrade.selectedOptionId,
       firstSelectedWords: firstGrade.selectedWords,
+      firstSelectedMatches: firstGrade.selectedMatches,
       explanation: activity.explanation,
     }));
     const correctCount = graded.filter(({ firstGrade }) => firstGrade.isCorrect).length;
@@ -283,7 +317,11 @@ export class CurriculumService {
     const incorrectActivities = graded
       .filter(({ firstGrade }) => !firstGrade.isCorrect)
       .map(({ activity }) => activity)
-      .filter((activity) => this.isChoiceFormat(activity.format));
+      .filter(
+        (activity) =>
+          this.isChoiceFormat(activity.format) ||
+          activity.format === ActivityFormat.MATCH_PAIRS,
+      );
 
     await this.prisma.$transaction(async (transaction) => {
       await transaction.userLessonProgress.update({
@@ -354,7 +392,7 @@ export class CurriculumService {
         throw new BadRequestException('No puedes enviar dos respuestas para la misma actividad.');
       }
 
-      if (!answer.optionId && !answer.words) {
+      if (!answer.optionId && !answer.words && !answer.matches?.length) {
         throw new BadRequestException(`La respuesta de ${label} está incompleta.`);
       }
 
@@ -366,7 +404,7 @@ export class CurriculumService {
 
   private gradeActivity(
     activity: LessonActivity,
-    answer: Pick<LessonAnswerDto, 'optionId' | 'words'> | undefined,
+    answer: Pick<LessonAnswerDto, 'optionId' | 'words' | 'matches'> | undefined,
   ) {
     if (activity.format === ActivityFormat.WORD_BANK) {
       const correctWords = readWordBankOrder(activity.correctAnswer);
@@ -380,6 +418,35 @@ export class CurriculumService {
         correctOptionId: null,
         selectedWords,
         correctWords,
+        selectedMatches: null,
+        correctMatches: null,
+      };
+    }
+
+    if (activity.format === ActivityFormat.MATCH_PAIRS) {
+      const { pairs } = readMatchPairsContent(activity.content);
+      const selectedMatches = answer?.matches ?? [];
+      const correctMatches = pairs.map((pair) => ({
+        leftId: pair.id,
+        rightId: pair.id,
+      }));
+      const isCorrect =
+        selectedMatches.length === correctMatches.length &&
+        correctMatches.every((expected) =>
+          selectedMatches.some(
+            (match) =>
+              match.leftId === expected.leftId && match.rightId === expected.rightId,
+          ),
+        );
+
+      return {
+        isCorrect,
+        selectedOptionId: null,
+        correctOptionId: null,
+        selectedWords: null,
+        correctWords: null,
+        selectedMatches,
+        correctMatches,
       };
     }
 
@@ -392,6 +459,8 @@ export class CurriculumService {
       correctOptionId,
       selectedWords: null,
       correctWords: null,
+      selectedMatches: null,
+      correctMatches: null,
     };
   }
 
@@ -400,7 +469,8 @@ export class CurriculumService {
       format === ActivityFormat.MULTIPLE_CHOICE ||
       format === ActivityFormat.LISTEN_SELECT ||
       format === ActivityFormat.IMAGE_SELECT ||
-      format === ActivityFormat.WORD_BANK
+      format === ActivityFormat.WORD_BANK ||
+      format === ActivityFormat.MATCH_PAIRS
     );
   }
 
@@ -418,6 +488,55 @@ export class CurriculumService {
     activity: LessonActivity,
     now: Date,
   ) {
+    if (activity.format === ActivityFormat.MATCH_PAIRS) {
+      const { pairs } = readMatchPairsContent(activity.content);
+      const target = pairs[0];
+
+      if (!target) {
+        return;
+      }
+
+      const content = {
+        prompt: 'Elige el significado correcto.',
+        question: `What does "${target.left}" mean?`,
+        options: pairs.map((pair, index) => ({
+          id: String.fromCharCode(97 + index),
+          text: pair.right,
+        })),
+        correctOptionId: 'a',
+        explanation: `${target.left} significa ${target.right}.`,
+      } satisfies Prisma.InputJsonValue;
+
+      await transaction.reviewCard.upsert({
+        where: {
+          userId_errorKey: {
+            userId,
+            errorKey: activity.id,
+          },
+        },
+        update: {
+          content,
+          skillKey: activity.type,
+          sourceActivityId: activity.id,
+          dueAt: now,
+          intervalDays: 0,
+          repetitions: 0,
+          easeFactor: 2.5,
+          lapses: { increment: 1 },
+        },
+        create: {
+          userId,
+          sourceActivityId: activity.id,
+          skillKey: activity.type,
+          errorKey: activity.id,
+          content,
+          dueAt: now,
+        },
+      });
+
+      return;
+    }
+
     const content = JSON.parse(
       JSON.stringify({
         ...readActivityContent(activity.content),
@@ -502,16 +621,16 @@ export class CurriculumService {
         })),
       ),
     );
-    const firstLesson = orderedLessons[0];
-    const levelStartLessons = sections
-      .filter((section) => section.cefrLevel === estimatedCefr)
+    const firstLevel = sections[0]?.cefrLevel ?? null;
+    const startLevel =
+      estimatedCefr && sections.some((section) => section.cefrLevel === estimatedCefr)
+        ? estimatedCefr
+        : firstLevel;
+    const startLessons = sections
+      .filter((section) => section.cefrLevel === startLevel)
       .map((section) => section.units[0]?.lessons[0])
       .filter((lesson): lesson is NonNullable<typeof lesson> => Boolean(lesson));
-    const candidateIds = new Set(
-      [firstLesson?.id, ...levelStartLessons.map((lesson) => lesson.id)].filter(
-        (id): id is string => Boolean(id),
-      ),
-    );
+    const candidateIds = new Set(startLessons.map((lesson) => lesson.id));
 
     if (orderedLessons.length > 0) {
       await this.prisma.userLessonProgress.createMany({
@@ -535,10 +654,35 @@ export class CurriculumService {
       }
     }
 
-    const progress = await this.prisma.userLessonProgress.findMany({
+    let progress = await this.prisma.userLessonProgress.findMany({
       where: { userId, lessonId: { in: orderedLessons.map((lesson) => lesson.id) } },
     });
-    const progressByLesson = new Map(progress.map((item) => [item.lessonId, item]));
+    let progressByLesson = new Map(progress.map((item) => [item.lessonId, item]));
+
+    const lessonsToUnlock = new Set(
+      nextLessonsToUnlock(
+        orderedLessons,
+        new Map(
+          progress.map((item) => [item.lessonId, item.status] as const),
+        ),
+      ),
+    );
+
+    if (lessonsToUnlock.size > 0) {
+      await this.prisma.userLessonProgress.updateMany({
+        where: {
+          userId,
+          lessonId: { in: [...lessonsToUnlock] },
+          status: LessonStatus.LOCKED,
+        },
+        data: { status: LessonStatus.UNLOCKED },
+      });
+
+      progress = await this.prisma.userLessonProgress.findMany({
+        where: { userId, lessonId: { in: orderedLessons.map((lesson) => lesson.id) } },
+      });
+      progressByLesson = new Map(progress.map((item) => [item.lessonId, item]));
+    }
 
     return {
       estimatedCefr,

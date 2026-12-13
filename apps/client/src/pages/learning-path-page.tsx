@@ -1,35 +1,95 @@
 import {
+  ArrowRight,
+  Briefcase,
+  Bus,
+  CalendarClock,
   Check,
+  Clapperboard,
+  CloudSun,
   Compass,
+  Dumbbell,
+  FileText,
+  GraduationCap,
+  HeartPulse,
+  Home,
+  House,
+  Leaf,
   LockKeyhole,
+  MessageCircle,
+  MessagesSquare,
+  Plane,
   Play,
   RefreshCw,
   RotateCcw,
+  Scale,
+  ShoppingBag,
+  Smartphone,
   Sparkles,
   Star,
+  UtensilsCrossed,
+  Users,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 
+import { ErrorState } from '@/components/error-state';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { useCurriculumPath } from '@/features/learning/learning-api';
-import type { PathLesson, PathSection } from '@/features/learning/types';
+import type { PathLesson, PathSection, PathUnit } from '@/features/learning/types';
 import { cn } from '@/lib/utils';
 
 const TRAIL_WIDTH = 360;
-const TRAIL_STEP = 138;
+const TRAIL_STEP = 112;
+const UNIT_GAP = 74;
+const SECTION_GAP = 104;
+const START_Y = 170;
 const NODE_SIZE = 68;
+const CHECKPOINT_OFFSET = 128;
+const UNIT_OFFSET = 70;
 
 type NodeState = 'completed' | 'current' | 'available' | 'locked';
+
+interface JourneyNode {
+  lesson: PathLesson;
+  unit: PathUnit;
+  section: PathSection;
+  isUnitStart: boolean;
+  isSectionStart: boolean;
+}
 
 const LEVEL_STYLES: Record<string, string> = {
   A1: 'border-[#5b4bd6] bg-[#6c5ce7]',
   A2: 'border-[#1f9e80] bg-[#2fbf9b]',
   B1: 'border-[#e0703f] bg-[#ff8a5b]',
   B2: 'border-[#d9a92e] bg-[#ffc94a]',
+};
+
+const UNIT_ICONS: Record<string, LucideIcon> = {
+  MessageCircle,
+  CalendarClock,
+  MessagesSquare,
+  Scale,
+  Home,
+  House,
+  UtensilsCrossed,
+  ShoppingBag,
+  Bus,
+  HeartPulse,
+  Briefcase,
+  Dumbbell,
+  GraduationCap,
+  Plane,
+  Users,
+  Smartphone,
+  Clapperboard,
+  CloudSun,
+  Leaf,
+  FileText,
 };
 
 function nodeState(lesson: PathLesson, currentLessonId: string | undefined): NodeState {
@@ -48,16 +108,6 @@ function nodeState(lesson: PathLesson, currentLessonId: string | undefined): Nod
   return 'available';
 }
 
-function trailPositions(count: number) {
-  const center = TRAIL_WIDTH / 2;
-  const lanes = [center, center - 84, center + 84];
-
-  return Array.from({ length: count }, (_, index) => ({
-    x: lanes[index % lanes.length],
-    y: 52 + index * TRAIL_STEP,
-  }));
-}
-
 function trailPath(points: Array<{ x: number; y: number }>) {
   if (points.length < 2) {
     return '';
@@ -73,6 +123,50 @@ function trailPath(points: Array<{ x: number; y: number }>) {
   }
 
   return path;
+}
+
+function buildJourneyNodes(sections: PathSection[]): JourneyNode[] {
+  const nodes: JourneyNode[] = [];
+
+  for (const section of sections) {
+    const firstUnitWithLessons = section.units.find(
+      (unit) => unit.lessons.length > 0,
+    );
+
+    for (const unit of section.units) {
+      unit.lessons.forEach((lesson, index) => {
+        nodes.push({
+          lesson,
+          unit,
+          section,
+          isUnitStart: index === 0,
+          isSectionStart: index === 0 && firstUnitWithLessons?.id === unit.id,
+        });
+      });
+    }
+  }
+
+  return nodes;
+}
+
+function journeyPositions(nodes: JourneyNode[]) {
+  const center = TRAIL_WIDTH / 2;
+  const lanes = [center, center - 84, center + 84];
+  let y = START_Y;
+
+  return nodes.map((node, index) => {
+    if (index > 0) {
+      if (node.isSectionStart) {
+        y += SECTION_GAP;
+      } else if (node.isUnitStart) {
+        y += UNIT_GAP;
+      }
+    }
+
+    const point = { x: lanes[index % lanes.length], y };
+    y += TRAIL_STEP;
+    return point;
+  });
 }
 
 function TrailNode({ lesson, state }: { lesson: PathLesson; state: NodeState }) {
@@ -147,20 +241,61 @@ function TrailNode({ lesson, state }: { lesson: PathLesson; state: NodeState }) 
   );
 }
 
-function LessonTrail({
-  lessons,
+function UnitMarker({ unit, top }: { unit: PathUnit; top: number }) {
+  const Icon = UNIT_ICONS[unit.icon ?? ''] ?? Sparkles;
+
+  return (
+    <div
+      className="absolute left-1/2 flex max-w-[300px] -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-card/95 px-3 py-1.5 shadow-sm"
+      style={{ top }}
+    >
+      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
+        <Icon className="size-3.5" aria-hidden="true" />
+      </span>
+      <span className="truncate text-[0.65rem] font-bold tracking-[0.08em] text-foreground uppercase">
+        {unit.title}
+      </span>
+    </div>
+  );
+}
+
+function LevelCheckpoint({ section, top }: { section: PathSection; top: number }) {
+  return (
+    <div
+      className="absolute left-1/2 flex -translate-x-1/2 flex-col items-center gap-1"
+      style={{ top }}
+    >
+      <span
+        className={cn(
+          'flex size-9 items-center justify-center rounded-xl border-b-4 font-display text-sm font-semibold text-white shadow-sm',
+          LEVEL_STYLES[section.cefrLevel] ?? LEVEL_STYLES.A1,
+        )}
+      >
+        {section.cefrLevel}
+      </span>
+      <span className="max-w-[220px] text-center text-[0.58rem] font-bold tracking-[0.12em] text-muted-foreground uppercase">
+        {section.subtitle}
+      </span>
+    </div>
+  );
+}
+
+function JourneyMap({
+  sections,
   currentLessonId,
 }: {
-  lessons: PathLesson[];
+  sections: PathSection[];
   currentLessonId: string | undefined;
 }) {
-  if (lessons.length === 0) {
+  const nodes = buildJourneyNodes(sections);
+
+  if (nodes.length === 0) {
     return null;
   }
 
-  const points = trailPositions(lessons.length);
+  const points = journeyPositions(nodes);
   const last = points[points.length - 1];
-  const height = last.y + 100;
+  const height = last.y + 140;
   const path = trailPath(points);
 
   return (
@@ -184,20 +319,33 @@ function LessonTrail({
         </svg>
       )}
 
-      {lessons.map((lesson, index) => {
+      {nodes.map((node, index) => {
         const point = points[index];
 
         return (
-          <div
-            key={lesson.id}
-            className="absolute -translate-x-1/2"
-            style={{
-              left: `${(point.x / TRAIL_WIDTH) * 100}%`,
-              top: point.y - NODE_SIZE / 2,
-            }}
-          >
-            <TrailNode lesson={lesson} state={nodeState(lesson, currentLessonId)} />
-          </div>
+          <Fragment key={node.lesson.id}>
+            {node.isSectionStart ? (
+              <LevelCheckpoint
+                section={node.section}
+                top={point.y - CHECKPOINT_OFFSET}
+              />
+            ) : null}
+            {node.isUnitStart ? (
+              <UnitMarker unit={node.unit} top={point.y - UNIT_OFFSET} />
+            ) : null}
+            <div
+              className="absolute -translate-x-1/2"
+              style={{
+                left: `${(point.x / TRAIL_WIDTH) * 100}%`,
+                top: point.y - NODE_SIZE / 2,
+              }}
+            >
+              <TrailNode
+                lesson={node.lesson}
+                state={nodeState(node.lesson, currentLessonId)}
+              />
+            </div>
+          </Fragment>
         );
       })}
     </div>
@@ -210,72 +358,6 @@ function LegendDot({ className, label }: { className: string; label: string }) {
       <span className={cn('size-2.5 rounded-full', className)} aria-hidden="true" />
       {label}
     </li>
-  );
-}
-
-function SectionCard({ section }: { section: PathSection }) {
-  const progress = section.totalLessons
-    ? Math.round((section.completedLessons / section.totalLessons) * 100)
-    : 0;
-  const lessons = section.units.flatMap((unit) => unit.lessons);
-  const currentLesson = lessons.find(
-    (lesson) => lesson.status === 'IN_PROGRESS' || lesson.status === 'UNLOCKED',
-  );
-
-  return (
-    <Card className="overflow-hidden py-0">
-      <CardContent className="trail-surface p-5 sm:p-7">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <span
-              className={cn(
-                'flex size-12 shrink-0 items-center justify-center rounded-2xl border-b-4 font-display text-lg font-semibold text-white shadow-sm',
-                LEVEL_STYLES[section.cefrLevel] ?? LEVEL_STYLES.A1,
-              )}
-            >
-              {section.cefrLevel}
-            </span>
-            <div>
-              <p className="text-[0.65rem] font-bold tracking-[0.14em] text-[var(--chart-1)] uppercase">
-                {section.subtitle}
-              </p>
-              <h2 className="mt-1 font-display text-2xl leading-none font-semibold tracking-[-0.025em] sm:text-3xl">
-                {section.title}
-              </h2>
-            </div>
-          </div>
-          <Badge variant={progress === 100 ? 'default' : 'outline'}>
-            {section.completedLessons}/{section.totalLessons} completadas
-          </Badge>
-        </div>
-
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          {section.description}
-        </p>
-
-        <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-muted">
-          <div
-            className="h-full rounded-full bg-primary transition-[width]"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-
-        <div className="mt-7 space-y-6">
-          {section.units.map((unit) => (
-            <div key={unit.id}>
-              <div className="mx-auto flex max-w-[380px] items-center gap-3">
-                <span className="h-px flex-1 bg-border" aria-hidden="true" />
-                <span className="text-[0.62rem] font-bold tracking-[0.13em] text-muted-foreground uppercase">
-                  {unit.title}
-                </span>
-                <span className="h-px flex-1 bg-border" aria-hidden="true" />
-              </div>
-              <LessonTrail lessons={unit.lessons} currentLessonId={currentLesson?.id} />
-            </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
   );
 }
 
@@ -293,17 +375,38 @@ export function LearningPathPage() {
 
   if (path.isError) {
     return (
-      <Alert variant="destructive">
-        <AlertTitle>No pudimos cargar tu ruta</AlertTitle>
-        <AlertDescription>Revisa tu conexión e inténtalo de nuevo.</AlertDescription>
-      </Alert>
+      <ErrorState
+        title="No pudimos cargar tu ruta"
+        description="Revisa tu conexión e inténtalo de nuevo."
+        action={
+          <Button type="button" onClick={() => void path.refetch()}>
+            <RotateCcw aria-hidden="true" />
+            Reintentar
+          </Button>
+        }
+      />
     );
   }
 
-  const hasSections = path.data.sections.length > 0;
+  const sections = path.data.sections;
+  const hasSections = sections.length > 0;
+  const totalLessons = sections.reduce((sum, section) => sum + section.totalLessons, 0);
+  const completedLessons = sections.reduce(
+    (sum, section) => sum + section.completedLessons,
+    0,
+  );
+  const progress = totalLessons
+    ? Math.round((completedLessons / totalLessons) * 100)
+    : 0;
+  const allLessons = sections.flatMap((section) =>
+    section.units.flatMap((unit) => unit.lessons),
+  );
+  const currentLesson =
+    allLessons.find((lesson) => lesson.status === 'IN_PROGRESS') ??
+    allLessons.find((lesson) => lesson.status === 'UNLOCKED');
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-5">
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
           <p className="text-[0.68rem] font-bold tracking-[0.16em] text-[var(--chart-1)] uppercase">
@@ -323,8 +426,8 @@ export function LearningPathPage() {
             )}
           </div>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
-            Sigue el sendero: cada lección desbloquea la siguiente y los repasos aparecen
-            cuando una respuesta necesita otra pasada.
+            Un solo sendero: avanza por situaciones, completa cada lección y desbloquea la
+            siguiente. Los niveles aparecen como checkpoints del camino.
           </p>
           <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[0.68rem] font-semibold text-muted-foreground">
             <LegendDot className="bg-[var(--chart-1)]" label="Completada" />
@@ -360,15 +463,52 @@ export function LearningPathPage() {
           </AlertDescription>
         </Alert>
       ) : (
-        <div className="space-y-4">
-          {path.data.sections.map((section) => (
-            <SectionCard key={section.id} section={section} />
-          ))}
-          <div className="flex items-center justify-center gap-2 py-4 text-xs font-semibold text-muted-foreground">
+        <>
+          <Card className="py-0">
+            <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
+              <div className="flex items-center gap-3">
+                <span className="flex size-11 items-center justify-center rounded-2xl bg-secondary text-primary">
+                  <Compass className="size-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-[0.62rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">
+                    Progreso total
+                  </p>
+                  <p className="font-display text-xl font-semibold">
+                    {completedLessons} / {totalLessons} lecciones
+                  </p>
+                </div>
+              </div>
+              <div className="flex-1">
+                <div className="h-2.5 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full rounded-full bg-primary transition-[width]"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+              </div>
+              {currentLesson ? (
+                <Button asChild>
+                  <Link to={`/app/lessons/${currentLesson.id}`}>
+                    Continuar
+                    <ArrowRight aria-hidden="true" />
+                  </Link>
+                </Button>
+              ) : null}
+            </CardContent>
+          </Card>
+
+          <Card className="overflow-hidden py-0">
+            <CardContent className="trail-surface p-2 sm:p-4">
+              <JourneyMap sections={sections} currentLessonId={currentLesson?.id} />
+            </CardContent>
+          </Card>
+
+          <div className="flex items-center justify-center gap-2 py-3 text-xs font-semibold text-muted-foreground">
             <Sparkles className="size-4 text-[var(--chart-1)]" aria-hidden="true" />
             El sendero sigue creciendo contigo.
           </div>
-        </div>
+        </>
       )}
     </div>
   );

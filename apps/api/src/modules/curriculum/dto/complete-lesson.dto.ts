@@ -11,6 +11,8 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
+import { MatchAnswerDto } from './check-answer.dto';
+
 export class LessonAnswerDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
@@ -29,6 +31,14 @@ export class LessonAnswerDto {
   @IsString({ each: true })
   @MaxLength(60, { each: true })
   words?: string[];
+
+  @ApiPropertyOptional({ type: [MatchAnswerDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => MatchAnswerDto)
+  matches?: MatchAnswerDto[];
 }
 
 export class CompleteLessonDto {

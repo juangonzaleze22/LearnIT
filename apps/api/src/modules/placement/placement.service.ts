@@ -14,7 +14,7 @@ import {
   readCorrectOptionId,
 } from '../curriculum/lesson-content';
 import {
-  chooseClosestItem,
+  chooseRandomClosestItem,
   estimateCefr,
   PLACEMENT_TOTAL_QUESTIONS,
   updateAbility,
@@ -175,7 +175,7 @@ export class PlacementService {
       orderBy: { code: 'asc' },
     });
 
-    return chooseClosestItem(items, ability);
+    return chooseRandomClosestItem(items, ability);
   }
 
   private publicItem(item: PlacementItem) {

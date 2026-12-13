@@ -37,12 +37,16 @@ export function ExerciseFeedbackSheet({
   description,
   continueLabel = 'Continuar',
   onContinue,
+  onRetry,
+  retryLabel = 'Reintentar',
 }: {
   variant: FeedbackVariant;
   title: string;
   description: string;
   continueLabel?: string;
   onContinue: () => void;
+  onRetry?: () => void;
+  retryLabel?: string;
 }) {
   const styles = variantStyles[variant];
   const Icon = variant === 'correct' ? Check : variant === 'incorrect' ? X : Info;
@@ -96,6 +100,16 @@ export function ExerciseFeedbackSheet({
           {continueLabel}
           <ArrowRight className="size-4" aria-hidden="true" />
         </button>
+
+        {onRetry ? (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="mt-2 flex h-11 w-full items-center justify-center rounded-full border border-border bg-background/70 text-sm font-extrabold tracking-wide text-foreground uppercase transition-colors outline-none hover:bg-background focus-visible:ring-4 focus-visible:ring-ring/30"
+          >
+            {retryLabel}
+          </button>
+        ) : null}
       </div>
     </div>
   );

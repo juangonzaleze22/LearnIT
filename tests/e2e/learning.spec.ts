@@ -91,13 +91,23 @@ test.describe('Adaptive learning journey', () => {
     }
 
     await expect(page.getByText('Tu nivel estimado')).toBeVisible();
-    await expect(page.getByText(/^(A1|A2|B1|B2)$/).first()).toBeVisible();
+    const level = (
+      await page.getByText(/^(A1|A2|B1|B2)$/).first().textContent()
+    )?.trim();
+    const startLessonByLevel: Record<string, RegExp> = {
+      A1: /Hello, I'm/,
+      A2: /My daily routine/,
+      B1: /The story behind it/,
+      B2: /Finding the right register/,
+    };
     await page.getByRole('link', { name: 'Ver mi ruta' }).click();
     await expect(page).toHaveURL(/\/app\/learn$/);
     await expect(
       page.getByRole('heading', { name: /Tu camino\.|La ruta\./ }),
     ).toBeVisible();
-    await expect(page.getByRole('link', { name: /Hello, I'm/ })).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: startLessonByLevel[level ?? 'A1'] }),
+    ).toBeVisible();
   });
 
   test('keeps the first-pass score, retries mistakes and creates a review card', async ({

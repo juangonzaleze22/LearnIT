@@ -48,3 +48,25 @@ export function chooseClosestItem<T extends { difficulty: number }>(
       : closest,
   );
 }
+
+export function chooseRandomClosestItem<T extends { difficulty: number }>(
+  items: T[],
+  ability: number,
+  random: () => number = Math.random,
+): T | null {
+  if (items.length === 0) {
+    return null;
+  }
+
+  const ranked = [...items].sort(
+    (left, right) =>
+      Math.abs(left.difficulty - ability) - Math.abs(right.difficulty - ability),
+  );
+  const bestDistance = Math.abs(ranked[0].difficulty - ability);
+  const pool = ranked.filter(
+    (item) => Math.abs(item.difficulty - ability) <= bestDistance + 0.35,
+  );
+  const index = Math.min(pool.length - 1, Math.floor(random() * pool.length));
+
+  return pool[index] ?? ranked[0];
+}

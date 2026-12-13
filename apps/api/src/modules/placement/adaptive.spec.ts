@@ -1,5 +1,6 @@
 import {
   chooseClosestItem,
+  chooseRandomClosestItem,
   estimateCefr,
   expectedScore,
   updateAbility,
@@ -36,5 +37,23 @@ describe('adaptive placement', () => {
 
   it('produces a higher expected score on easier items', () => {
     expect(expectedScore(1, 2)).toBeGreaterThan(expectedScore(4, 2));
+  });
+
+  it('randomizes between items with a similar difficulty', () => {
+    const items = [
+      { id: 'first', difficulty: 2 },
+      { id: 'second', difficulty: 2.2 },
+      { id: 'far', difficulty: 4 },
+    ];
+
+    expect(chooseRandomClosestItem(items, 2.1, () => 0)?.id).toBe('first');
+    expect(chooseRandomClosestItem(items, 2.1, () => 0.99)?.id).toBe('second');
+    expect(items.map((item) => item.id)).toContain(
+      chooseRandomClosestItem(items, 2.1, () => 0.5)?.id,
+    );
+  });
+
+  it('returns null when there are no candidate items', () => {
+    expect(chooseRandomClosestItem([], 2)).toBeNull();
   });
 });

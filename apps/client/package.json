@@ -10,6 +10,7 @@
     "android:sync": "pnpm build:android && node scripts/cap-sync-android.mjs",
     "android:apk": "pnpm android:sync && node scripts/android-gradle.mjs assembleDebug",
     "android:open": "cap open android",
+    "art:fetch-fluent": "node scripts/fetch-fluent-emoji.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",
