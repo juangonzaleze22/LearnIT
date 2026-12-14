@@ -13,6 +13,7 @@ import { b1CategoryUnits } from './seed/content/b1';
 import { b2CategoryUnits } from './seed/content/b2';
 import { seedArenaQuestions } from './seed/arena-questions';
 import { c1CategoryUnits } from './seed/content/c1';
+import { seedLibrary } from './seed/library';
 
 const prisma = new PrismaClient();
 
@@ -3863,6 +3864,7 @@ async function main() {
   await seedCurriculum();
   await seedPlacementItems();
   await seedArenaQuestions(prisma);
+  await seedLibrary(prisma);
   await seedScene();
   await seedExtraScenes();
 
@@ -3871,6 +3873,8 @@ async function main() {
   const activities = await prisma.lessonActivity.count();
   const items = await prisma.placementItem.count();
   const scenes = await prisma.seriesScene.count();
+  const libraryTopics = await prisma.libraryTopic.count();
+  const libraryQuestions = await prisma.libraryQuestion.count();
   const gameQuestions = await prisma.gameQuestion.count();
   const gameByLevel = await prisma.gameQuestion.groupBy({
     by: ['cefrLevel'],
@@ -3879,7 +3883,7 @@ async function main() {
   });
 
   console.log(
-    `Seed complete: ${sections} sections, ${lessons} lessons, ${activities} activities, ${items} placement items, ${gameQuestions} game questions, ${scenes} scenes.`,
+    `Seed complete: ${sections} sections, ${lessons} lessons, ${activities} activities, ${items} placement items, ${gameQuestions} game questions, ${scenes} scenes, ${libraryTopics} library topics, ${libraryQuestions} library questions.`,
   );
   console.log(
     `Game questions by level: ${gameByLevel

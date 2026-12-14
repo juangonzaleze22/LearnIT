@@ -1,10 +1,15 @@
-import { IsString, MaxLength, MinLength } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class DeleteAccountDto {
-  @ApiProperty({ minLength: 1, maxLength: 128 })
+  @ApiPropertyOptional({
+    minLength: 1,
+    maxLength: 128,
+    description: 'Requerida solo si la cuenta tiene contraseña local.',
+  })
+  @IsOptional()
   @IsString()
   @MinLength(1)
   @MaxLength(128)
-  password!: string;
+  password?: string;
 }

@@ -44,6 +44,11 @@ enum PlacementStatus {
   ABANDONED
 }
 
+enum LibraryProgressStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
 enum SceneRightsStatus {
   DRAFT
   REVIEW
@@ -82,6 +87,7 @@ model User {
   id                String                 @id @default(uuid()) @db.Uuid
   email             String                 @unique @db.VarChar(320)
   passwordHash      String?                @map("password_hash")
+  googleId          String?                @unique @map("google_id") @db.VarChar(255)
   displayName       String                 @map("display_name") @db.VarChar(80)
   nativeLocale      String                 @default("es") @map("native_locale") @db.VarChar(10)
   targetLocale      String                 @default("en-US") @map("target_locale") @db.VarChar(10)
@@ -90,6 +96,9 @@ model User {
   updatedAt         DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
   refreshTokens     RefreshSession[]
   lessonProgress    UserLessonProgress[]
+  libraryProgress   LibraryProgress[]
+  libraryFavorites  LibraryFavorite[]
+  libraryAiQuizzes  LibraryAiQuiz[]
   reviewCards       ReviewCard[]
   placementSessions PlacementSession[]
   sceneSessions     ScenePracticeSession[]
@@ -208,11 +217,101 @@ model UserLessonProgress {
   @@map("user_lesson_progress")
 }
 
+model LibraryTopic {
+  id               String              @id @default(uuid()) @db.Uuid
+  slug             String              @unique @db.VarChar(80)
+  title            String              @db.VarChar(120)
+  summary          String              @db.VarChar(320)
+  description      String              @db.VarChar(500)
+  cefrLevel        CefrLevel           @map("cefr_level")
+  category         String              @db.VarChar(40)
+  icon             String?             @db.VarChar(60)
+  position         Int
+  estimatedMinutes Int                 @default(10) @map("estimated_minutes")
+  content          Json
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  questions        LibraryQuestion[]
+  progress         LibraryProgress[]
+  favorites        LibraryFavorite[]
+  aiQuizzes        LibraryAiQuiz[]
+
+  @@unique([cefrLevel, position])
+  @@index([category])
+  @@map("library_topics")
+}
+
+model LibraryQuestion {
+  id            String          @id @default(uuid()) @db.Uuid
+  topicId       String          @map("topic_id") @db.Uuid
+  code          String          @unique @db.VarChar(100)
+  type          ActivityType
+  format        ActivityFormat  @default(MULTIPLE_CHOICE)
+  position      Int
+  content       Json
+  correctAnswer Json            @map("correct_answer")
+  explanation   String          @db.VarChar(500)
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  topic         LibraryTopic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  reviewCards   ReviewCard[]
+
+  @@unique([topicId, position])
+  @@map("library_questions")
+}
+
+model LibraryProgress {
+  id          String                 @id @default(uuid()) @db.Uuid
+  userId      String                 @map("user_id") @db.Uuid
+  topicId     String                 @map("topic_id") @db.Uuid
+  status      LibraryProgressStatus  @default(IN_PROGRESS)
+  bestScore   Int?                   @map("best_score")
+  lastScore   Int?                   @map("last_score")
+  attempts    Int                    @default(0)
+  startedAt   DateTime?              @map("started_at") @db.Timestamptz(3)
+  completedAt DateTime?              @map("completed_at") @db.Timestamptz(3)
+  updatedAt   DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user        User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic       LibraryTopic           @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, topicId])
+  @@index([userId, status])
+  @@map("library_progress")
+}
+
+model LibraryFavorite {
+  id        String       @id @default(uuid()) @db.Uuid
+  userId    String       @map("user_id") @db.Uuid
+  topicId   String       @map("topic_id") @db.Uuid
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic     LibraryTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, topicId])
+  @@index([userId, createdAt])
+  @@map("library_favorites")
+}
+
+model LibraryAiQuiz {
+  id         String       @id @default(uuid()) @db.Uuid
+  userId     String       @map("user_id") @db.Uuid
+  topicId    String       @map("topic_id") @db.Uuid
+  questions  Json
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt  DateTime     @map("expires_at") @db.Timestamptz(3)
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic      LibraryTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@index([userId, topicId])
+  @@index([expiresAt])
+  @@map("library_ai_quizzes")
+}
+
 model ReviewCard {
-  id               String          @id @default(uuid()) @db.Uuid
-  userId           String          @map("user_id") @db.Uuid
-  sourceActivityId String?         @map("source_activity_id") @db.Uuid
-  skillKey         String          @map("skill_key") @db.VarChar(40)
+  id                        String           @id @default(uuid()) @db.Uuid
+  userId                    String           @map("user_id") @db.Uuid
+  sourceActivityId          String?          @map("source_activity_id") @db.Uuid
+  sourceLibraryQuestionId   String?          @map("source_library_question_id") @db.Uuid
+  skillKey                  String           @map("skill_key") @db.VarChar(40)
   errorKey         String          @map("error_key") @db.VarChar(100)
   content          Json
   dueAt            DateTime        @map("due_at") @db.Timestamptz(3)
@@ -225,6 +324,7 @@ model ReviewCard {
   updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
   user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   sourceActivity   LessonActivity? @relation(fields: [sourceActivityId], references: [id], onDelete: SetNull)
+  sourceLibraryQuestion LibraryQuestion? @relation(fields: [sourceLibraryQuestionId], references: [id], onDelete: SetNull)
 
   @@unique([userId, errorKey])
   @@index([userId, dueAt])

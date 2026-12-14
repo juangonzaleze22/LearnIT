@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   RotateCcw,
   Sparkles,
+  Volume2,
   XCircle,
 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -20,17 +21,20 @@ import { ApiError } from '@/features/auth/auth-api';
 import { useAnswerReview, useDueReviews } from '@/features/learning/learning-api';
 import { easeOut, questionVariants } from '@/features/learning/motion';
 import type { ReviewAnswer } from '@/features/learning/types';
+import { useSpeechPlayback } from '@/features/learning/use-speech-playback';
 import { cn } from '@/lib/utils';
 
 export function ReviewPage() {
   const due = useDueReviews();
   const answerReview = useAnswerReview();
   const reducedMotion = useReducedMotion();
+  const speech = useSpeechPlayback();
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<ReviewAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const card = due.data?.cards[0];
+  const audioText = card?.audioText ?? null;
 
   async function handleAnswer() {
     if (!card || !selectedOption) {
@@ -55,6 +59,7 @@ export function ReviewPage() {
   }
 
   async function handleNext() {
+    speech.stop();
     setSelectedOption(null);
     setFeedback(null);
     setError(null);
@@ -158,6 +163,35 @@ export function ReviewPage() {
           </div>
           <p className="mt-5 text-xs font-semibold text-[var(--chart-1)]">{card.prompt}</p>
           <h2 className="mt-2 text-xl leading-relaxed font-bold">{card.question}</h2>
+
+          {audioText ? (
+            <div className="mt-4 flex flex-col items-center gap-2">
+              <button
+                type="button"
+                data-testid="review-audio"
+                onClick={() => void speech.speak(audioText)}
+                disabled={speech.loadingText === audioText}
+                className="flex size-16 items-center justify-center rounded-[1.4rem] bg-primary text-primary-foreground shadow-[0_10px_24px_-12px_var(--primary)] transition-transform hover:scale-[1.03] disabled:opacity-50"
+                aria-label="Escuchar el audio"
+              >
+                {speech.loadingText === audioText ? (
+                  <Spinner />
+                ) : (
+                  <Volume2 className="size-7" aria-hidden="true" />
+                )}
+              </button>
+              <p className="text-xs font-semibold text-muted-foreground">
+                {speech.loadingText === audioText
+                  ? 'Cargando audio…'
+                  : speech.activeText === audioText && speech.isSpeaking
+                    ? 'Reproduciendo…'
+                    : 'Toca para escuchar'}
+              </p>
+              {speech.error ? (
+                <p className="text-xs font-semibold text-destructive">{speech.error}</p>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="mt-5 grid gap-2" role="group" aria-label="Opciones de repaso">
             {card.options.map((option, index) => {

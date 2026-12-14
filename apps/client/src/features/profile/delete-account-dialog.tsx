@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, type Resolver } from 'react-hook-form';
 
 import {
   Alert,
@@ -21,6 +21,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { ApiError } from '@/features/auth/auth-api';
 import {
   deleteAccountSchema,
+  deleteGoogleAccountSchema,
   type DeleteAccountFormValues,
 } from '@/features/auth/auth-schemas';
 import { useAuth } from '@/features/auth/auth-provider';
@@ -37,11 +38,14 @@ export function DeleteAccountDialog({
   open,
   onOpenChange,
 }: DeleteAccountDialogProps) {
-  const { deleteAccount } = useAuth();
+  const { user, deleteAccount } = useAuth();
+  const requiresPassword = user?.hasPassword ?? true;
   const [serverError, setServerError] = useState<string | null>(null);
 
   const form = useForm<DeleteAccountFormValues>({
-    resolver: zodResolver(deleteAccountSchema),
+    resolver: zodResolver(
+      requiresPassword ? deleteAccountSchema : deleteGoogleAccountSchema,
+    ) as Resolver<DeleteAccountFormValues>,
     defaultValues: {
       password: '',
       confirm: false,
@@ -61,7 +65,7 @@ export function DeleteAccountDialog({
     setServerError(null);
 
     try {
-      await deleteAccount(values.password);
+      await deleteAccount(requiresPassword ? values.password : undefined);
     } catch (error) {
       setServerError(
         error instanceof ApiError
@@ -92,23 +96,30 @@ export function DeleteAccountDialog({
             </Alert>
           ) : null}
 
-          <div>
-            <Label htmlFor="delete-account-password">Contraseña</Label>
-            <PasswordInput
-              id="delete-account-password"
-              autoComplete="current-password"
-              className="mt-2"
-              aria-invalid={Boolean(errors.password)}
-              aria-describedby={
-                errors.password ? 'delete-account-password-error' : undefined
-              }
-              {...form.register('password')}
-            />
-            <FieldError
-              id="delete-account-password-error"
-              message={errors.password?.message}
-            />
-          </div>
+          {requiresPassword ? (
+            <div>
+              <Label htmlFor="delete-account-password">Contraseña</Label>
+              <PasswordInput
+                id="delete-account-password"
+                autoComplete="current-password"
+                className="mt-2"
+                aria-invalid={Boolean(errors.password)}
+                aria-describedby={
+                  errors.password ? 'delete-account-password-error' : undefined
+                }
+                {...form.register('password')}
+              />
+              <FieldError
+                id="delete-account-password-error"
+                message={errors.password?.message}
+              />
+            </div>
+          ) : (
+            <p className="rounded-xl bg-muted/65 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
+              Tu cuenta inicia sesión con Google, así que no necesitas contraseña para
+              eliminarla.
+            </p>
+          )}
 
           <div>
             <label

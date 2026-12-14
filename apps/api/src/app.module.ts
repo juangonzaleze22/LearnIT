@@ -9,6 +9,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { SecurityModule } from './modules/auth/security.module';
 import { CurriculumModule } from './modules/curriculum/curriculum.module';
 import { HealthModule } from './modules/health/health.module';
+import { LibraryModule } from './modules/library/library.module';
 import { PlacementModule } from './modules/placement/placement.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
 import { ScenePracticeModule } from './modules/scene-practice/scene-practice.module';
@@ -37,6 +38,7 @@ import { PrismaModule } from './prisma/prisma.module';
     UsersModule,
     AuthModule,
     CurriculumModule,
+    LibraryModule,
     PlacementModule,
     ReviewsModule,
     ScenesModule,

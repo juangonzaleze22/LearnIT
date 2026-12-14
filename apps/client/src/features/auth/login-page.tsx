@@ -15,12 +15,19 @@ import { AuthLayout } from './auth-layout';
 import { useAuth } from './auth-provider';
 import { loginSchema, type LoginFormValues } from './auth-schemas';
 import { FieldError } from './field-error';
+import { GoogleAuthButton } from './google-auth-button';
+import { googleLoginError } from './google-login-error';
 
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(
+    () => googleLoginError(new URLSearchParams(location.search).get('googleError')),
+  );
+  const [googleErrorShown, setGoogleErrorShown] = useState(
+    () => Boolean(new URLSearchParams(location.search).get('googleError')),
+  );
   const [showPassword, setShowPassword] = useState(false);
   const routeState = location.state as { from?: string } | null;
   const from = routeState?.from ?? '/app';
@@ -35,6 +42,7 @@ export function LoginPage() {
 
   const onSubmit = form.handleSubmit(async (values) => {
     setServerError(null);
+    setGoogleErrorShown(false);
 
     try {
       await login(values);
@@ -55,10 +63,14 @@ export function LoginPage() {
       <form onSubmit={onSubmit} className="space-y-5" noValidate>
         {serverError ? (
           <Alert variant="destructive">
-            <AlertTitle>No pudimos entrar</AlertTitle>
+            <AlertTitle>
+              {googleErrorShown ? 'No pudimos entrar con Google' : 'No pudimos entrar'}
+            </AlertTitle>
             <AlertDescription>{serverError}</AlertDescription>
           </Alert>
         ) : null}
+
+        <GoogleAuthButton returnTo={from} />
 
         <div>
           <Label htmlFor="login-email">Correo</Label>

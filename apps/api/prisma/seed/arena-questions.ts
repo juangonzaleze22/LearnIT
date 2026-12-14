@@ -229,8 +229,20 @@ function buildQuestionsFromActivity(
       .replace(/[.!?]+$/, '')
       .split(/\s+/)
       .filter(Boolean);
+    const translationMarker = activity.explanation.indexOf(' significa ');
+    const translationEs =
+      translationMarker > 0
+        ? activity.explanation
+            .slice(translationMarker + ' significa '.length)
+            .replace(/\.+$/, '')
+            .trim()
+        : null;
 
-    if (phraseWords.length >= 2 && phraseWords.length <= 10) {
+    if (
+      translationEs &&
+      phraseWords.length >= 2 &&
+      phraseWords.length <= 10
+    ) {
       const words = phraseWords.map((text, index) => ({
         id: `w${index + 1}`,
         text,
@@ -242,7 +254,7 @@ function buildQuestionsFromActivity(
         cefrLevel: level,
         difficulty,
         content: {
-          question: 'Ordena la frase correcta.',
+          question: translationEs,
           words: json(words),
         },
         correctAnswer: { order: words.map((word) => word.id) },
@@ -507,6 +519,24 @@ export async function seedArenaQuestions(prisma: PrismaClient): Promise<number> 
         sourceActivityId: question.sourceActivityId ?? null,
       },
     });
+  }
+
+  if (questions.length > 0) {
+    const generatedCodes = new Set(questions.map((question) => question.code));
+    const existing = await prisma.gameQuestion.findMany({
+      where: { code: { startsWith: 'gq-' } },
+      select: { code: true },
+    });
+    const staleCodes = existing
+      .map((question) => question.code)
+      .filter((code) => !generatedCodes.has(code));
+
+    if (staleCodes.length > 0) {
+      await prisma.gameQuestion.updateMany({
+        where: { code: { in: staleCodes } },
+        data: { isActive: false },
+      });
+    }
   }
 
   return questions.length;

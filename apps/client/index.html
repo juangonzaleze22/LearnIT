@@ -5,15 +5,37 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta
       name="description"
-      content="LearnIt: conversacion, listening y pronunciacion en ingles para hispanohablantes."
+      content="LearnIt: aprende inglés hablando. Diagnóstico, ruta personalizada, conversación con voz, biblioteca, repaso y Arena multijugador. Web y app Android próximamente."
     />
-    <meta name="theme-color" content="#fff8f0" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="LearnIt" />
+    <meta property="og:title" content="LearnIt | Habla inglés como si lo vivieras" />
+    <meta
+      property="og:description"
+      content="Diagnóstico, ruta, conversación con voz, biblioteca y Arena. Todo lo que necesitas para pasar de entender inglés a usarlo de verdad."
+    />
+    <meta property="og:image" content="/landing/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="LearnIt: habla inglés como si lo vivieras, con una llamada de práctica real"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="LearnIt | Habla inglés como si lo vivieras" />
+    <meta
+      name="twitter:description"
+      content="Diagnóstico, ruta, conversación con voz, biblioteca y Arena. Aprende inglés usándolo de verdad."
+    />
+    <meta name="twitter:image" content="/landing/og-image.jpg" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fff8f0" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#151129" />
     <script>
       (function () {
         try {
           var stored = window.localStorage.getItem('learnit-theme');
           var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var dark = stored === 'dark' || (!stored || stored === 'system') && prefersDark;
+          var dark = stored === 'dark' || ((!stored || stored === 'system') && prefersDark);
           if (dark) {
             document.documentElement.classList.add('dark');
           }
@@ -24,7 +46,12 @@
       })();
     </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>LearnIt | Ingles que se habla</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>LearnIt | Habla inglés como si lo vivieras</title>
   </head>
   <body>
     <div id="root"></div>

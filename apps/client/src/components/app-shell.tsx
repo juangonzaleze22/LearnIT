@@ -1,4 +1,12 @@
-import { Clapperboard, Gamepad2, Home, LogOut, RotateCcw, Route } from 'lucide-react';
+import {
+  BookOpen,
+  Clapperboard,
+  Gamepad2,
+  Home,
+  LogOut,
+  RotateCcw,
+  Route,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 
@@ -9,6 +17,7 @@ import { useAuth } from '@/features/auth/auth-provider';
 const navigation = [
   { to: '/app', label: 'Inicio', icon: Home, end: true },
   { to: '/app/learn', label: 'Ruta', icon: Route, end: false },
+  { to: '/app/library', label: 'Biblioteca', icon: BookOpen, end: false },
   { to: '/app/scenes', label: 'Escenas', icon: Clapperboard, end: false },
   { to: '/app/arena', label: 'Arena', icon: Gamepad2, end: false },
   { to: '/app/review', label: 'Repaso', icon: RotateCcw, end: false },
@@ -90,7 +99,7 @@ export function AppShell() {
         className="safe-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-background/94 backdrop-blur-xl sm:hidden"
         aria-label="Navegación móvil"
       >
-        <div className="mx-auto grid max-w-md grid-cols-5 px-1">
+        <div className="mx-auto grid max-w-lg grid-cols-6 px-1">
           {navigation.map((item) => (
             <NavLink
               key={item.to}

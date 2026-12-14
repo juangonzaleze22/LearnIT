@@ -12,6 +12,11 @@ import {
   sleep,
 } from '../../common/retry';
 import type {
+  GeneratedLibraryExplanation,
+  GeneratedLibraryQuestion,
+  LibraryTopicAiContext,
+} from '../library/library.types';
+import type {
   AgentConversationResult,
   ConversationFeedback,
   SceneConversationContext,
@@ -246,6 +251,197 @@ export class GeminiService {
       meaningEs: typeof parsed.meaningEs === 'string' ? parsed.meaningEs : '',
       exampleEn: typeof parsed.exampleEn === 'string' ? parsed.exampleEn : '',
     };
+  }
+
+  async explainLibraryTopic(
+    context: LibraryTopicAiContext & { question: string },
+  ): Promise<GeneratedLibraryExplanation> {
+    const model = this.config.get<string>('GEMINI_CHAT_MODEL', 'gemini-3.5-flash-lite');
+    const prompt = [
+      'You are a friendly bilingual English tutor for Spanish speakers.',
+      `Topic: ${context.title} (level ${context.cefrLevel}).`,
+      `Topic summary: ${context.summary}`,
+      `Study material:\n${context.contentSummary}`,
+      `Student question: ${context.question}`,
+      'Answer in clear Latin American Spanish, grounded in the study material.',
+      'Keep answerEs under 900 characters: direct answer, one practical tip and at most one common mistake.',
+      'Add one to three short English examples with their Spanish translation and IPA pronunciation.',
+      'Return JSON only with fields answerEs and examples.',
+    ].join('\n');
+    const response = await this.request(model, {
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: {
+        temperature: 0.4,
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: 'OBJECT',
+          properties: {
+            answerEs: { type: 'STRING' },
+            examples: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  en: { type: 'STRING' },
+                  es: { type: 'STRING' },
+                  ipa: { type: 'STRING' },
+                },
+                required: ['en', 'es', 'ipa'],
+              },
+            },
+          },
+          required: ['answerEs', 'examples'],
+        },
+      },
+    });
+    const parsed = this.parseJson(this.extractText(response));
+
+    if (!parsed || typeof parsed.answerEs !== 'string' || !parsed.answerEs.trim()) {
+      throw new ServiceUnavailableException('El tutor no pudo responder a tu duda.');
+    }
+
+    const examples = Array.isArray(parsed.examples)
+      ? parsed.examples.flatMap((item) => {
+          if (!item || typeof item !== 'object') {
+            return [];
+          }
+
+          const example = item as Record<string, unknown>;
+
+          if (typeof example.en !== 'string' || typeof example.es !== 'string') {
+            return [];
+          }
+
+          return [
+            {
+              en: example.en.trim(),
+              es: example.es.trim(),
+              ipa: typeof example.ipa === 'string' ? example.ipa.trim() : '',
+            },
+          ];
+        })
+      : [];
+
+    return { answerEs: parsed.answerEs.trim(), examples };
+  }
+
+  async generateLibraryQuiz(
+    context: LibraryTopicAiContext & { count: number },
+  ): Promise<GeneratedLibraryQuestion[]> {
+    const model = this.config.get<string>('GEMINI_CHAT_MODEL', 'gemini-3.5-flash-lite');
+    const prompt = [
+      'You write English practice quizzes for Spanish speakers.',
+      `Topic: ${context.title} (level ${context.cefrLevel}).`,
+      `Topic summary: ${context.summary}`,
+      `Study material:\n${context.contentSummary}`,
+      `Create ${context.count} new multiple-choice questions that practice this topic.`,
+      'Each question must have: prompt (short instruction in Spanish), question (the English sentence or task), four options with ids a, b, c and d (short answer texts), correctOptionId ("a" to "d") and explanation (in Spanish, under 220 characters).',
+      'Only one option is correct. Do not repeat questions from the study material examples. Vary what each question tests.',
+      'Return JSON only with a "questions" array.',
+    ].join('\n');
+    const response = await this.request(model, {
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: {
+        temperature: 0.6,
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: 'OBJECT',
+          properties: {
+            questions: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  prompt: { type: 'STRING' },
+                  question: { type: 'STRING' },
+                  options: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        id: { type: 'STRING' },
+                        text: { type: 'STRING' },
+                      },
+                      required: ['id', 'text'],
+                    },
+                  },
+                  correctOptionId: { type: 'STRING' },
+                  explanation: { type: 'STRING' },
+                },
+                required: [
+                  'prompt',
+                  'question',
+                  'options',
+                  'correctOptionId',
+                  'explanation',
+                ],
+              },
+            },
+          },
+          required: ['questions'],
+        },
+      },
+    });
+    const parsed = this.parseJson(this.extractText(response));
+    const rawQuestions = Array.isArray(parsed?.questions) ? parsed.questions : [];
+    const questions: GeneratedLibraryQuestion[] = rawQuestions.flatMap((item) => {
+      if (!item || typeof item !== 'object') {
+        return [];
+      }
+
+      const raw = item as Record<string, unknown>;
+      const options = Array.isArray(raw.options)
+        ? raw.options.flatMap((option) => {
+            if (!option || typeof option !== 'object') {
+              return [];
+            }
+
+            const value = option as Record<string, unknown>;
+
+            if (
+              typeof value.id !== 'string' ||
+              typeof value.text !== 'string' ||
+              !value.id.trim() ||
+              !value.text.trim()
+            ) {
+              return [];
+            }
+
+            return [{ id: value.id.trim(), text: value.text.trim() }];
+          })
+        : [];
+      const optionIds = new Set(options.map((option) => option.id));
+
+      if (
+        typeof raw.prompt !== 'string' ||
+        typeof raw.question !== 'string' ||
+        typeof raw.correctOptionId !== 'string' ||
+        typeof raw.explanation !== 'string' ||
+        options.length < 2 ||
+        optionIds.size !== options.length ||
+        !optionIds.has(raw.correctOptionId) ||
+        !raw.prompt.trim() ||
+        !raw.question.trim()
+      ) {
+        return [];
+      }
+
+      return [
+        {
+          prompt: raw.prompt.trim(),
+          question: raw.question.trim(),
+          options,
+          correctOptionId: raw.correctOptionId,
+          explanation: raw.explanation.trim() || 'Revisa la explicación del tema.',
+        },
+      ];
+    });
+
+    if (questions.length === 0) {
+      throw new ServiceUnavailableException('No pudimos generar práctica extra.');
+    }
+
+    return questions.slice(0, context.count);
   }
 
   async translateToSpanish(text: string): Promise<string> {

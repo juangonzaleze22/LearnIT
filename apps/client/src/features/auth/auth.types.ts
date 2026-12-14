@@ -10,6 +10,7 @@ export interface AuthUser {
   targetLocale: TargetLocale;
   estimatedCefr: CefrLevel | null;
   createdAt: string;
+  hasPassword: boolean;
 }
 
 export interface AuthResponse {

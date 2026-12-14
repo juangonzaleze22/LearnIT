@@ -252,6 +252,7 @@ export interface ReviewCardView {
   prompt: string;
   question: string;
   options: ChoiceOption[];
+  audioText?: string | null;
   explanation: string;
 }
 

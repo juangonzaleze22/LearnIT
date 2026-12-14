@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('Phase 0 foundation', () => {
-  test('loads the product shell and reports a healthy platform', async ({ page, request }) => {
+test.describe('LearnIt landing', () => {
+  test('loads the product landing and reports a healthy platform', async ({ page, request }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
 
@@ -24,14 +24,17 @@ test.describe('Phase 0 foundation', () => {
     await expect(
       page.getByRole('heading', { name: /Habla inglés como si lo vivieras/i }),
     ).toBeVisible();
-    await expect(page.getByText('Todo conectado')).toBeVisible();
-    await expect(page.getByText('Ionic React + Vite')).toBeVisible();
-    await expect(page.getByText('PostgreSQL + Prisma')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'La base ya está en pie.' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /Aprende compitiendo. Sube en la liga./i }),
+    ).toBeVisible();
+    await expect(page.getByText(/Android · Próximamente/i).first()).toBeVisible();
+    await expect(page.locator('video[aria-label*="Llamada de práctica real"]')).toBeVisible();
+    await expect(page.getByText('Ionic React')).toHaveCount(0);
+    await expect(page.getByText('La base ya está en pie.')).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
 
-  test('keeps the mobile layout inside the viewport and allows full-page scrolling', async ({
+  test('keeps the mobile layout inside the viewport and shows the new footer', async ({
     page,
   }) => {
     await page.goto('/');
@@ -48,7 +51,9 @@ test.describe('Phase 0 foundation', () => {
     expect(layout.pageWidth).toBeLessThanOrEqual(layout.viewportWidth + 1);
     expect(layout.pageHeight).toBeGreaterThan(layout.viewportHeight);
 
-    await page.getByRole('contentinfo').scrollIntoViewIfNeeded();
-    await expect(page.getByText('v0.2.0 · Fase 2')).toBeVisible();
+    const footer = page.getByRole('contentinfo');
+    await footer.scrollIntoViewIfNeeded();
+    await expect(footer.getByText('Todos los derechos reservados.')).toBeVisible();
+    await expect(page.getByText('v0.2.0 · Fase 2')).toHaveCount(0);
   });
 });

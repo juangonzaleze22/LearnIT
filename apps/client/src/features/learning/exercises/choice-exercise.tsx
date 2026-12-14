@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import type { ActivityContent, ActivityFormat, ChoiceOption } from '../types';
 import { easeOut } from '../motion';
 import { useSpeech } from '../use-speech';
+import { useSpeechPlayback } from '../use-speech-playback';
 
 export function ChoiceExercise({
   content,
@@ -16,6 +17,7 @@ export function ChoiceExercise({
   feedback,
   checking,
   onSelect,
+  audioSource = 'browser',
 }: {
   content: ActivityContent;
   format: ActivityFormat;
@@ -24,11 +26,29 @@ export function ChoiceExercise({
   feedback: { isCorrect: boolean } | null;
   checking: boolean;
   onSelect: (optionId: string) => void;
+  audioSource?: 'browser' | 'tts';
 }) {
-  const speech = useSpeech();
+  const browserSpeech = useSpeech();
+  const ttsSpeech = useSpeechPlayback();
   const showAudio = format === 'LISTEN_SELECT' || format === 'IMAGE_SELECT';
   const isImage = format === 'IMAGE_SELECT';
   const audioText = content.audioText ?? content.question;
+  const usesTts = audioSource === 'tts';
+  const supported = usesTts ? true : browserSpeech.supported;
+  const speaking = usesTts
+    ? ttsSpeech.isSpeaking && ttsSpeech.activeText === audioText
+    : browserSpeech.speaking;
+  const loading = usesTts && ttsSpeech.loadingText === audioText;
+  const audioError = usesTts ? ttsSpeech.error : null;
+
+  function handlePlayAudio() {
+    if (usesTts) {
+      void ttsSpeech.speak(audioText);
+      return;
+    }
+
+    browserSpeech.speak(audioText);
+  }
 
   return (
     <div>
@@ -36,20 +56,29 @@ export function ChoiceExercise({
         <div className="mb-5 flex flex-col items-center gap-2">
           <button
             type="button"
-            onClick={() => speech.speak(audioText)}
-            disabled={!speech.supported}
+            onClick={handlePlayAudio}
+            disabled={!supported || loading}
             className="flex size-16 items-center justify-center rounded-[1.4rem] bg-primary text-primary-foreground shadow-[0_10px_24px_-12px_var(--primary)] transition-transform hover:scale-[1.03] disabled:opacity-50"
             aria-label="Escuchar el audio"
           >
-            <Volume2 className="size-7" aria-hidden="true" />
+            {loading ? (
+              <Spinner />
+            ) : (
+              <Volume2 className="size-7" aria-hidden="true" />
+            )}
           </button>
           <p className="text-xs font-semibold text-muted-foreground">
-            {speech.supported
-              ? speech.speaking
-                ? 'Reproduciendo…'
-                : 'Toca para escuchar'
-              : 'Audio no disponible en este navegador'}
+            {loading
+              ? 'Cargando audio…'
+              : supported
+                ? speaking
+                  ? 'Reproduciendo…'
+                  : 'Toca para escuchar'
+                : 'Audio no disponible en este navegador'}
           </p>
+          {audioError ? (
+            <p className="text-xs font-semibold text-destructive">{audioError}</p>
+          ) : null}
         </div>
       ) : null}
 

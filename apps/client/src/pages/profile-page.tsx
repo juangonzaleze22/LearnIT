@@ -181,18 +181,25 @@ export function ProfilePage() {
                     className="pl-10"
                   />
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="shrink-0"
-                  onClick={() => {
-                    setEmailSaved(false);
-                    setEmailDialogOpen(true);
-                  }}
-                >
-                  Cambiar correo
-                </Button>
+                {user.hasPassword ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="shrink-0"
+                    onClick={() => {
+                      setEmailSaved(false);
+                      setEmailDialogOpen(true);
+                    }}
+                  >
+                    Cambiar correo
+                  </Button>
+                ) : null}
               </div>
+              {!user.hasPassword ? (
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  Tu correo se gestiona desde tu cuenta de Google.
+                </p>
+              ) : null}
               {emailSaved ? (
                 <Alert variant="success" className="mt-3">
                   <AlertTitle>Correo actualizado</AlertTitle>
@@ -291,21 +298,25 @@ export function ProfilePage() {
               <div>
                 <p className="text-sm font-bold">Contraseña</p>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  Cámbiala cuando quieras. Pediremos tu contraseña actual.
+                  {user.hasPassword
+                    ? 'Cámbiala cuando quieras. Pediremos tu contraseña actual.'
+                    : 'Tu cuenta inicia sesión con Google y no tiene contraseña local.'}
                 </p>
               </div>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full shrink-0 sm:w-auto"
-              onClick={() => {
-                setPasswordSaved(false);
-                setPasswordDialogOpen(true);
-              }}
-            >
-              Cambiar contraseña
-            </Button>
+            {user.hasPassword ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full shrink-0 sm:w-auto"
+                onClick={() => {
+                  setPasswordSaved(false);
+                  setPasswordDialogOpen(true);
+                }}
+              >
+                Cambiar contraseña
+              </Button>
+            ) : null}
           </div>
         </CardContent>
       </Card>

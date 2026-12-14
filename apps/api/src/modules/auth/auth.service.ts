@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   UnauthorizedException,
@@ -16,6 +17,7 @@ import type { SessionContext } from './auth.types';
 import type { ChangePasswordDto } from './dto/change-password.dto';
 import type { LoginDto } from './dto/login.dto';
 import type { RegisterDto } from './dto/register.dto';
+import type { GoogleProfile } from './google-oauth.service';
 import { PasswordService } from './password.service';
 import { RefreshTokenService } from './refresh-token.service';
 
@@ -68,6 +70,56 @@ export class AuthService {
     }
 
     return this.createSession(user, context);
+  }
+
+  async loginWithGoogle(
+    profile: GoogleProfile,
+    context: SessionContext,
+  ): Promise<IssuedAuthResult> {
+    const byGoogleId = await this.usersService.findByGoogleId(profile.sub);
+
+    if (byGoogleId) {
+      return this.createSession(byGoogleId, context);
+    }
+
+    const byEmail = await this.usersService.findByEmail(profile.email);
+
+    if (byEmail) {
+      if (byEmail.googleId && byEmail.googleId !== profile.sub) {
+        throw new UnauthorizedException(
+          'Este correo ya está vinculado a otra cuenta de Google.',
+        );
+      }
+
+      const linked =
+        byEmail.googleId === profile.sub
+          ? byEmail
+          : await this.usersService.linkGoogleAccount(byEmail.id, profile.sub);
+
+      return this.createSession(linked, context);
+    }
+
+    try {
+      const created = await this.usersService.createGoogleUser({
+        email: profile.email,
+        googleId: profile.sub,
+        displayName: this.displayNameForGoogle(profile),
+      });
+
+      return await this.createSession(created, context);
+    } catch (error) {
+      if (error instanceof ConflictException) {
+        const existing =
+          (await this.usersService.findByGoogleId(profile.sub)) ??
+          (await this.usersService.findByEmail(profile.email));
+
+        if (existing?.googleId === profile.sub) {
+          return this.createSession(existing, context);
+        }
+      }
+
+      throw error;
+    }
   }
 
   async refresh(rawRefreshToken: string | undefined, context: SessionContext) {
@@ -199,6 +251,19 @@ export class AuthService {
     }
 
     return session.familyId;
+  }
+
+  private displayNameForGoogle(profile: GoogleProfile): string {
+    const candidate = (profile.name ?? '').trim().replace(/\s+/g, ' ').slice(0, 80);
+
+    if (candidate.length >= 2) {
+      return candidate;
+    }
+
+    const localPart = profile.email.split('@')[0]?.trim().slice(0, 80) ?? '';
+    const fallback = localPart.length >= 2 ? localPart : `Estudiante ${localPart}`.trim();
+
+    return fallback.slice(0, 80);
   }
 
   private async createSession(user: User, context: SessionContext): Promise<IssuedAuthResult> {

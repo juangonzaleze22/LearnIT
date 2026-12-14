@@ -20,6 +20,13 @@ export class VoiceService {
   private readonly logger = new Logger(VoiceService.name);
   private readonly useMock: boolean;
   private readonly ttsProvider: 'gemini' | 'cartesia';
+  private readonly ttsCacheMaxEntries: number;
+  private readonly ttsCacheTtlMs: number;
+  private readonly speechCache = new Map<
+    string,
+    { speech: SynthesizedSpeech; expiresAt: number }
+  >();
+  private readonly pendingSpeech = new Map<string, Promise<SynthesizedSpeech>>();
 
   constructor(
     private readonly gemini: GeminiService,
@@ -32,6 +39,15 @@ export class VoiceService {
     const cartesiaKey = config.get<string>('CARTESIA_API_KEY');
     const requestedTts = config.get<string>('TTS_PROVIDER', 'gemini');
     const isProduction = config.get<string>('NODE_ENV') === 'production';
+    const maxEntries = Number(config.get<string>('TTS_CACHE_MAX_ENTRIES', '200'));
+    const ttlMinutes = Number(config.get<string>('TTS_CACHE_TTL_MINUTES', '720'));
+
+    this.ttsCacheMaxEntries =
+      Number.isFinite(maxEntries) && maxEntries >= 1 ? Math.floor(maxEntries) : 200;
+    this.ttsCacheTtlMs =
+      Number.isFinite(ttlMinutes) && ttlMinutes >= 1
+        ? Math.floor(ttlMinutes) * 60_000
+        : 720 * 60_000;
 
     this.ttsProvider =
       requestedTts === 'cartesia' && cartesiaKey ? 'cartesia' : 'gemini';
@@ -74,11 +90,76 @@ export class VoiceService {
       return this.mockSpeech(text);
     }
 
+    const cacheKey = `${this.ttsProvider}:${language}:${text}`;
+    const cached = this.readCachedSpeech(cacheKey);
+
+    if (cached) {
+      this.logger.debug(
+        `[tts-cache] hit provider=${this.ttsProvider} chars=${text.length}`,
+      );
+      return cached;
+    }
+
+    const pending = this.pendingSpeech.get(cacheKey);
+
+    if (pending) {
+      return pending;
+    }
+
+    const request = this.createSpeech(text, language)
+      .then((speech) => {
+        this.storeCachedSpeech(cacheKey, speech);
+        return speech;
+      })
+      .finally(() => {
+        this.pendingSpeech.delete(cacheKey);
+      });
+
+    this.pendingSpeech.set(cacheKey, request);
+    return request;
+  }
+
+  private createSpeech(text: string, language: SpeechLanguage) {
     if (this.ttsProvider === 'gemini') {
       return this.geminiTts.synthesize(text);
     }
 
     return this.cartesia.synthesize(text, language);
+  }
+
+  private readCachedSpeech(key: string): SynthesizedSpeech | null {
+    const entry = this.speechCache.get(key);
+
+    if (!entry) {
+      return null;
+    }
+
+    if (entry.expiresAt <= Date.now()) {
+      this.speechCache.delete(key);
+      return null;
+    }
+
+    this.speechCache.delete(key);
+    this.speechCache.set(key, entry);
+    return entry.speech;
+  }
+
+  private storeCachedSpeech(key: string, speech: SynthesizedSpeech) {
+    this.speechCache.delete(key);
+    this.speechCache.set(key, {
+      speech,
+      expiresAt: Date.now() + this.ttsCacheTtlMs,
+    });
+
+    while (this.speechCache.size > this.ttsCacheMaxEntries) {
+      const oldest = this.speechCache.keys().next().value;
+
+      if (oldest === undefined) {
+        break;
+      }
+
+      this.speechCache.delete(oldest);
+    }
   }
 
   async synthesizeSegments(segments: SpokenSegment[]): Promise<SynthesizedSpeech> {

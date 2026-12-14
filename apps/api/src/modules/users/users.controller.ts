@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -81,7 +82,20 @@ export class UsersController {
     @CurrentUser() principal: AuthenticatedPrincipal,
     @Body() dto: DeleteAccountDto,
   ): Promise<void> {
-    await this.usersService.verifyPassword(principal.id, dto.password);
+    const user = await this.usersService.findById(principal.id);
+
+    if (!user) {
+      throw new NotFoundException('Usuario no encontrado.');
+    }
+
+    if (user.passwordHash) {
+      if (!dto.password) {
+        throw new BadRequestException('Escribe tu contraseña.');
+      }
+
+      await this.usersService.verifyPassword(principal.id, dto.password);
+    }
+
     await this.usersService.deleteAccount(principal.id);
   }
 }

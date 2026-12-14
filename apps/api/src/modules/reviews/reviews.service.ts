@@ -91,6 +91,7 @@ export class ReviewsService {
       prompt: content.prompt,
       question: content.question,
       options: content.options,
+      audioText: content.audioText ?? null,
       explanation: reviewContent.explanation,
     };
   }

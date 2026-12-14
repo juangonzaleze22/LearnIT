@@ -62,6 +62,20 @@ class EnvironmentVariables {
 
   @IsOptional()
   @IsString()
+  GOOGLE_CLIENT_ID?: string;
+
+  @IsOptional()
+  @IsString()
+  GOOGLE_CLIENT_SECRET?: string;
+
+  @IsString()
+  GOOGLE_REDIRECT_URI = 'http://localhost:5173/api/auth/google/callback';
+
+  @IsString()
+  WEB_APP_URL = 'http://localhost:5173';
+
+  @IsOptional()
+  @IsString()
   CARTESIA_API_KEY?: string;
 
   @IsOptional()
@@ -104,6 +118,18 @@ class EnvironmentVariables {
 
   @IsString()
   CARTESIA_SPANISH_LOCALE = 'es-MX';
+
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(1)
+  @Max(5000)
+  TTS_CACHE_MAX_ENTRIES = 200;
+
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(1)
+  @Max(10080)
+  TTS_CACHE_TTL_MINUTES = 720;
 
   @Transform(({ value }) => Number(value))
   @IsInt()

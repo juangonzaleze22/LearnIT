@@ -38,7 +38,7 @@ interface AuthContextValue {
   updateProfile: (input: UpdateProfileInput) => Promise<AuthUser>;
   changePassword: (input: ChangePasswordInput) => Promise<void>;
   changeEmail: (input: ChangeEmailInput) => Promise<AuthUser>;
-  deleteAccount: (password: string) => Promise<void>;
+  deleteAccount: (password?: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -133,10 +133,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const deleteAccount = useCallback(
-    async (password: string) => {
+    async (password?: string) => {
       await authorizedRequest<void>('/users/me', {
         method: 'DELETE',
-        body: JSON.stringify({ password }),
+        body: JSON.stringify(password ? { password } : {}),
       });
       await logoutSession();
       queryClient.clear();

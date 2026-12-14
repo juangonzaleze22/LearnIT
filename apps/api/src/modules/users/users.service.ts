@@ -41,12 +41,59 @@ export class UsersService {
     }
   }
 
+  async createGoogleUser(data: {
+    email: string;
+    googleId: string;
+    displayName: string;
+  }): Promise<User> {
+    try {
+      return await this.prisma.user.create({
+        data: {
+          email: data.email,
+          googleId: data.googleId,
+          displayName: data.displayName,
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('Ya existe una cuenta con ese correo.');
+      }
+
+      throw error;
+    }
+  }
+
   findById(id: string): Promise<User | null> {
     return this.prisma.user.findUnique({ where: { id } });
   }
 
   findByEmail(email: string): Promise<User | null> {
     return this.prisma.user.findUnique({ where: { email } });
+  }
+
+  findByGoogleId(googleId: string): Promise<User | null> {
+    return this.prisma.user.findUnique({ where: { googleId } });
+  }
+
+  async linkGoogleAccount(userId: string, googleId: string): Promise<User> {
+    try {
+      return await this.prisma.user.update({
+        where: { id: userId },
+        data: { googleId },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === 'P2002') {
+          throw new ConflictException('Esta cuenta ya está vinculada a otro usuario de Google.');
+        }
+
+        if (error.code === 'P2025') {
+          throw new NotFoundException('Usuario no encontrado.');
+        }
+      }
+
+      throw error;
+    }
   }
 
   async updateProfile(userId: string, data: UpdateProfileDto): Promise<User> {
@@ -141,6 +188,7 @@ export class UsersService {
       targetLocale: user.targetLocale,
       estimatedCefr: user.estimatedCefr,
       createdAt: user.createdAt.toISOString(),
+      hasPassword: user.passwordHash !== null,
     };
   }
 }

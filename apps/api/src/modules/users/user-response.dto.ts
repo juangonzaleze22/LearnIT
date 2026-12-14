@@ -22,4 +22,7 @@ export class PublicUserDto {
 
   @ApiProperty()
   createdAt!: string;
+
+  @ApiProperty({ description: 'Indica si la cuenta tiene contraseña local.' })
+  hasPassword!: boolean;
 }

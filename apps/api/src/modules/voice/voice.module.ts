@@ -9,6 +9,6 @@ import { VoiceService } from './voice.service';
 @Module({
   controllers: [VoiceController],
   providers: [GeminiService, GeminiTtsService, CartesiaService, VoiceService],
-  exports: [VoiceService],
+  exports: [VoiceService, GeminiService],
 })
 export class VoiceModule {}

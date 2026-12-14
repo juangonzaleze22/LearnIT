@@ -13,6 +13,8 @@ import { AppHomePage } from '@/pages/app-home-page';
 import { HomePage } from '@/pages/home-page';
 import { LearningPathPage } from '@/pages/learning-path-page';
 import { LessonPage } from '@/pages/lesson-page';
+import { LibraryPage } from '@/pages/library-page';
+import { LibraryTopicPage } from '@/pages/library-topic-page';
 import { PlacementPage } from '@/pages/placement-page';
 import { ProfilePage } from '@/pages/profile-page';
 import { ReviewPage } from '@/pages/review-page';
@@ -88,6 +90,8 @@ export function App() {
                   <Route path="/app/placement" element={<PlacementPage />} />
                   <Route path="/app/learn" element={<LearningPathPage />} />
                   <Route path="/app/lessons/:lessonId" element={<LessonPage />} />
+                  <Route path="/app/library" element={<LibraryPage />} />
+                  <Route path="/app/library/:slug" element={<LibraryTopicPage />} />
                   <Route path="/app/scenes" element={<ScenesPage />} />
                   <Route path="/app/scenes/:sceneId" element={<SceneDetailPage />} />
                   <Route path="/app/scenes/:sceneId/call" element={<SceneCallPage />} />

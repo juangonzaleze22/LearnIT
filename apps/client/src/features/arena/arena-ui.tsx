@@ -359,9 +359,14 @@ function WordOrderStage({
 
   return (
     <div className="space-y-5">
-      <p className="text-center font-display text-xl leading-snug font-semibold tracking-[-0.02em]">
-        {round.content.question ?? 'Ordena la frase.'}
-      </p>
+      <div className="text-center">
+        <p className="text-[0.62rem] font-extrabold tracking-[0.16em] text-muted-foreground uppercase">
+          Traduce al inglés y ordena
+        </p>
+        <p className="mt-1 font-display text-xl leading-snug font-semibold tracking-[-0.02em]">
+          {round.content.question ?? 'Ordena la frase.'}
+        </p>
+      </div>
 
       <motion.div
         layout

@@ -70,6 +70,13 @@ export const deleteAccountSchema = z.object({
   }),
 });
 
+export const deleteGoogleAccountSchema = z.object({
+  password: z.string().optional(),
+  confirm: z.boolean().refine((value) => value, {
+    message: 'Confirma que entiendes que es permanente.',
+  }),
+});
+
 export type LoginFormValues = z.infer<typeof loginSchema>;
 export type RegisterFormValues = z.infer<typeof registerSchema>;
 export type ProfileFormValues = z.infer<typeof profileSchema>;
