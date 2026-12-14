@@ -8,6 +8,21 @@
       content="LearnIt: conversacion, listening y pronunciacion en ingles para hispanohablantes."
     />
     <meta name="theme-color" content="#fff8f0" />
+    <script>
+      (function () {
+        try {
+          var stored = window.localStorage.getItem('learnit-theme');
+          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var dark = stored === 'dark' || (!stored || stored === 'system') && prefersDark;
+          if (dark) {
+            document.documentElement.classList.add('dark');
+          }
+          document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        } catch (error) {
+          // The app still applies the theme once React mounts.
+        }
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>LearnIt | Ingles que se habla</title>
   </head>

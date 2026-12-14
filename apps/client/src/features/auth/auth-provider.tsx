@@ -11,12 +11,15 @@ import {
 
 import type {
   AuthUser,
+  ChangeEmailInput,
+  ChangePasswordInput,
   LoginInput,
   RegisterInput,
   UpdateProfileInput,
 } from './auth.types';
 import {
   authorizedRequest,
+  changePasswordSession,
   logoutSession,
   loginSession,
   registerSession,
@@ -33,6 +36,9 @@ interface AuthContextValue {
   register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (input: UpdateProfileInput) => Promise<AuthUser>;
+  changePassword: (input: ChangePasswordInput) => Promise<void>;
+  changeEmail: (input: ChangeEmailInput) => Promise<AuthUser>;
+  deleteAccount: (password: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -112,6 +118,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return updated;
   }, []);
 
+  const changePassword = useCallback(async (input: ChangePasswordInput) => {
+    await changePasswordSession(input);
+  }, []);
+
+  const changeEmail = useCallback(async (input: ChangeEmailInput) => {
+    const updated = await authorizedRequest<AuthUser>('/users/me/email', {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    });
+
+    setUser(updated);
+    return updated;
+  }, []);
+
+  const deleteAccount = useCallback(
+    async (password: string) => {
+      await authorizedRequest<void>('/users/me', {
+        method: 'DELETE',
+        body: JSON.stringify({ password }),
+      });
+      await logoutSession();
+      queryClient.clear();
+      setUser(null);
+      setStatus('anonymous');
+    },
+    [queryClient],
+  );
+
   const value = useMemo(
     () => ({
       status,
@@ -120,8 +154,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register,
       logout,
       updateProfile,
+      changePassword,
+      changeEmail,
+      deleteAccount,
     }),
-    [status, user, login, register, logout, updateProfile],
+    [
+      status,
+      user,
+      login,
+      register,
+      logout,
+      updateProfile,
+      changePassword,
+      changeEmail,
+      deleteAccount,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

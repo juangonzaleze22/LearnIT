@@ -1,12 +1,16 @@
-import { Mic, Volume2 } from 'lucide-react';
+import { Mic, Square, Volume2 } from 'lucide-react';
+import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { ApiError } from '@/features/auth/auth-api';
+import { usePcmRecorder } from '@/features/scenes/use-pcm-recorder';
 
 import type { PronunciationContent } from '../types';
 import { assessPronunciation } from '../pronunciation';
+import { transcribePronunciation } from '../pronunciation-api';
+import type { PronunciationAssessment } from '../pronunciation';
 import { useSpeech } from '../use-speech';
-import { useSpeechRecognition } from '../use-speech-recognition';
 
 export function PronunciationExercise({
   content,
@@ -16,25 +20,52 @@ export function PronunciationExercise({
 }: {
   content: PronunciationContent;
   disabled: boolean;
-  onResult: (result: {
-    isCorrect: boolean;
-    transcript: string;
-    tip: string;
-  }) => void;
+  onResult: (result: PronunciationAssessment) => void;
   onSkip: () => void;
 }) {
   const speech = useSpeech();
-  const recognition = useSpeechRecognition();
+  const recorder = usePcmRecorder();
+  const [processing, setProcessing] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
   const audioText = content.audioText ?? content.targetPhrase;
+  const busy = processing || recorder.recording;
 
-  async function handleSpeak() {
-    const transcript = await recognition.transcribe('en-US');
-
-    if (!transcript) {
+  async function handleRecord() {
+    if (disabled || processing) {
       return;
     }
 
-    onResult(assessPronunciation(content.targetPhrase, transcript));
+    setLocalError(null);
+
+    if (!recorder.recording) {
+      await recorder.start();
+      return;
+    }
+
+    const audio = await recorder.stop();
+
+    if (!audio) {
+      setLocalError('No se grabó audio. Inténtalo otra vez.');
+      return;
+    }
+
+    setProcessing(true);
+
+    try {
+      const { transcript } = await transcribePronunciation(
+        audio,
+        content.targetPhrase,
+      );
+      onResult(assessPronunciation(content.targetPhrase, transcript));
+    } catch (error) {
+      setLocalError(
+        error instanceof ApiError
+          ? error.message
+          : 'No pudimos evaluar tu pronunciación. Inténtalo otra vez.',
+      );
+    } finally {
+      setProcessing(false);
+    }
   }
 
   return (
@@ -57,30 +88,47 @@ export function PronunciationExercise({
             type="button"
             variant="outline"
             onClick={() => speech.speak(audioText)}
-            disabled={!speech.supported || disabled}
+            disabled={!speech.supported || disabled || busy}
           >
             <Volume2 aria-hidden="true" />
             {speech.speaking ? 'Reproduciendo…' : 'Escuchar'}
           </Button>
           <Button
             type="button"
-            onClick={() => void handleSpeak()}
-            disabled={!recognition.supported || recognition.listening || disabled}
+            onClick={() => void handleRecord()}
+            disabled={disabled || processing}
           >
-            {recognition.listening ? <Spinner /> : <Mic aria-hidden="true" />}
-            {recognition.listening ? 'Escuchando…' : 'Decir frase'}
+            {processing ? (
+              <Spinner />
+            ) : recorder.recording ? (
+              <Square aria-hidden="true" />
+            ) : (
+              <Mic aria-hidden="true" />
+            )}
+            {processing
+              ? 'Evaluando…'
+              : recorder.recording
+                ? 'Detener'
+                : 'Decir frase'}
           </Button>
         </div>
 
-        {!recognition.supported ? (
-          <p className="mt-4 text-xs leading-relaxed font-semibold text-muted-foreground">
-            Este navegador no permite evaluar la voz. Puedes omitir esta práctica y seguir.
+        {recorder.recording ? (
+          <p className="mt-3 flex items-center justify-center gap-2 text-xs font-semibold text-destructive">
+            <span className="size-2 animate-pulse rounded-full bg-destructive" />
+            Grabando… {recorder.seconds}s
           </p>
         ) : null}
 
-        {recognition.error ? (
-          <p className="mt-4 text-xs font-semibold text-destructive">{recognition.error}</p>
+        {localError ?? recorder.error ? (
+          <p className="mt-4 text-xs font-semibold text-destructive">
+            {localError ?? recorder.error}
+          </p>
         ) : null}
+
+        <p className="mt-4 text-[0.68rem] leading-relaxed text-muted-foreground">
+          Habla claro y toca Detener al terminar. No guardamos tu grabación.
+        </p>
       </div>
 
       <Button
@@ -89,7 +137,7 @@ export function PronunciationExercise({
         size="sm"
         className="mt-3"
         onClick={onSkip}
-        disabled={disabled}
+        disabled={disabled || busy}
       >
         No puedo hablar ahora
       </Button>

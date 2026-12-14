@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
 import { validateEnvironment } from './config/env.validation';
+import { ArenaModule } from './modules/arena/arena.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { SecurityModule } from './modules/auth/security.module';
 import { CurriculumModule } from './modules/curriculum/curriculum.module';
@@ -41,6 +42,7 @@ import { PrismaModule } from './prisma/prisma.module';
     ScenesModule,
     ScenePracticeModule,
     VocabularyModule,
+    ArenaModule,
     HealthModule,
   ],
   providers: [

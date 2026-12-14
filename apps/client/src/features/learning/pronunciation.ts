@@ -1,7 +1,18 @@
+export interface PronunciationWordResult {
+  word: string;
+  heard: string | null;
+  correct: boolean;
+}
+
 export interface PronunciationAssessment {
   isCorrect: boolean;
   transcript: string;
   tip: string;
+  score: number;
+  wordScore: number;
+  pronunciationScore: number;
+  words: PronunciationWordResult[];
+  extraWords: string[];
 }
 
 const CONTRACTIONS: Record<string, string> = {
@@ -78,12 +89,37 @@ const SPOKEN_FORM_PATTERN = new RegExp(
   'g',
 );
 
+const NUMBER_WORDS: Record<string, string> = {
+  '0': 'zero',
+  '1': 'one',
+  '2': 'two',
+  '3': 'three',
+  '4': 'four',
+  '5': 'five',
+  '6': 'six',
+  '7': 'seven',
+  '8': 'eight',
+  '9': 'nine',
+  '10': 'ten',
+  '11': 'eleven',
+  '12': 'twelve',
+  '13': 'thirteen',
+  '14': 'fourteen',
+  '15': 'fifteen',
+  '16': 'sixteen',
+  '17': 'seventeen',
+  '18': 'eighteen',
+  '19': 'nineteen',
+  '20': 'twenty',
+};
+
 export function normalizeSpeech(text: string): string {
   return text
     .toLowerCase()
     .replace(/[’‘]/g, "'")
     .replace(CONTRACTION_PATTERN, (match) => CONTRACTIONS[match] ?? match)
     .replace(SPOKEN_FORM_PATTERN, (match) => SPOKEN_FORMS[match] ?? match)
+    .replace(/\b(\d{1,2})\b/g, (match) => NUMBER_WORDS[match] ?? match)
     .replace(/\bcan not\b/g, 'cannot')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -115,40 +151,130 @@ function levenshtein(left: string, right: string): number {
   return matrix[rows - 1][columns - 1];
 }
 
+function alignWords(
+  expectedWords: string[],
+  heardWords: string[],
+): {
+  words: PronunciationWordResult[];
+  extraWords: string[];
+  matched: number;
+} {
+  const rows = expectedWords.length + 1;
+  const columns = heardWords.length + 1;
+  const matrix = Array.from({ length: rows }, (_, row) =>
+    Array.from({ length: columns }, (_, column) =>
+      row === 0 ? column : column === 0 ? row : 0,
+    ),
+  );
+
+  for (let row = 1; row < rows; row += 1) {
+    for (let column = 1; column < columns; column += 1) {
+      const cost = expectedWords[row - 1] === heardWords[column - 1] ? 0 : 1;
+      matrix[row][column] = Math.min(
+        matrix[row - 1][column] + 1,
+        matrix[row][column - 1] + 1,
+        matrix[row - 1][column - 1] + cost,
+      );
+    }
+  }
+
+  const words: PronunciationWordResult[] = [];
+  const extraWords: string[] = [];
+  let matched = 0;
+  let row = expectedWords.length;
+  let column = heardWords.length;
+
+  while (row > 0 || column > 0) {
+    if (row > 0 && column > 0) {
+      const cost = expectedWords[row - 1] === heardWords[column - 1] ? 0 : 1;
+
+      if (matrix[row][column] === matrix[row - 1][column - 1] + cost) {
+        const correct = cost === 0;
+
+        if (correct) {
+          matched += 1;
+        }
+
+        words.unshift({
+          word: expectedWords[row - 1],
+          heard: heardWords[column - 1],
+          correct,
+        });
+        row -= 1;
+        column -= 1;
+        continue;
+      }
+    }
+
+    if (row > 0 && matrix[row][column] === matrix[row - 1][column] + 1) {
+      words.unshift({
+        word: expectedWords[row - 1],
+        heard: null,
+        correct: false,
+      });
+      row -= 1;
+      continue;
+    }
+
+    if (column > 0) {
+      extraWords.unshift(heardWords[column - 1]);
+      column -= 1;
+    }
+  }
+
+  return { words, extraWords, matched };
+}
+
 export function assessPronunciation(
   target: string,
   transcript: string,
 ): PronunciationAssessment {
   const expected = normalizeSpeech(target);
   const heard = normalizeSpeech(transcript);
+  const expectedWords = expected.split(' ').filter(Boolean);
+  const heardWords = heard.split(' ').filter(Boolean);
+  const { words, extraWords, matched } = alignWords(expectedWords, heardWords);
+  const wordScore = expectedWords.length
+    ? Math.round((matched / expectedWords.length) * 100)
+    : 0;
+  const distance = levenshtein(expected, heard);
+  const similarity = Math.max(
+    0,
+    1 - distance / Math.max(expected.length, heard.length, 1),
+  );
+  const pronunciationScore = Math.round(similarity * 100);
+  const score = Math.round(wordScore * 0.6 + pronunciationScore * 0.4);
 
   if (!heard) {
     return {
       isCorrect: false,
       transcript,
       tip: 'No escuchamos nada. Acércate al micrófono y prueba otra vez.',
+      score: 0,
+      wordScore: 0,
+      pronunciationScore: 0,
+      words: expectedWords.map((word) => ({
+        word,
+        heard: null,
+        correct: false,
+      })),
+      extraWords: [],
     };
   }
 
-  const distance = levenshtein(expected, heard);
-  const similarity = Math.max(
-    0,
-    1 - distance / Math.max(expected.length, heard.length, 1),
-  );
-  const expectedWords = expected.split(' ').filter(Boolean);
-  const heardWords = new Set(heard.split(' '));
-  const matchedWords = expectedWords.filter((word) => heardWords.has(word)).length;
-  const wordRatio = expectedWords.length ? matchedWords / expectedWords.length : 0;
-  const isCorrect =
-    expected === heard ||
-    similarity >= 0.8 ||
-    (expectedWords.length <= 6 && wordRatio >= 0.8);
+  const isCorrect = expected === heard || wordScore >= 80;
+  const tip = isCorrect
+    ? 'Bien: la frase se entiende. Revisa las palabras marcadas para pulir detalles.'
+    : 'Vamos por buen camino. Repite las palabras marcadas en rojo.';
 
   return {
     isCorrect,
     transcript,
-    tip: isCorrect
-      ? 'Bien: la frase se entiende. Sigue practicando el ritmo.'
-      : 'No pudimos confirmar la frase. Escucha el modelo y prueba otra vez.',
+    tip,
+    score,
+    wordScore,
+    pronunciationScore,
+    words,
+    extraWords,
   };
 }

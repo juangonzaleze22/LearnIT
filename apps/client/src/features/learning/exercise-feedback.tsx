@@ -1,4 +1,6 @@
 import { ArrowRight, Check, Info, X } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
+import type { ReactNode } from 'react';
 
 import { cn } from '@/lib/utils';
 
@@ -39,6 +41,7 @@ export function ExerciseFeedbackSheet({
   onContinue,
   onRetry,
   retryLabel = 'Reintentar',
+  details,
 }: {
   variant: FeedbackVariant;
   title: string;
@@ -47,9 +50,11 @@ export function ExerciseFeedbackSheet({
   onContinue: () => void;
   onRetry?: () => void;
   retryLabel?: string;
+  details?: ReactNode;
 }) {
   const styles = variantStyles[variant];
   const Icon = variant === 'correct' ? Check : variant === 'incorrect' ? X : Info;
+  const reducedMotion = useReducedMotion();
 
   return (
     <div
@@ -58,11 +63,23 @@ export function ExerciseFeedbackSheet({
       aria-modal="true"
       aria-labelledby="exercise-feedback-title"
     >
-      <div className="animate-fade-in absolute inset-0 bg-foreground/25 backdrop-blur-[2px]" />
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.18 }}
+        className="absolute inset-0 bg-foreground/25 backdrop-blur-[2px]"
+      />
 
-      <div
+      <motion.div
+        initial={
+          reducedMotion ? false : { opacity: 0, y: 40, scale: 0.98 }
+        }
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={reducedMotion ? undefined : { opacity: 0, y: 24, scale: 0.99 }}
+        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
         className={cn(
-          'animate-sheet-in relative w-full overflow-hidden rounded-t-[1.75rem] border-t p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[0_-18px_60px_-24px_rgba(36,30,78,0.45)] sm:max-w-lg sm:rounded-[1.75rem] sm:border sm:p-6 sm:pb-6',
+          'relative max-h-[88dvh] w-full overflow-y-auto rounded-t-[1.75rem] border-t p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[0_-18px_60px_-24px_rgba(36,30,78,0.45)] sm:max-w-lg sm:rounded-[1.75rem] sm:border sm:p-6 sm:pb-6',
           styles.panel,
         )}
       >
@@ -89,6 +106,8 @@ export function ExerciseFeedbackSheet({
           </div>
         </div>
 
+        {details ? <div className="mt-4">{details}</div> : null}
+
         <button
           type="button"
           onClick={onContinue}
@@ -110,7 +129,7 @@ export function ExerciseFeedbackSheet({
             {retryLabel}
           </button>
         ) : null}
-      </div>
+      </motion.div>
     </div>
   );
 }

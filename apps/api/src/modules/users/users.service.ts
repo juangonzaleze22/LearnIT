@@ -1,14 +1,23 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { User } from '@prisma/client';
 
 import { PrismaService } from '../../prisma/prisma.service';
+import { PasswordService } from '../auth/password.service';
 import type { UpdateProfileDto } from './dto/update-profile.dto';
 import type { PublicUserDto } from './user-response.dto';
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly passwordService: PasswordService,
+  ) {}
 
   async create(data: {
     email: string;
@@ -50,6 +59,70 @@ export class UsersService {
           targetLocale: data.targetLocale,
         },
       });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+        throw new NotFoundException('Usuario no encontrado.');
+      }
+
+      throw error;
+    }
+  }
+
+  async verifyPassword(userId: string, password: string): Promise<User> {
+    const user = await this.findById(userId);
+
+    if (!user) {
+      throw new NotFoundException('Usuario no encontrado.');
+    }
+
+    const matches = await this.passwordService.verify(password, user.passwordHash);
+
+    if (!matches) {
+      throw new BadRequestException('La contraseña actual no es correcta.');
+    }
+
+    return user;
+  }
+
+  async updatePasswordHash(userId: string, passwordHash: string): Promise<void> {
+    try {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { passwordHash },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+        throw new NotFoundException('Usuario no encontrado.');
+      }
+
+      throw error;
+    }
+  }
+
+  async updateEmail(userId: string, email: string): Promise<User> {
+    try {
+      return await this.prisma.user.update({
+        where: { id: userId },
+        data: { email },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === 'P2002') {
+          throw new ConflictException('Ese correo ya está en uso.');
+        }
+
+        if (error.code === 'P2025') {
+          throw new NotFoundException('Usuario no encontrado.');
+        }
+      }
+
+      throw error;
+    }
+  }
+
+  async deleteAccount(userId: string): Promise<void> {
+    try {
+      await this.prisma.user.delete({ where: { id: userId } });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
         throw new NotFoundException('Usuario no encontrado.');

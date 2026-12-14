@@ -4,9 +4,11 @@ import {
   Header,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Req,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -20,10 +22,13 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { CookieOptions, Request, Response } from 'express';
 
-import type { SessionContext } from './auth.types';
+import type { AuthenticatedPrincipal, SessionContext } from './auth.types';
 import { AuthService } from './auth.service';
+import { CurrentUser } from './current-user.decorator';
 import { AuthResponseDto } from './dto/auth-response.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
+import { JwtAuthGuard } from './jwt-auth.guard';
 import { RefreshDto } from './dto/refresh.dto';
 import { RegisterDto } from './dto/register.dto';
 
@@ -118,6 +123,27 @@ export class AuthController {
     const rawRefreshToken = this.readRefreshToken(request, dto, this.isNativeClient(request));
     await this.authService.logout(rawRefreshToken);
     this.clearRefreshCookie(response);
+  }
+
+  @Patch('password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Cambia la contraseña y revoca las demás sesiones' })
+  @ApiNoContentResponse()
+  async changePassword(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Body() dto: ChangePasswordDto,
+    @Req() request: Request,
+  ): Promise<void> {
+    const rawRefreshToken = this.readRefreshToken(
+      request,
+      dto,
+      this.isNativeClient(request),
+    );
+
+    await this.authService.changePassword(principal.id, dto, rawRefreshToken);
   }
 
   private respond(

@@ -47,12 +47,31 @@ describe('MatchPairsExercise', () => {
     expect(onMatch).toHaveBeenCalledWith('p1', 'p2');
   });
 
+  it('permite empezar por el significado', () => {
+    const { onMatch } = renderExercise();
+
+    fireEvent.click(screen.getByTestId('match-right-p2'));
+    fireEvent.click(screen.getByTestId('match-left-p1'));
+
+    expect(onMatch).toHaveBeenCalledWith('p1', 'p2');
+  });
+
   it('permite deshacer un emparejamiento incorrecto', () => {
     const { onUnmatch } = renderExercise([
       { leftId: 'p1', rightId: 'p2' },
     ]);
 
     fireEvent.click(screen.getByTestId('match-left-p1'));
+
+    expect(onUnmatch).toHaveBeenCalledWith('p1');
+  });
+
+  it('permite deshacer un emparejamiento desde el significado', () => {
+    const { onUnmatch } = renderExercise([
+      { leftId: 'p1', rightId: 'p2' },
+    ]);
+
+    fireEvent.click(screen.getByTestId('match-right-p2'));
 
     expect(onUnmatch).toHaveBeenCalledWith('p1');
   });

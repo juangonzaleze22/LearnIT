@@ -1,11 +1,13 @@
 export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
+export type NativeLocale = 'es' | 'es-ES';
+export type TargetLocale = 'en-US' | 'en-GB';
 
 export interface AuthUser {
   id: string;
   email: string;
   displayName: string;
-  nativeLocale: string;
-  targetLocale: string;
+  nativeLocale: NativeLocale;
+  targetLocale: TargetLocale;
   estimatedCefr: CefrLevel | null;
   createdAt: string;
 }
@@ -30,5 +32,20 @@ export interface LoginInput {
 
 export interface UpdateProfileInput {
   displayName?: string;
-  targetLocale?: 'en-US' | 'en-GB';
+  nativeLocale?: NativeLocale;
+  targetLocale?: TargetLocale;
+}
+
+export interface ChangePasswordInput {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface ChangeEmailInput {
+  currentPassword: string;
+  email: string;
+}
+
+export interface DeleteAccountInput {
+  password: string;
 }

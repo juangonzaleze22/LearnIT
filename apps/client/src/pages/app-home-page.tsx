@@ -2,10 +2,12 @@ import {
   ArrowRight,
   Clapperboard,
   Compass,
+  Gamepad2,
   RotateCcw,
   Route,
   Sparkles,
   Star,
+  Trophy,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -118,11 +120,11 @@ function ModuleCard({
         'pop-card group relative flex min-h-[10.5rem] flex-col justify-between overflow-hidden rounded-[1.6rem] p-4 outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-ring/30',
       )}
     >
-      <span className="flex size-11 items-center justify-center rounded-2xl bg-white/75 text-foreground shadow-sm">
+      <span className="flex size-11 items-center justify-center rounded-2xl bg-white/75 text-foreground shadow-sm dark:bg-white/10">
         <Icon className="size-5" aria-hidden="true" />
       </span>
 
-      <span className="absolute top-4 right-4 flex size-8 items-center justify-center rounded-full bg-white/70 text-foreground transition-transform group-hover:translate-x-0.5">
+      <span className="absolute top-4 right-4 flex size-8 items-center justify-center rounded-full bg-white/70 text-foreground transition-transform group-hover:translate-x-0.5 dark:bg-white/10">
         <ArrowRight className="size-4" aria-hidden="true" />
       </span>
 
@@ -131,7 +133,7 @@ function ModuleCard({
           {title}
         </p>
         <p className="mt-1.5 text-xs leading-snug font-semibold text-foreground/60">{subtitle}</p>
-        <span className="mt-3 inline-flex w-fit rounded-full bg-white/70 px-2.5 py-1 text-[0.65rem] font-extrabold text-foreground/70">
+        <span className="mt-3 inline-flex w-fit rounded-full bg-white/70 px-2.5 py-1 text-[0.65rem] font-extrabold text-foreground/70 dark:bg-white/10">
           {meta}
         </span>
       </div>
@@ -283,6 +285,36 @@ export function AppHomePage() {
             icon={Star}
           />
         </div>
+      </section>
+
+      <section className="animate-rise-delayed">
+        <Link
+          to="/app/arena"
+          className="module-peach pop-card group flex flex-col justify-between gap-4 overflow-hidden rounded-[1.6rem] p-5 outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-ring/30 sm:flex-row sm:items-center sm:p-6"
+        >
+          <div className="flex items-start gap-4">
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white/75 text-foreground shadow-sm dark:bg-white/10">
+              <Gamepad2 className="size-7" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-[0.65rem] font-bold tracking-[0.14em] text-foreground/60 uppercase">
+                Nuevo · Arena
+              </p>
+              <p className="mt-1 font-display text-xl leading-none font-semibold tracking-[-0.02em]">
+                Reta a tus amigos en inglés
+              </p>
+              <p className="mt-1.5 text-xs leading-snug font-semibold text-foreground/60">
+                10 rondas de vocabulario, listening y gramática. Gana puntos para la liga.
+              </p>
+            </div>
+          </div>
+
+          <span className="flex items-center gap-2 self-end rounded-full bg-white/80 px-4 py-2 text-xs font-extrabold text-foreground sm:self-auto dark:bg-white/10">
+            <Trophy className="size-4" aria-hidden="true" />
+            Entrar a la arena
+            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </span>
+        </Link>
       </section>
 
       <section className="animate-rise-delayed grid gap-3 lg:grid-cols-[1.25fr_0.75fr]">

@@ -78,3 +78,61 @@ export function playCelebrate() {
     tone(audio, frequency, index * 0.09, 0.16, 0.05);
   });
 }
+
+export function playTick(urgent = false) {
+  const audio = getContext();
+
+  if (!audio) {
+    return;
+  }
+
+  tone(audio, urgent ? 1320 : 880, 0, 0.045, 0.035, 'square');
+}
+
+export function playCountdownStep(step: number) {
+  const audio = getContext();
+
+  if (!audio) {
+    return;
+  }
+
+  const frequency = step >= 3 ? 523.25 : step === 2 ? 659.25 : 880;
+
+  tone(audio, frequency, 0, 0.12, 0.05);
+}
+
+export function playRoundStart() {
+  const audio = getContext();
+
+  if (!audio) {
+    return;
+  }
+
+  [392, 523.25, 659.25].forEach((frequency, index) => {
+    tone(audio, frequency, index * 0.06, 0.12, 0.04);
+  });
+}
+
+export function playAnswerLock() {
+  const audio = getContext();
+
+  if (!audio) {
+    return;
+  }
+
+  tone(audio, 740, 0, 0.05, 0.03, 'triangle');
+  tone(audio, 988, 0.04, 0.08, 0.03, 'triangle');
+}
+
+export function playVictory() {
+  playCelebrate();
+  const audio = getContext();
+
+  if (!audio) {
+    return;
+  }
+
+  tone(audio, 1318.5, 0.36, 0.2, 0.04);
+  tone(audio, 1568, 0.48, 0.26, 0.035);
+}
+

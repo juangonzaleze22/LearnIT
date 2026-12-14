@@ -92,13 +92,14 @@ test.describe('Adaptive learning journey', () => {
 
     await expect(page.getByText('Tu nivel estimado')).toBeVisible();
     const level = (
-      await page.getByText(/^(A1|A2|B1|B2)$/).first().textContent()
+      await page.getByText(/^(A1|A2|B1|B2|C1)$/).first().textContent()
     )?.trim();
     const startLessonByLevel: Record<string, RegExp> = {
       A1: /Hello, I'm/,
       A2: /My daily routine/,
       B1: /The story behind it/,
       B2: /Finding the right register/,
+      C1: /Conceding and rebutting/,
     };
     await page.getByRole('link', { name: 'Ver mi ruta' }).click();
     await expect(page).toHaveURL(/\/app\/learn$/);

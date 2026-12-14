@@ -184,6 +184,18 @@ export class VoiceService {
     };
   }
 
+  async transcribe(
+    audio: Buffer,
+    mimeType: string,
+    targetPhrase?: string,
+  ): Promise<string> {
+    if (this.useMock) {
+      return targetPhrase?.trim() || 'I go to bed at eleven';
+    }
+
+    return this.gemini.transcribeAudio(audio, mimeType);
+  }
+
   async translateToSpanish(text: string): Promise<string> {
     if (this.useMock) {
       return `Traducción de demostración: ${text}`;

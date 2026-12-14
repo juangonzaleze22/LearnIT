@@ -8,7 +8,12 @@ import {
   refreshRequest,
   registerRequest,
 } from './auth-api';
-import type { AuthResponse, LoginInput, RegisterInput } from './auth.types';
+import type {
+  AuthResponse,
+  ChangePasswordInput,
+  LoginInput,
+  RegisterInput,
+} from './auth.types';
 import { clientPlatform, isNativePlatform } from './platform';
 import {
   readStoredRefreshToken,
@@ -172,6 +177,18 @@ export async function authorizedFetch(
   }
 
   return response;
+}
+
+export async function changePasswordSession(input: ChangePasswordInput): Promise<void> {
+  const storedToken = await readStoredRefreshToken();
+
+  await authorizedRequest<void>('/auth/password', {
+    method: 'PATCH',
+    body: JSON.stringify({
+      ...input,
+      ...(storedToken ? { refreshToken: storedToken } : {}),
+    }),
+  });
 }
 
 export async function logoutSession(): Promise<void> {

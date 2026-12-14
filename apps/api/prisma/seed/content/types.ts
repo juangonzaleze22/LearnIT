@@ -18,6 +18,13 @@ export interface ReadingSeed {
   explanation: string;
 }
 
+export interface ClozeSeed {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
 export interface LessonSpec {
   slug: string;
   title: string;
@@ -26,6 +33,8 @@ export interface LessonSpec {
   words: WordSeed[];
   phrases: PhraseSeed[];
   reading: ReadingSeed;
+  cloze?: ClozeSeed;
+  distractors?: string[];
 }
 
 export interface ActivitySeed {

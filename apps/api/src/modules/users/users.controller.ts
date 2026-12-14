@@ -1,9 +1,28 @@
-import { Body, Controller, Get, Header, NotFoundException, Patch, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  HttpCode,
+  HttpStatus,
+  NotFoundException,
+  Patch,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { AuthenticatedPrincipal } from '../auth/auth.types';
+import { ChangeEmailDto } from './dto/change-email.dto';
+import { DeleteAccountDto } from './dto/delete-account.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { PublicUserDto } from './user-response.dto';
 import { UsersService } from './users.service';
@@ -39,5 +58,30 @@ export class UsersController {
   ): Promise<PublicUserDto> {
     const user = await this.usersService.updateProfile(principal.id, dto);
     return this.usersService.toPublicUser(user);
+  }
+
+  @Patch('me/email')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Cambia el correo del usuario autenticado' })
+  @ApiOkResponse({ type: PublicUserDto })
+  async changeEmail(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Body() dto: ChangeEmailDto,
+  ): Promise<PublicUserDto> {
+    await this.usersService.verifyPassword(principal.id, dto.currentPassword);
+    const user = await this.usersService.updateEmail(principal.id, dto.email);
+    return this.usersService.toPublicUser(user);
+  }
+
+  @Delete('me')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Elimina la cuenta y todos sus datos' })
+  @ApiNoContentResponse()
+  async deleteAccount(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Body() dto: DeleteAccountDto,
+  ): Promise<void> {
+    await this.usersService.verifyPassword(principal.id, dto.password);
+    await this.usersService.deleteAccount(principal.id);
   }
 }

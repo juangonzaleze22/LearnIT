@@ -20,6 +20,11 @@ describe('adaptive placement', () => {
     expect(estimateCefr(2.1)).toBe('A2');
     expect(estimateCefr(3.1)).toBe('B1');
     expect(estimateCefr(4.1)).toBe('B2');
+    expect(estimateCefr(4.5)).toBe('C1');
+  });
+
+  it('caps ability at the most advanced band', () => {
+    expect(updateAbility(5.1, 5, true)).toBeLessThanOrEqual(5.2);
   });
 
   it('selects the unanswered item closest to the current ability', () => {

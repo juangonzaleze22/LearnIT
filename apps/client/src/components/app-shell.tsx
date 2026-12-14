@@ -1,4 +1,4 @@
-import { Clapperboard, Home, LogOut, RotateCcw, Route, UserRound } from 'lucide-react';
+import { Clapperboard, Gamepad2, Home, LogOut, RotateCcw, Route } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 
@@ -10,8 +10,8 @@ const navigation = [
   { to: '/app', label: 'Inicio', icon: Home, end: true },
   { to: '/app/learn', label: 'Ruta', icon: Route, end: false },
   { to: '/app/scenes', label: 'Escenas', icon: Clapperboard, end: false },
+  { to: '/app/arena', label: 'Arena', icon: Gamepad2, end: false },
   { to: '/app/review', label: 'Repaso', icon: RotateCcw, end: false },
-  { to: '/app/profile', label: 'Perfil', icon: UserRound, end: false },
 ];
 
 function navClasses(isActive: boolean) {

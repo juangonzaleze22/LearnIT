@@ -25,7 +25,7 @@ const methodSteps = [
     number: '01',
     title: 'Encuentra tu punto de partida',
     description:
-      'Un diagnóstico adaptativo estima tu nivel A1–B2 y coloca cada lección en el lugar correcto.',
+      'Un diagnóstico adaptativo estima tu nivel A1–C1 y coloca cada lección en el lugar correcto.',
     accent: 'bg-secondary text-secondary-foreground',
   },
   {

@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import type { User } from '@prisma/client';
@@ -8,6 +13,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { UsersService } from '../users/users.service';
 import type { PublicUserDto } from '../users/user-response.dto';
 import type { SessionContext } from './auth.types';
+import type { ChangePasswordDto } from './dto/change-password.dto';
 import type { LoginDto } from './dto/login.dto';
 import type { RegisterDto } from './dto/register.dto';
 import { PasswordService } from './password.service';
@@ -147,6 +153,52 @@ export class AuthService {
       },
       data: { revokedAt: new Date() },
     });
+  }
+
+  async changePassword(
+    userId: string,
+    dto: ChangePasswordDto,
+    rawRefreshToken: string | undefined,
+  ): Promise<void> {
+    await this.usersService.verifyPassword(userId, dto.currentPassword);
+
+    if (dto.currentPassword === dto.newPassword) {
+      throw new BadRequestException(
+        'La nueva contraseña debe ser distinta de la actual.',
+      );
+    }
+
+    const passwordHash = await this.passwordService.hash(dto.newPassword);
+    await this.usersService.updatePasswordHash(userId, passwordHash);
+
+    const currentFamilyId = rawRefreshToken
+      ? await this.resolveSessionFamily(userId, rawRefreshToken)
+      : null;
+
+    await this.prisma.refreshSession.updateMany({
+      where: {
+        userId,
+        revokedAt: null,
+        ...(currentFamilyId ? { familyId: { not: currentFamilyId } } : {}),
+      },
+      data: { revokedAt: new Date() },
+    });
+  }
+
+  private async resolveSessionFamily(
+    userId: string,
+    rawRefreshToken: string,
+  ): Promise<string | null> {
+    const session = await this.prisma.refreshSession.findUnique({
+      where: { tokenHash: this.refreshTokenService.hash(rawRefreshToken) },
+      select: { userId: true, familyId: true, revokedAt: true },
+    });
+
+    if (!session || session.userId !== userId || session.revokedAt) {
+      return null;
+    }
+
+    return session.familyId;
   }
 
   private async createSession(user: User, context: SessionContext): Promise<IssuedAuthResult> {

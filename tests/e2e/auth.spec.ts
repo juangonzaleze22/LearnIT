@@ -63,7 +63,7 @@ test.describe('Authentication and profile', () => {
     await page.reload();
     await expect(page.getByRole('heading', { name: `Hola, ${initialName}.` })).toBeVisible();
 
-    await page.getByLabel('Abrir perfil').click();
+    await page.getByRole('banner').getByRole('link', { name: 'Abrir perfil' }).click();
     await expect(page).toHaveURL(/\/app\/profile$/);
     await page.getByLabel('Nombre').fill(updatedName);
     await page.getByLabel('Acento de inglés').selectOption('en-GB');

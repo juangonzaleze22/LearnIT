@@ -57,6 +57,27 @@ enum ScenePracticeStatus {
   ABANDONED
 }
 
+enum ArenaRoomStatus {
+  WAITING
+  LIVE
+  CLOSED
+}
+
+enum ArenaMatchStatus {
+  LIVE
+  FINISHED
+  CANCELLED
+}
+
+enum GameQuestionFormat {
+  TEXT_MCQ
+  AUDIO_MCQ
+  IMAGE_MCQ
+  TRUE_FALSE
+  WORD_ORDER
+  MATCH_PAIRS
+}
+
 model User {
   id                String                 @id @default(uuid()) @db.Uuid
   email             String                 @unique @db.VarChar(320)
@@ -74,6 +95,9 @@ model User {
   sceneSessions     ScenePracticeSession[]
   savedWords        SavedWord[]
   studyDays         StudyDay[]
+  arenaRooms        ArenaRoom[]            @relation("ArenaRoomHost")
+  arenaMatches      ArenaParticipant[]
+  arenaStat         ArenaStat?
 
   @@map("users")
 }
@@ -374,4 +398,91 @@ model SavedWord {
   @@unique([userId, normalizedTerm])
   @@index([userId, createdAt])
   @@map("saved_words")
+}
+
+model ArenaRoom {
+  id         String          @id @default(uuid()) @db.Uuid
+  code       String          @unique @db.VarChar(8)
+  hostId     String          @map("host_id") @db.Uuid
+  level      CefrLevel
+  isPublic   Boolean         @default(true) @map("is_public")
+  maxPlayers Int             @default(8) @map("max_players")
+  roundCount Int             @default(10) @map("round_count")
+  status     ArenaRoomStatus @default(WAITING)
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  closedAt   DateTime?       @map("closed_at") @db.Timestamptz(3)
+  host       User            @relation("ArenaRoomHost", fields: [hostId], references: [id], onDelete: Cascade)
+  matches    ArenaMatch[]
+
+  @@index([status, isPublic])
+  @@index([createdAt])
+  @@map("arena_rooms")
+}
+
+model ArenaMatch {
+  id         String            @id @default(uuid()) @db.Uuid
+  roomId     String            @map("room_id") @db.Uuid
+  index      Int
+  status     ArenaMatchStatus  @default(LIVE)
+  roundCount Int               @map("round_count")
+  plan       Json
+  startedAt  DateTime          @default(now()) @map("started_at") @db.Timestamptz(3)
+  finishedAt DateTime?         @map("finished_at") @db.Timestamptz(3)
+  room       ArenaRoom         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  players    ArenaParticipant[]
+
+  @@unique([roomId, index])
+  @@index([status, startedAt])
+  @@map("arena_matches")
+}
+
+model ArenaParticipant {
+  id              String     @id @default(uuid()) @db.Uuid
+  matchId         String     @map("match_id") @db.Uuid
+  userId          String     @map("user_id") @db.Uuid
+  score           Int        @default(0)
+  correctAnswers  Int        @default(0) @map("correct_answers")
+  totalResponseMs Int        @default(0) @map("total_response_ms")
+  placement       Int?
+  leaguePoints    Int        @default(0) @map("league_points")
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  match           ArenaMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, userId])
+  @@index([userId, placement])
+  @@map("arena_participants")
+}
+
+model ArenaStat {
+  userId       String   @id @map("user_id") @db.Uuid
+  totalPoints  Int      @default(0) @map("total_points")
+  gamesPlayed  Int      @default(0) @map("games_played")
+  wins         Int      @default(0)
+  podiums      Int      @default(0)
+  bestScore    Int      @default(0) @map("best_score")
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([totalPoints(sort: Desc)])
+  @@map("arena_stats")
+}
+
+model GameQuestion {
+  id               String             @id @default(uuid()) @db.Uuid
+  code             String             @unique @db.VarChar(120)
+  format           GameQuestionFormat
+  cefrLevel        CefrLevel          @map("cefr_level")
+  difficulty       Float              @default(1)
+  content          Json
+  correctAnswer    Json               @map("correct_answer")
+  explanation      String             @db.VarChar(500)
+  isActive         Boolean            @default(true) @map("is_active")
+  sourceActivityId String?            @map("source_activity_id") @db.VarChar(120)
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([cefrLevel, format, isActive])
+  @@index([format, isActive])
+  @@map("game_questions")
 }

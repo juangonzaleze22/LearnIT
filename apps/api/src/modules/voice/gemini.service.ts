@@ -157,6 +157,48 @@ export class GeminiService {
     };
   }
 
+  async transcribeAudio(audio: Buffer, mimeType: string): Promise<string> {
+    const model = this.config.get<string>('GEMINI_CHAT_MODEL', 'gemini-3.5-flash-lite');
+    const prompt = [
+      'You are an English speech transcriber for pronunciation practice.',
+      'Transcribe verbatim in English the speech in this audio.',
+      'Do not correct grammar, do not translate, and do not add comments.',
+      'If there is no intelligible speech, return an empty transcript.',
+      'Return JSON only with a "transcript" field.',
+    ].join('\n');
+
+    const response = await this.request(model, {
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            {
+              inlineData: {
+                mimeType,
+                data: audio.toString('base64'),
+              },
+            },
+            { text: prompt },
+          ],
+        },
+      ],
+      generationConfig: {
+        temperature: 0.1,
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: 'OBJECT',
+          properties: {
+            transcript: { type: 'STRING' },
+          },
+          required: ['transcript'],
+        },
+      },
+    });
+    const parsed = this.parseJson(this.extractText(response));
+
+    return typeof parsed?.transcript === 'string' ? parsed.transcript.trim() : '';
+  }
+
   async lookupWord(
     term: string,
     sentence: string,

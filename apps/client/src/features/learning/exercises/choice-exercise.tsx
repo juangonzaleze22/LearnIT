@@ -1,9 +1,11 @@
 import { Check, Volume2, X } from 'lucide-react';
+import { motion } from 'motion/react';
 
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 
 import type { ActivityContent, ActivityFormat, ChoiceOption } from '../types';
+import { easeOut } from '../motion';
 import { useSpeech } from '../use-speech';
 
 export function ChoiceExercise({
@@ -56,20 +58,28 @@ export function ChoiceExercise({
         role="group"
         aria-label="Opciones de respuesta"
       >
-        {options.map((option) => {
+        {options.map((option, index) => {
           const isSelected = selectedOption === option.id;
           const selectedCorrect = Boolean(feedback?.isCorrect && isSelected);
           const selectedWrong = Boolean(feedback && !feedback.isCorrect && isSelected);
           const checkingThis = checking && isSelected;
 
           return (
-            <button
+            <motion.button
               key={option.id}
               type="button"
               data-testid="lesson-option"
               onClick={() => onSelect(option.id)}
               disabled={Boolean(feedback) || checking}
               aria-pressed={isSelected}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                delay: Math.min(index * 0.045, 0.25),
+                duration: 0.24,
+                ease: easeOut,
+              }}
+              whileTap={!feedback && !checking ? { scale: 0.985 } : undefined}
               className={cn(
                 'flex items-center rounded-2xl border-2 text-left text-sm font-semibold transition-all',
                 isImage ? 'flex-col gap-2 p-3' : 'min-h-14 px-4 py-3',
@@ -141,7 +151,7 @@ export function ChoiceExercise({
                   {option.text}
                 </>
               )}
-            </button>
+            </motion.button>
           );
         })}
       </div>

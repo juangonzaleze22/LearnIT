@@ -7,6 +7,7 @@ import {
   Sparkles,
   XCircle,
 } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -17,12 +18,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { ApiError } from '@/features/auth/auth-api';
 import { useAnswerReview, useDueReviews } from '@/features/learning/learning-api';
+import { easeOut, questionVariants } from '@/features/learning/motion';
 import type { ReviewAnswer } from '@/features/learning/types';
 import { cn } from '@/lib/utils';
 
 export function ReviewPage() {
   const due = useDueReviews();
   const answerReview = useAnswerReview();
+  const reducedMotion = useReducedMotion();
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<ReviewAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -136,8 +139,17 @@ export function ReviewPage() {
         </h1>
       </div>
 
-      <Card className="mt-6 py-0">
-        <CardContent className="p-5 sm:p-7">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={card.id}
+          variants={questionVariants}
+          initial={reducedMotion ? false : 'enter'}
+          animate="center"
+          exit={reducedMotion ? undefined : 'exit'}
+          className="mt-6"
+        >
+          <Card className="py-0">
+            <CardContent className="p-5 sm:p-7">
           <div className="flex items-center justify-between gap-3">
             <span className="text-[0.65rem] font-bold tracking-[0.13em] text-muted-foreground uppercase">
               {card.skillKey}
@@ -148,7 +160,7 @@ export function ReviewPage() {
           <h2 className="mt-2 text-xl leading-relaxed font-bold">{card.question}</h2>
 
           <div className="mt-5 grid gap-2" role="group" aria-label="Opciones de repaso">
-            {card.options.map((option) => {
+            {card.options.map((option, index) => {
               const isSelected = selectedOption === option.id;
               const isCorrect = feedback?.correctOptionId === option.id;
               const isWrongSelection = Boolean(
@@ -156,13 +168,25 @@ export function ReviewPage() {
               );
 
               return (
-                <button
+                <motion.button
                   key={option.id}
                   type="button"
                   data-testid="review-option"
                   onClick={() => setSelectedOption(option.id)}
                   disabled={Boolean(feedback) || answerReview.isPending}
                   aria-pressed={isSelected}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    delay: Math.min(index * 0.04, 0.2),
+                    duration: 0.22,
+                    ease: easeOut,
+                  }}
+                  whileTap={
+                    !feedback && !answerReview.isPending
+                      ? { scale: 0.99 }
+                      : undefined
+                  }
                   className={cn(
                     'flex min-h-12 items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left text-sm font-semibold transition-all',
                     !feedback && isSelected && 'border-primary bg-secondary/55',
@@ -189,7 +213,7 @@ export function ReviewPage() {
                     )}
                   </span>
                   {option.text}
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -239,6 +263,8 @@ export function ReviewPage() {
           </div>
         </CardContent>
       </Card>
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }

@@ -31,7 +31,11 @@ describe('authentication schemas', () => {
 
   it('only allows supported target accents', () => {
     expect(
-      profileSchema.safeParse({ displayName: 'Alex', targetLocale: 'en-AU' }).success,
+      profileSchema.safeParse({
+        displayName: 'Alex',
+        nativeLocale: 'es',
+        targetLocale: 'en-AU',
+      }).success,
     ).toBe(false);
   });
 });

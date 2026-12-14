@@ -211,10 +211,36 @@
     background: linear-gradient(150deg, #e4f4ff, #c8e9ff);
   }
 
+  .dark .module-lavender {
+    background: linear-gradient(150deg, #332b63, #251f4d);
+  }
+
+  .dark .module-mint {
+    background: linear-gradient(150deg, #1f4c44, #163a36);
+  }
+
+  .dark .module-peach {
+    background: linear-gradient(150deg, #4d2c22, #3a2019);
+  }
+
+  .dark .module-butter {
+    background: linear-gradient(150deg, #4a3d1c, #3a3014);
+  }
+
+  .dark .module-sky {
+    background: linear-gradient(150deg, #1f3d55, #17304a);
+  }
+
   .pop-card {
     box-shadow:
       0 18px 40px -28px color-mix(in oklab, var(--foreground) 60%, transparent),
       0 2px 0 color-mix(in oklab, #ffffff 70%, transparent) inset;
+  }
+
+  .dark .pop-card {
+    box-shadow:
+      0 18px 40px -28px color-mix(in oklab, #000000 80%, transparent),
+      0 1px 0 color-mix(in oklab, #ffffff 8%, transparent) inset;
   }
 
   .scene-noise {

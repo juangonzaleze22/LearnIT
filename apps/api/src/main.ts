@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 
 import { AppModule } from './app.module';
+import { ConfiguredIoAdapter } from './common/configured-io.adapter';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { NodeEnvironment } from './config/env.validation';
 
@@ -34,6 +35,7 @@ async function bootstrap() {
     allowedHeaders: ['Authorization', 'Content-Type', 'X-Client-Platform', 'X-Device-Id'],
   });
   app.use(cookieParser());
+  app.useWebSocketAdapter(new ConfiguredIoAdapter(app, allowedOrigins));
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
     new ValidationPipe({

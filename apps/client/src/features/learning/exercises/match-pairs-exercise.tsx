@@ -1,4 +1,5 @@
 import { Check, Volume2, X } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ import type {
   MatchPairAnswer,
   MatchPairsContent,
 } from '../types';
+import { spring } from '../motion';
 import { useSpeech } from '../use-speech';
 
 export function MatchPairsExercise({
@@ -34,7 +36,10 @@ export function MatchPairsExercise({
   onCheck: () => void;
 }) {
   const speech = useSpeech();
-  const [selectedLeftId, setSelectedLeftId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<{
+    side: 'left' | 'right';
+    id: string;
+  } | null>(null);
 
   const matchedLeftIds = new Set(selectedMatches.map((match) => match.leftId));
   const matchedRightIds = new Set(selectedMatches.map((match) => match.rightId));
@@ -62,11 +67,21 @@ export function MatchPairsExercise({
       }
 
       onUnmatch(pairId);
-      setSelectedLeftId(null);
+      setSelected(null);
       return;
     }
 
-    setSelectedLeftId((current) => (current === pairId ? null : pairId));
+    if (selected?.side === 'right') {
+      onMatch(pairId, selected.id);
+      setSelected(null);
+      return;
+    }
+
+    setSelected((current) =>
+      current?.side === 'left' && current.id === pairId
+        ? null
+        : { side: 'left', id: pairId },
+    );
   }
 
   function handleRightClick(pairId: string) {
@@ -82,15 +97,21 @@ export function MatchPairsExercise({
       }
 
       onUnmatch(leftId);
+      setSelected(null);
       return;
     }
 
-    if (!selectedLeftId) {
+    if (selected?.side === 'left') {
+      onMatch(selected.id, pairId);
+      setSelected(null);
       return;
     }
 
-    onMatch(selectedLeftId, pairId);
-    setSelectedLeftId(null);
+    setSelected((current) =>
+      current?.side === 'right' && current.id === pairId
+        ? null
+        : { side: 'right', id: pairId },
+    );
   }
 
   function leftState(leftId: string) {
@@ -117,7 +138,8 @@ export function MatchPairsExercise({
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold text-muted-foreground">
-          Toca una palabra en inglés y luego su significado en español.
+          Toca una palabra en inglés y luego su significado en español. También puedes
+          empezar al revés.
         </p>
         <span
           className={cn(
@@ -138,14 +160,21 @@ export function MatchPairsExercise({
 
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2" role="group" aria-label="Palabras en inglés">
-          {content.pairs.map((pair) => {
-            const isSelected = selectedLeftId === pair.id;
+          {content.pairs.map((pair, index) => {
+            const isSelected =
+              selected?.side === 'left' && selected.id === pair.id;
             const isMatched = matchedLeftIds.has(pair.id);
+            const isAvailable =
+              !isMatched && selected?.side === 'right' && !feedback;
             const state = leftState(pair.id);
 
             return (
-              <div
+              <motion.div
                 key={pair.id}
+                layout
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...spring, delay: Math.min(index * 0.04, 0.2) }}
                 data-state={state}
                 className={cn(
                   'flex items-stretch gap-1 rounded-xl border-2 transition-all',
@@ -154,6 +183,11 @@ export function MatchPairsExercise({
                     !isSelected &&
                     !isMatched &&
                     'border-border bg-background/60',
+                  !feedback &&
+                    !isSelected &&
+                    !isMatched &&
+                    isAvailable &&
+                    'border-primary/40 bg-secondary/40',
                   !feedback && isMatched && 'border-primary/30 bg-muted/60',
                   state === 'correct' &&
                     'animate-pop border-emerald-600 bg-emerald-600/10 text-emerald-900',
@@ -166,7 +200,7 @@ export function MatchPairsExercise({
                   data-testid={`match-left-${pair.id}`}
                   onClick={() => handleLeftClick(pair.id)}
                   disabled={disabled || Boolean(feedback) || state === 'correct'}
-                  aria-pressed={isSelected}
+                  aria-pressed={isSelected || isMatched}
                   className="min-w-0 flex-1 px-3 py-2.5 text-left text-sm font-bold disabled:cursor-default"
                 >
                   <span className="flex items-center gap-1.5">
@@ -187,32 +221,44 @@ export function MatchPairsExercise({
                 >
                   <Volume2 className="size-4" aria-hidden="true" />
                 </button>
-              </div>
+              </motion.div>
             );
           })}
         </div>
 
         <div className="space-y-2" role="group" aria-label="Significados en español">
-          {rightPairs.map((pair) => {
+          {rightPairs.map((pair, index) => {
+            const isSelected =
+              selected?.side === 'right' && selected.id === pair.id;
             const isMatched = matchedRightIds.has(pair.id);
             const state = rightState(pair.id);
-            const isAvailable = !isMatched && Boolean(selectedLeftId) && !feedback;
+            const isAvailable =
+              !isMatched && selected?.side === 'left' && !feedback;
 
             return (
-              <button
+              <motion.button
                 key={pair.id}
+                layout
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...spring, delay: Math.min(index * 0.04, 0.2) }}
+                whileTap={disabled || feedback ? undefined : { scale: 0.985 }}
                 type="button"
                 data-testid={`match-right-${pair.id}`}
                 data-state={state}
                 onClick={() => handleRightClick(pair.id)}
                 disabled={disabled || Boolean(feedback) || state === 'correct'}
-                aria-pressed={isMatched}
+                aria-pressed={isSelected || isMatched}
                 className={cn(
                   'w-full rounded-xl border-2 px-3 py-2.5 text-left text-sm font-semibold transition-all disabled:cursor-default',
                   !feedback &&
                     !isMatched &&
                     'border-border bg-background/60',
                   !feedback &&
+                    isSelected &&
+                    'border-primary bg-secondary/70 shadow-sm',
+                  !feedback &&
+                    !isSelected &&
                     isAvailable &&
                     'border-primary/40 bg-secondary/40 hover:border-primary',
                   !feedback && isMatched && 'border-primary/30 bg-muted/60',
@@ -230,7 +276,7 @@ export function MatchPairsExercise({
                     <X className="size-4 shrink-0" aria-hidden="true" />
                   ) : null}
                 </span>
-              </button>
+              </motion.button>
             );
           })}
         </div>

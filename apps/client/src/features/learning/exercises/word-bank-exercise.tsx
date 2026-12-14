@@ -1,10 +1,12 @@
 import { Check } from 'lucide-react';
+import { motion } from 'motion/react';
 
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 
 import type { ChoiceOption } from '../types';
+import { spring } from '../motion';
 
 export function WordBankExercise({
   words,
@@ -37,15 +39,19 @@ export function WordBankExercise({
               const word = words.find((item) => item.id === id);
 
               return (
-                <button
+                <motion.button
                   key={id}
+                  layoutId={`lesson-word-${id}`}
+                  layout
                   type="button"
                   disabled={disabled}
                   onClick={() => onToggle(id)}
+                  transition={spring}
+                  whileTap={disabled ? undefined : { scale: 0.95 }}
                   className="rounded-xl border-2 border-primary/25 bg-card px-3 py-1.5 text-sm font-bold shadow-sm transition-colors hover:border-primary/50 disabled:opacity-70"
                 >
                   {word?.text ?? id}
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -54,11 +60,15 @@ export function WordBankExercise({
 
       <div className="mt-4 flex flex-wrap gap-2">
         {bank.map((word) => (
-          <button
+          <motion.button
             key={word.id}
+            layoutId={`lesson-word-${word.id}`}
+            layout
             type="button"
             disabled={disabled}
             onClick={() => onToggle(word.id)}
+            transition={spring}
+            whileTap={disabled ? undefined : { scale: 0.95 }}
             className={cn(
               'rounded-xl border-2 border-border bg-card px-3 py-1.5 text-sm font-bold shadow-sm transition-all',
               !disabled && 'hover:-translate-y-0.5 hover:border-primary/30',
@@ -66,7 +76,7 @@ export function WordBankExercise({
             )}
           >
             {word.text}
-          </button>
+          </motion.button>
         ))}
       </div>
 

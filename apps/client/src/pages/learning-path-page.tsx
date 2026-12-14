@@ -30,6 +30,7 @@ import {
   Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -67,6 +68,7 @@ const LEVEL_STYLES: Record<string, string> = {
   A2: 'border-[#1f9e80] bg-[#2fbf9b]',
   B1: 'border-[#e0703f] bg-[#ff8a5b]',
   B2: 'border-[#d9a92e] bg-[#ffc94a]',
+  C1: 'border-[#7a3ea8] bg-[#9b59d0]',
 };
 
 const UNIT_ICONS: Record<string, LucideIcon> = {
@@ -172,6 +174,7 @@ function journeyPositions(nodes: JourneyNode[]) {
 function TrailNode({ lesson, state }: { lesson: PathLesson; state: NodeState }) {
   const locked = state === 'locked';
   const isCurrent = state === 'current';
+  const reducedMotion = useReducedMotion();
 
   const circle = (
     <span
@@ -185,6 +188,18 @@ function TrailNode({ lesson, state }: { lesson: PathLesson; state: NodeState }) 
         !locked && 'group-hover:-translate-y-0.5',
       )}
     >
+      {isCurrent && !reducedMotion ? (
+        <motion.span
+          className="absolute inset-0 rounded-full ring-4 ring-[var(--accent)]/40"
+          animate={{ scale: [1, 1.18, 1], opacity: [0.7, 0, 0.7] }}
+          transition={{
+            duration: 2.2,
+            repeat: Number.POSITIVE_INFINITY,
+            ease: 'easeInOut',
+          }}
+          aria-hidden="true"
+        />
+      ) : null}
       {state === 'completed' ? (
         <Check className="size-7" strokeWidth={3} aria-hidden="true" />
       ) : locked ? (
@@ -301,12 +316,15 @@ function JourneyMap({
   return (
     <div className="relative mx-auto w-full max-w-[380px]" style={{ height }}>
       {path && (
-        <svg
+        <motion.svg
           className="pointer-events-none absolute inset-0 h-full w-full"
           viewBox={`0 0 ${TRAIL_WIDTH} ${height}`}
           preserveAspectRatio="none"
           fill="none"
           aria-hidden="true"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.6 }}
         >
           <path d={path} stroke="var(--trail-base)" strokeWidth={30} strokeLinecap="round" />
           <path
@@ -316,7 +334,7 @@ function JourneyMap({
             strokeDasharray="1 15"
             strokeLinecap="round"
           />
-        </svg>
+        </motion.svg>
       )}
 
       {nodes.map((node, index) => {
@@ -333,18 +351,26 @@ function JourneyMap({
             {node.isUnitStart ? (
               <UnitMarker unit={node.unit} top={point.y - UNIT_OFFSET} />
             ) : null}
-            <div
+            <motion.div
               className="absolute -translate-x-1/2"
               style={{
                 left: `${(point.x / TRAIL_WIDTH) * 100}%`,
                 top: point.y - NODE_SIZE / 2,
+              }}
+              initial={{ opacity: 0, scale: 0.75, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{
+                delay: Math.min(index * 0.025, 0.55),
+                type: 'spring',
+                stiffness: 280,
+                damping: 24,
               }}
             >
               <TrailNode
                 lesson={node.lesson}
                 state={nodeState(node.lesson, currentLessonId)}
               />
-            </div>
+            </motion.div>
           </Fragment>
         );
       })}
@@ -363,6 +389,7 @@ function LegendDot({ className, label }: { className: string; label: string }) {
 
 export function LearningPathPage() {
   const path = useCurriculumPath();
+  const reducedMotion = useReducedMotion();
 
   if (path.isPending) {
     return (
@@ -406,7 +433,12 @@ export function LearningPathPage() {
     allLessons.find((lesson) => lesson.status === 'UNLOCKED');
 
   return (
-    <div className="space-y-5">
+    <motion.div
+      className="space-y-5"
+      initial={reducedMotion ? false : { opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+    >
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
           <p className="text-[0.68rem] font-bold tracking-[0.16em] text-[var(--chart-1)] uppercase">
@@ -510,6 +542,6 @@ export function LearningPathPage() {
           </div>
         </>
       )}
-    </div>
+    </motion.div>
   );
 }

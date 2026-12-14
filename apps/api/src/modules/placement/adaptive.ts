@@ -15,7 +15,7 @@ export function updateAbility(
   const actual = isCorrect ? 1 : 0;
   const updated = ability + 0.85 * (actual - expected);
 
-  return Math.min(4.4, Math.max(0.6, Number(updated.toFixed(3))));
+  return Math.min(5.2, Math.max(0.6, Number(updated.toFixed(3))));
 }
 
 export function estimateCefr(ability: number): CefrLevel {
@@ -31,7 +31,11 @@ export function estimateCefr(ability: number): CefrLevel {
     return 'B1';
   }
 
-  return 'B2';
+  if (ability < 4.4) {
+    return 'B2';
+  }
+
+  return 'C1';
 }
 
 export function chooseClosestItem<T extends { difficulty: number }>(

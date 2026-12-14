@@ -21,3 +21,16 @@
 - El TTS por turno manda un solo texto bilingüe (ES+EN) para que suene como una sola voz; Gemini TTS detecta el idioma automáticamente. Los timestamps de palabra son aproximados (Gemini TTS no los entrega).
 - El turno de práctica responde en streaming NDJSON (`application/x-ndjson`): primero el evento `turn` (texto/feedback) y luego chunks `audio` de PCM crudo vía `:streamGenerateContent?alt=sse` (primer audio ~1.2 s vs ~5 s de golpe). El cliente reproduce los chunks de forma incremental con Web Audio; el TTS no-stream (`/interactions`) queda para el saludo y el "repetir".
 - Hay logs `[usage]` en la API para medir caracteres de TTS y tokens de Gemini por request.
+
+## Arena (minijuego en tiempo real)
+
+- Backend: `apps/api/src/modules/arena` con NestJS + Socket.IO (namespace `/arena`, adaptador `ConfiguredIoAdapter` con CORS desde `CLIENT_ORIGINS`). Auth por access token en `handshake.auth.token`; el servidor es autoritativo (relojes, validación y puntaje).
+- Estado de salas en memoria + persistencia en Postgres (`ArenaRoom`, `ArenaMatch`, `ArenaParticipant`, `ArenaStat`). Un solo proceso; si se escala, hace falta Redis/sticky sessions.
+- Banco de preguntas: `GameQuestion` (~1.956), generado por `prisma/seed/arena-questions.ts` desde las actividades existentes. Re-ejecutar `pnpm db:seed` tras cambiar el generador. El plan de cada partida no repite preguntas, evita las usadas en las 3 partidas anteriores de la sala y prioriza una pregunta por lección para dar variedad.
+- Puntaje: base por formato + bonus de velocidad + racha; liga por puesto + aciertos (tabla global y semanal). Desempate por tiempo acumulado de respuestas correctas.
+- Cliente: `apps/client/src/features/arena` + páginas `/app/arena`, `/app/arena/room/:code`, `/app/arena/ranking`. Usa `motion@15` (Framer Motion), `canvas-confetti` (lazy), `@capacitor/haptics` y sonidos Web Audio; respeta `prefers-reduced-motion`.
+- Variables nuevas: `ARENA_ROOM_TTL_MINUTES` (120) y `ARENA_MAX_PLAYERS` (8).
+- E2E: `tests/e2e/arena.spec.ts` (2 jugadores en desktop + lobby móvil). Antes de clickear una opción, el test mueve el ratón a `(0,0)` para evitar el hover `translate-y` que inestabiliza Playwright.
+- Playwright corre con `workers: 1`: la API aplica un throttler global por IP y en paralelo la suite dispara `429 Too Many Requests` en registros y fetch de datos.
+- Cuidado con PowerShell `Get-Content | Set-Content` en archivos con acentos: reinterpreta UTF-8 como ANSI y duplica la codificación. Usar las herramientas de edición del repo.
+

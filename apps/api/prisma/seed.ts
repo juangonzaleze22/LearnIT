@@ -11,6 +11,8 @@ import { a1CategoryUnits } from './seed/content/a1';
 import { a2CategoryUnits } from './seed/content/a2';
 import { b1CategoryUnits } from './seed/content/b1';
 import { b2CategoryUnits } from './seed/content/b2';
+import { seedArenaQuestions } from './seed/arena-questions';
+import { c1CategoryUnits } from './seed/content/c1';
 
 const prisma = new PrismaClient();
 
@@ -1328,6 +1330,15 @@ const curriculum: SectionSeed[] = [
       },
     ],
   },
+  {
+    slug: 'c1-mastery',
+    title: 'Dominio y matiz',
+    subtitle: 'Precisión real',
+    description:
+      'Registro fino, argumentación y lectura de intención para conversaciones exigentes.',
+    cefrLevel: CefrLevel.C1,
+    units: [],
+  },
 ];
 
 const a1Section = curriculum.find((section) => section.slug === 'a1-first-steps');
@@ -1352,6 +1363,12 @@ const b2Section = curriculum.find((section) => section.slug === 'b2-nuance-opini
 
 if (b2Section) {
   b2Section.units.push(...(b2CategoryUnits as unknown as UnitSeed[]));
+}
+
+const c1Section = curriculum.find((section) => section.slug === 'c1-mastery');
+
+if (c1Section) {
+  c1Section.units.push(...(c1CategoryUnits as unknown as UnitSeed[]));
 }
 
 const extraLessons: Array<{ unitSlug: string; lesson: LessonSeed }> = [
@@ -2086,6 +2103,98 @@ const extraPlacementItems = [
     ],
     correctOptionId: 'a',
     explanation: '"Heavily criticized" es una colocación habitual.',
+  },
+  {
+    code: 'pv-c1-01',
+    skill: 'grammar',
+    cefrLevel: CefrLevel.C1,
+    difficulty: 4.8,
+    prompt: 'Elige la forma correcta.',
+    question: '___ had the results been published than criticism began.',
+    options: [
+      { id: 'a', text: 'No sooner' },
+      { id: 'b', text: 'Hardly' },
+      { id: 'c', text: 'Scarcely' },
+    ],
+    correctOptionId: 'a',
+    explanation: '"No sooner ... than" es la correlación correcta; hardly y scarcely van con when.',
+  },
+  {
+    code: 'pv-c1-02',
+    skill: 'vocabulary',
+    cefrLevel: CefrLevel.C1,
+    difficulty: 4.9,
+    prompt: 'Elige el verbo preciso.',
+    question: 'The new evidence ___ long-held assumptions about memory.',
+    options: [
+      { id: 'a', text: 'undermines' },
+      { id: 'b', text: 'underpins' },
+      { id: 'c', text: 'undergoes' },
+    ],
+    correctOptionId: 'a',
+    explanation: '"Undermine" significa debilitar; "underpin" es sustentar y "undergo" es experimentar.',
+  },
+  {
+    code: 'pv-c1-03',
+    skill: 'reading',
+    cefrLevel: CefrLevel.C1,
+    difficulty: 5,
+    prompt: 'Lee y elige la implicación correcta.',
+    question:
+      'The report is ostensibly neutral, yet it relies almost entirely on one lobby group. What does the writer imply?',
+    options: [
+      { id: 'a', text: 'The report may not be truly impartial.' },
+      { id: 'b', text: 'The report is too short.' },
+      { id: 'c', text: 'The lobby group wrote the report.' },
+    ],
+    correctOptionId: 'a',
+    explanation: '"Ostensibly" señala que la neutralidad es aparente, no real.',
+  },
+  {
+    code: 'pv-c1-04',
+    skill: 'grammar',
+    cefrLevel: CefrLevel.C1,
+    difficulty: 5.1,
+    prompt: 'Completa la condicional invertida.',
+    question: 'Were it not for her timely intervention, the deal ___ through.',
+    options: [
+      { id: 'a', text: 'would have fallen' },
+      { id: 'b', text: 'would fall' },
+      { id: 'c', text: 'fell' },
+    ],
+    correctOptionId: 'a',
+    explanation: 'La tercera condicional invertida pide would have + participio.',
+  },
+  {
+    code: 'pv-c1-05',
+    skill: 'vocabulary',
+    cefrLevel: CefrLevel.C1,
+    difficulty: 5.2,
+    prompt: 'Elige la expresión natural.',
+    question: 'After the scandal, the minister was forced to ___ his earlier remarks.',
+    options: [
+      { id: 'a', text: 'walk back' },
+      { id: 'b', text: 'walk out' },
+      { id: 'c', text: 'walk off' },
+    ],
+    correctOptionId: 'a',
+    explanation: '"Walk back" significa retractarse o matizar una declaración.',
+  },
+  {
+    code: 'pv-c1-06',
+    skill: 'reading',
+    cefrLevel: CefrLevel.C1,
+    difficulty: 5.3,
+    prompt: 'Lee y elige el tono.',
+    question:
+      'Calling the outage "a minor hiccup" is generous, to say the least. What is the tone?',
+    options: [
+      { id: 'a', text: 'Sarcastic and critical' },
+      { id: 'b', text: 'Warm and grateful' },
+      { id: 'c', text: 'Neutral and factual' },
+    ],
+    correctOptionId: 'a',
+    explanation: '"To say the least" y "generous" marcan ironía y crítica.',
   },
 ];
 
@@ -3753,6 +3862,7 @@ async function seedExtraScenes() {
 async function main() {
   await seedCurriculum();
   await seedPlacementItems();
+  await seedArenaQuestions(prisma);
   await seedScene();
   await seedExtraScenes();
 
@@ -3761,9 +3871,20 @@ async function main() {
   const activities = await prisma.lessonActivity.count();
   const items = await prisma.placementItem.count();
   const scenes = await prisma.seriesScene.count();
+  const gameQuestions = await prisma.gameQuestion.count();
+  const gameByLevel = await prisma.gameQuestion.groupBy({
+    by: ['cefrLevel'],
+    _count: { _all: true },
+    orderBy: { cefrLevel: 'asc' },
+  });
 
   console.log(
-    `Seed complete: ${sections} sections, ${lessons} lessons, ${activities} activities, ${items} placement items, ${scenes} scenes.`,
+    `Seed complete: ${sections} sections, ${lessons} lessons, ${activities} activities, ${items} placement items, ${gameQuestions} game questions, ${scenes} scenes.`,
+  );
+  console.log(
+    `Game questions by level: ${gameByLevel
+      .map((row) => `${row.cefrLevel}=${row._count._all}`)
+      .join(', ')}`,
   );
 }
 

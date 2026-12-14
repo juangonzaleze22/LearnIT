@@ -8,6 +8,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
@@ -28,7 +29,10 @@ import {
   useCompleteLesson,
   useLesson,
 } from '@/features/learning/learning-api';
+import type { PronunciationAssessment } from '@/features/learning/pronunciation';
+import { PronunciationResult } from '@/features/learning/pronunciation-result';
 import { seededShuffle } from '@/features/learning/shuffle';
+import { questionVariants, spring } from '@/features/learning/motion';
 import {
   isChoiceContent,
   isMatchPairsContent,
@@ -61,6 +65,7 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
   const lesson = useLesson(lessonId);
   const checkAnswer = useCheckAnswer(lessonId);
   const completeLesson = useCompleteLesson(lessonId);
+  const reducedMotion = useReducedMotion();
   const [answers, setAnswers] = useState<Record<string, LessonAnswerPayload>>({});
   const [firstAnswers, setFirstAnswers] = useState<Record<string, LessonAnswerPayload>>({});
   const [firstCorrect, setFirstCorrect] = useState<Record<string, boolean>>({});
@@ -74,6 +79,7 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
     isCorrect: boolean;
     explanation: string | null;
     isPractice?: boolean;
+    pronunciation?: PronunciationAssessment;
   } | null>(null);
   const [phase, setPhase] = useState<'question' | 'retry-intro' | 'summary'>('question');
   const [result, setResult] = useState<CompleteLessonResult | null>(null);
@@ -187,7 +193,9 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
 
   function handleMatch(leftId: string, rightId: string) {
     setSelectedMatches((current) => [
-      ...current.filter((match) => match.leftId !== leftId),
+      ...current.filter(
+        (match) => match.leftId !== leftId && match.rightId !== rightId,
+      ),
       { leftId, rightId },
     ]);
   }
@@ -202,15 +210,12 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
     void submitAnswer({ matches: selectedMatches });
   }
 
-  function handlePronunciationResult(result: {
-    isCorrect: boolean;
-    transcript: string;
-    tip: string;
-  }) {
+  function handlePronunciationResult(result: PronunciationAssessment) {
     setFeedback({
       isCorrect: result.isCorrect,
       isPractice: true,
-      explanation: `${result.tip} Escuchamos: “${result.transcript}”. La práctica de voz no cuenta para la nota.`,
+      explanation: `${result.tip} La práctica de voz no cuenta para la nota.`,
+      pronunciation: result,
     });
 
     if (result.isCorrect) {
@@ -457,9 +462,11 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
 
       <div className="mt-4">
         <div className="h-2.5 overflow-hidden rounded-full bg-secondary">
-          <div
-            className="h-full rounded-full bg-primary transition-[width] duration-300"
-            style={{ width: `${progressPercent}%` }}
+          <motion.div
+            className="h-full rounded-full bg-primary"
+            initial={false}
+            animate={{ width: `${progressPercent}%` }}
+            transition={reducedMotion ? { duration: 0 } : spring}
           />
         </div>
         <div className="mt-2 flex items-center justify-between gap-3 text-xs font-bold text-muted-foreground">
@@ -470,8 +477,17 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
         </div>
       </div>
 
-      <Card className="mt-5 py-0">
-        <CardContent className="p-5 sm:p-7">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={`${round}-${safeIndex}-${activity.id}`}
+          variants={questionVariants}
+          initial={reducedMotion ? false : 'enter'}
+          animate="center"
+          exit={reducedMotion ? undefined : 'exit'}
+          className="mt-5"
+        >
+          <Card className="py-0">
+            <CardContent className="p-5 sm:p-7">
           <div className="rounded-2xl border border-border bg-background/60 p-5 text-center sm:p-7">
             <span className="inline-flex items-center rounded-full bg-secondary px-3 py-1 text-[0.62rem] font-bold tracking-[0.14em] text-primary uppercase">
               {cardLabel}
@@ -574,9 +590,12 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
           ) : null}
         </CardContent>
       </Card>
+        </motion.div>
+      </AnimatePresence>
 
-      {feedback ? (
-        <ExerciseFeedbackSheet
+      <AnimatePresence>
+        {feedback ? (
+          <ExerciseFeedbackSheet
           variant={
             feedback.isCorrect
               ? 'correct'
@@ -600,6 +619,11 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
                 : (activity.content.hint ??
                   'No te mostramos la respuesta todavía. Al final de la lección la repasamos.')
           }
+          details={
+            feedback.pronunciation ? (
+              <PronunciationResult assessment={feedback.pronunciation} />
+            ) : undefined
+          }
           continueLabel={isLast ? (round === 'retry' ? 'Ver resumen' : 'Continuar') : 'Continuar'}
           onContinue={handleContinue}
           onRetry={
@@ -608,7 +632,8 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
               : undefined
           }
         />
-      ) : null}
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

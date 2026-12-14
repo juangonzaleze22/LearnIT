@@ -104,6 +104,18 @@ class EnvironmentVariables {
 
   @IsString()
   CARTESIA_SPANISH_LOCALE = 'es-MX';
+
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(5)
+  @Max(720)
+  ARENA_ROOM_TTL_MINUTES = 120;
+
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(2)
+  @Max(8)
+  ARENA_MAX_PLAYERS = 8;
 }
 
 export function validateEnvironment(config: Record<string, unknown>) {

@@ -9,6 +9,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -18,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { ApiError } from '@/features/auth/auth-api';
+import { easeOut, questionVariants } from '@/features/learning/motion';
 import type {
   PlacementAnswer,
   PlacementItem,
@@ -29,6 +31,7 @@ type Stage = 'intro' | 'loading' | 'question' | 'result';
 
 export function PlacementPage() {
   const queryClient = useQueryClient();
+  const reducedMotion = useReducedMotion();
   const [stage, setStage] = useState<Stage>('intro');
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [item, setItem] = useState<PlacementItem | null>(null);
@@ -133,7 +136,7 @@ export function PlacementPage() {
             </h1>
             <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
               Ocho preguntas que se ajustan a tus respuestas. Mediremos gramática,
-              vocabulario y comprensión para estimar un nivel entre A1 y B2.
+              vocabulario y comprensión para estimar un nivel entre A1 y C1.
             </p>
 
             <div className="mt-7 grid gap-3 text-sm sm:grid-cols-3">
@@ -146,7 +149,7 @@ export function PlacementPage() {
                 <p className="mt-1 text-xs text-muted-foreground">sin preparación</p>
               </div>
               <div className="module-mint rounded-2xl p-4">
-                <p className="font-display text-2xl font-semibold">A1–B2</p>
+                <p className="font-display text-2xl font-semibold">A1–C1</p>
                 <p className="mt-1 text-xs text-muted-foreground">nivel estimado</p>
               </div>
             </div>
@@ -279,8 +282,17 @@ export function PlacementPage() {
         </div>
       </div>
 
-      <Card className="mt-5 py-0">
-        <CardContent className="p-5 sm:p-7">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={`${item.id}-${questionNumber}`}
+          variants={questionVariants}
+          initial={reducedMotion ? false : 'enter'}
+          animate="center"
+          exit={reducedMotion ? undefined : 'exit'}
+          className="mt-5"
+        >
+          <Card className="py-0">
+            <CardContent className="p-5 sm:p-7">
           <div className="rounded-2xl border border-border bg-background/60 p-5 text-center sm:p-7">
             <span className="inline-flex items-center rounded-full bg-secondary px-3 py-1 text-[0.62rem] font-bold tracking-[0.14em] text-primary uppercase">
               {item.content.prompt}
@@ -295,7 +307,7 @@ export function PlacementPage() {
             role="group"
             aria-label="Opciones de respuesta"
           >
-            {item.content.options.map((option) => {
+            {item.content.options.map((option, index) => {
               const isSelected = selectedOption === option.id;
               const isCorrect = feedback?.correctOptionId === option.id;
               const isWrongSelection = Boolean(
@@ -303,10 +315,18 @@ export function PlacementPage() {
               );
 
               return (
-                <button
+                <motion.button
                   key={option.id}
                   type="button"
                   data-testid="placement-option"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    delay: Math.min(index * 0.04, 0.2),
+                    duration: 0.22,
+                    ease: easeOut,
+                  }}
+                  whileTap={!feedback && !submitting ? { scale: 0.99 } : undefined}
                   className={cn(
                     'flex min-h-14 w-full items-center gap-3 rounded-2xl border-2 bg-background/70 px-4 py-3 text-left text-base font-semibold transition-all sm:text-sm',
                     !feedback && isSelected && 'border-primary bg-secondary/70 shadow-sm',
@@ -336,7 +356,7 @@ export function PlacementPage() {
                     )}
                   </span>
                   {option.text}
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -397,6 +417,8 @@ export function PlacementPage() {
           </div>
         </CardContent>
       </Card>
+        </motion.div>
+      </AnimatePresence>
 
       <div className="mt-5 text-center">
         <Link

@@ -61,8 +61,13 @@ export function useSpeechPlayer(onPlaybackEnd?: () => void) {
   }, [onPlaybackEnd]);
 
   const ensureContext = useCallback(() => {
-    const context = contextRef.current ?? new AudioContext();
-    contextRef.current = context;
+    let context = contextRef.current;
+
+    if (!context || context.state === 'closed') {
+      context = new AudioContext();
+      contextRef.current = context;
+    }
+
     void context.resume().catch(() => undefined);
     return context;
   }, []);
@@ -326,7 +331,9 @@ export function useSpeechPlayer(onPlaybackEnd?: () => void) {
   useEffect(() => {
     return () => {
       stop();
-      void contextRef.current?.close().catch(() => undefined);
+      const context = contextRef.current;
+      contextRef.current = null;
+      void context?.close().catch(() => undefined);
     };
   }, [stop]);
 

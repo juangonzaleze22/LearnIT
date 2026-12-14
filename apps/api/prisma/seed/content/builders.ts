@@ -2,6 +2,7 @@ import { ActivityFormat, ActivityType } from '@prisma/client';
 
 import type {
   ActivitySeed,
+  ClozeSeed,
   LessonSeed,
   LessonSpec,
   PhraseSeed,
@@ -249,5 +250,65 @@ export function buildUnit(
     category,
     icon,
     lessons: lessons.map((lesson, index) => buildLesson(lesson, index)),
+  };
+}
+
+function clozeChoice(
+  lessonSlug: string,
+  number: number,
+  spec: ClozeSeed,
+): ActivitySeed {
+  return {
+    code: `${lessonSlug}-a${number}`,
+    type: ActivityType.GRAMMAR,
+    format: ActivityFormat.MULTIPLE_CHOICE,
+    prompt: 'Elige la opción que complete la frase.',
+    question: spec.question,
+    options: spec.options.map((text, index) => ({ id: optionId(index), text })),
+    correctOptionId: optionId(spec.correctIndex),
+    explanation: spec.explanation,
+    hint: 'Fíjate en la estructura gramatical y el registro formal.',
+  };
+}
+
+export function buildAdvancedLesson(spec: LessonSpec, index: number): LessonSeed {
+  const firstPhrase = spec.phrases[0];
+  const secondPhrase = spec.phrases[1];
+  const thirdPhrase = spec.phrases[2];
+
+  return {
+    slug: spec.slug,
+    title: spec.title,
+    description: spec.description,
+    estimatedMinutes: spec.minutes,
+    activities: [
+      meaningChoice(spec.slug, 1, spec.words[0], spec.words, index),
+      listenSelect(spec.slug, 2, firstPhrase, spec.phrases, index + 1),
+      matchPairs(spec.slug, 3, spec.words),
+      wordBank(spec.slug, 4, secondPhrase, spec.distractors ?? ['not', 'very']),
+      pronunciation(spec.slug, 5, thirdPhrase),
+      reading(spec.slug, 6, spec.reading),
+      spec.cloze
+        ? clozeChoice(spec.slug, 7, spec.cloze)
+        : meaningChoice(spec.slug, 7, spec.words[1], spec.words, index + 2),
+    ],
+  };
+}
+
+export function buildAdvancedUnit(
+  slug: string,
+  title: string,
+  description: string,
+  category: string,
+  icon: string,
+  lessons: LessonSpec[],
+): UnitSeed {
+  return {
+    slug,
+    title,
+    description,
+    category,
+    icon,
+    lessons: lessons.map((lesson, index) => buildAdvancedLesson(lesson, index)),
   };
 }
