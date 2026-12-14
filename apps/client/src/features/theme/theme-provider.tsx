@@ -16,14 +16,14 @@ const STORAGE_KEY = 'learnit-theme';
 
 function readStoredTheme(): ThemePreference {
   if (typeof window === 'undefined') {
-    return 'system';
+    return 'light';
   }
 
   const stored = window.localStorage.getItem(STORAGE_KEY);
 
   return stored === 'light' || stored === 'dark' || stored === 'system'
     ? stored
-    : 'system';
+    : 'light';
 }
 
 function readSystemTheme(): ResolvedTheme {

@@ -9,7 +9,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -21,7 +21,10 @@ import { ApiError } from '@/features/auth/auth-api';
 import { useAnswerReview, useDueReviews } from '@/features/learning/learning-api';
 import { easeOut, questionVariants } from '@/features/learning/motion';
 import type { ReviewAnswer } from '@/features/learning/types';
-import { useSpeechPlayback } from '@/features/learning/use-speech-playback';
+import {
+  prefetchSpeech,
+  useSpeechPlayback,
+} from '@/features/learning/use-speech-playback';
 import { cn } from '@/lib/utils';
 
 export function ReviewPage() {
@@ -35,6 +38,12 @@ export function ReviewPage() {
 
   const card = due.data?.cards[0];
   const audioText = card?.audioText ?? null;
+
+  useEffect(() => {
+    if (audioText) {
+      prefetchSpeech(audioText);
+    }
+  }, [audioText]);
 
   async function handleAnswer() {
     if (!card || !selectedOption) {

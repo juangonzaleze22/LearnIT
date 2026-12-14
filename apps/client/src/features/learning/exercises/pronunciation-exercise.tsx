@@ -1,9 +1,10 @@
 import { Mic, Square, Volume2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { ApiError } from '@/features/auth/auth-api';
+import { isNativePlatform } from '@/features/auth/platform';
 import { usePcmRecorder } from '@/features/scenes/use-pcm-recorder';
 
 import type { PronunciationContent } from '../types';
@@ -11,6 +12,7 @@ import { assessPronunciation } from '../pronunciation';
 import { transcribePronunciation } from '../pronunciation-api';
 import type { PronunciationAssessment } from '../pronunciation';
 import { useSpeech } from '../use-speech';
+import { prefetchSpeech, useSpeechPlayback } from '../use-speech-playback';
 
 export function PronunciationExercise({
   content,
@@ -23,12 +25,35 @@ export function PronunciationExercise({
   onResult: (result: PronunciationAssessment) => void;
   onSkip: () => void;
 }) {
-  const speech = useSpeech();
+  const browserSpeech = useSpeech();
+  const ttsSpeech = useSpeechPlayback();
   const recorder = usePcmRecorder();
   const [processing, setProcessing] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const audioText = content.audioText ?? content.targetPhrase;
+  const usesTts = !browserSpeech.supported;
+  const speaking = usesTts
+    ? ttsSpeech.isSpeaking && ttsSpeech.activeText === audioText
+    : browserSpeech.speaking;
+  const loadingAudio = usesTts && ttsSpeech.loadingText === audioText;
+  const audioSupported = usesTts ? true : browserSpeech.supported;
+  const speechError = usesTts ? ttsSpeech.error : null;
   const busy = processing || recorder.recording;
+
+  useEffect(() => {
+    if (isNativePlatform) {
+      prefetchSpeech(audioText);
+    }
+  }, [audioText]);
+
+  function handleListen() {
+    if (usesTts) {
+      void ttsSpeech.speak(audioText);
+      return;
+    }
+
+    browserSpeech.speak(audioText);
+  }
 
   async function handleRecord() {
     if (disabled || processing) {
@@ -87,11 +112,15 @@ export function PronunciationExercise({
           <Button
             type="button"
             variant="outline"
-            onClick={() => speech.speak(audioText)}
-            disabled={!speech.supported || disabled || busy}
+            onClick={handleListen}
+            disabled={!audioSupported || disabled || busy || loadingAudio}
           >
-            <Volume2 aria-hidden="true" />
-            {speech.speaking ? 'Reproduciendo…' : 'Escuchar'}
+            {loadingAudio ? <Spinner /> : <Volume2 aria-hidden="true" />}
+            {loadingAudio
+              ? 'Cargando audio…'
+              : speaking
+                ? 'Reproduciendo…'
+                : 'Escuchar'}
           </Button>
           <Button
             type="button"
@@ -120,9 +149,9 @@ export function PronunciationExercise({
           </p>
         ) : null}
 
-        {localError ?? recorder.error ? (
+        {localError ?? recorder.error ?? speechError ? (
           <p className="mt-4 text-xs font-semibold text-destructive">
-            {localError ?? recorder.error}
+            {localError ?? recorder.error ?? speechError}
           </p>
         ) : null}
 

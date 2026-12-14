@@ -533,12 +533,12 @@ export function SceneCallPage() {
       return;
     }
 
-    const started = await recorder.start();
+    const result = await recorder.start();
 
-    if (started) {
+    if (result.started) {
       setCallState('recording');
-    } else if (recorder.error) {
-      setError(recorder.error);
+    } else if (result.error) {
+      setError(result.error);
     }
   }
 

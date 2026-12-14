@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { isNativePlatform } from '@/features/auth/platform';
+
 export function useSpeech() {
   const [speaking, setSpeaking] = useState(false);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const supported =
-    typeof window !== 'undefined' && 'speechSynthesis' in window;
+    typeof window !== 'undefined' &&
+    !isNativePlatform &&
+    'speechSynthesis' in window;
 
   useEffect(() => {
     return () => {

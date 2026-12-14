@@ -1,9 +1,10 @@
 import { Check, Volume2, X } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { isNativePlatform } from '@/features/auth/platform';
 import { cn } from '@/lib/utils';
 
 import type {
@@ -13,6 +14,7 @@ import type {
 } from '../types';
 import { spring } from '../motion';
 import { useSpeech } from '../use-speech';
+import { prefetchSpeech, useSpeechPlayback } from '../use-speech-playback';
 
 export function MatchPairsExercise({
   content,
@@ -35,11 +37,33 @@ export function MatchPairsExercise({
   onUnmatch: (leftId: string) => void;
   onCheck: () => void;
 }) {
-  const speech = useSpeech();
+  const browserSpeech = useSpeech();
+  const ttsSpeech = useSpeechPlayback();
+  const usesTts = !browserSpeech.supported;
+  const speechSupported = usesTts ? true : browserSpeech.supported;
   const [selected, setSelected] = useState<{
     side: 'left' | 'right';
     id: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (!isNativePlatform) {
+      return;
+    }
+
+    for (const pair of content.pairs) {
+      prefetchSpeech(pair.left);
+    }
+  }, [content.pairs]);
+
+  function speakPair(text: string) {
+    if (usesTts) {
+      void ttsSpeech.speak(text);
+      return;
+    }
+
+    browserSpeech.speak(text);
+  }
 
   const matchedLeftIds = new Set(selectedMatches.map((match) => match.leftId));
   const matchedRightIds = new Set(selectedMatches.map((match) => match.rightId));
@@ -214,12 +238,16 @@ export function MatchPairsExercise({
                 </button>
                 <button
                   type="button"
-                  onClick={() => speech.speak(pair.left)}
-                  disabled={!speech.supported || disabled || Boolean(feedback)}
+                  onClick={() => speakPair(pair.left)}
+                  disabled={!speechSupported || disabled || Boolean(feedback)}
                   className="flex w-9 shrink-0 items-center justify-center rounded-r-lg text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
                   aria-label={`Escuchar ${pair.left}`}
                 >
-                  <Volume2 className="size-4" aria-hidden="true" />
+                  {usesTts && ttsSpeech.loadingText === pair.left ? (
+                    <Spinner className="size-4" />
+                  ) : (
+                    <Volume2 className="size-4" aria-hidden="true" />
+                  )}
                 </button>
               </motion.div>
             );

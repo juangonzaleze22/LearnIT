@@ -7,10 +7,14 @@ import {
   X,
 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { useSpeech } from '@/features/learning/use-speech';
+import {
+  prefetchSpeech,
+  useSpeechPlayback,
+} from '@/features/learning/use-speech-playback';
 import { useSpeechPlayer } from '@/features/scenes/use-speech-player';
 import { cn } from '@/lib/utils';
 
@@ -55,10 +59,34 @@ function Speakable({
   enabled: boolean;
 }) {
   const { play, isSpeaking } = useSpeechPlayer();
-  const { speak, speaking, supported } = useSpeech();
+  const {
+    speak: speakBrowser,
+    speaking: browserSpeaking,
+    supported: browserSupported,
+  } = useSpeech();
+  const {
+    speak: speakTts,
+    activeText: ttsActiveText,
+    isSpeaking: ttsSpeaking,
+    error: ttsError,
+  } = useSpeechPlayback();
   const [failed, setFailed] = useState(false);
   const reducedMotion = useReducedMotion();
-  const canPlay = Boolean(round.audio) || Boolean(round.fallbackText && supported);
+  const usesTtsFallback = !browserSupported;
+  const canPlay = Boolean(round.audio) || Boolean(round.fallbackText);
+  const speakTtsRef = useRef(speakTts);
+  const speakBrowserRef = useRef(speakBrowser);
+
+  useEffect(() => {
+    speakTtsRef.current = speakTts;
+    speakBrowserRef.current = speakBrowser;
+  });
+
+  useEffect(() => {
+    if (enabled && !round.audio && round.fallbackText && usesTtsFallback) {
+      prefetchSpeech(round.fallbackText);
+    }
+  }, [enabled, round.audio, round.fallbackText, round.id, usesTtsFallback]);
 
   useEffect(() => {
     if (!enabled) {
@@ -73,10 +101,21 @@ function Speakable({
         durationSeconds: round.audio.durationSeconds,
         wordTimestamps: [],
       });
-    } else if (round.fallbackText && supported) {
-      speak(round.fallbackText, 'en-US');
+    } else if (round.fallbackText) {
+      if (usesTtsFallback) {
+        void speakTtsRef.current(round.fallbackText);
+      } else {
+        speakBrowserRef.current(round.fallbackText, 'en-US');
+      }
     }
-  }, [enabled, round.audio, round.fallbackText, round.id, play, speak, supported]);
+  }, [
+    enabled,
+    round.audio,
+    round.fallbackText,
+    round.id,
+    play,
+    usesTtsFallback,
+  ]);
 
   function replay() {
     if (round.audio) {
@@ -93,7 +132,12 @@ function Speakable({
     }
 
     if (round.fallbackText) {
-      setFailed(!speak(round.fallbackText, 'en-US'));
+      if (usesTtsFallback) {
+        setFailed(false);
+        void speakTts(round.fallbackText);
+      } else {
+        setFailed(!speakBrowser(round.fallbackText, 'en-US'));
+      }
     }
   }
 
@@ -101,7 +145,13 @@ function Speakable({
     return null;
   }
 
-  const listening = isSpeaking || speaking;
+  const audioError = failed ? 'Toca el botón para escuchar la pista.' : ttsError;
+  const listening =
+    isSpeaking ||
+    browserSpeaking ||
+    (usesTtsFallback &&
+      ttsSpeaking &&
+      ttsActiveText === (round.fallbackText ?? null));
 
   return (
     <div className="flex flex-col items-center gap-2">
@@ -137,10 +187,8 @@ function Speakable({
         ))}
       </div>
 
-      {failed ? (
-        <p className="text-xs font-semibold text-destructive">
-          Toca el botón para escuchar la pista.
-        </p>
+      {audioError ? (
+        <p className="text-xs font-semibold text-destructive">{audioError}</p>
       ) : null}
     </div>
   );

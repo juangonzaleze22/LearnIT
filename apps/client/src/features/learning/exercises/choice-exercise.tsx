@@ -1,5 +1,6 @@
 import { Check, Volume2, X } from 'lucide-react';
 import { motion } from 'motion/react';
+import { useEffect } from 'react';
 
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
@@ -7,7 +8,7 @@ import { cn } from '@/lib/utils';
 import type { ActivityContent, ActivityFormat, ChoiceOption } from '../types';
 import { easeOut } from '../motion';
 import { useSpeech } from '../use-speech';
-import { useSpeechPlayback } from '../use-speech-playback';
+import { prefetchSpeech, useSpeechPlayback } from '../use-speech-playback';
 
 export function ChoiceExercise({
   content,
@@ -33,13 +34,19 @@ export function ChoiceExercise({
   const showAudio = format === 'LISTEN_SELECT' || format === 'IMAGE_SELECT';
   const isImage = format === 'IMAGE_SELECT';
   const audioText = content.audioText ?? content.question;
-  const usesTts = audioSource === 'tts';
+  const usesTts = audioSource === 'tts' || !browserSpeech.supported;
   const supported = usesTts ? true : browserSpeech.supported;
   const speaking = usesTts
     ? ttsSpeech.isSpeaking && ttsSpeech.activeText === audioText
     : browserSpeech.speaking;
   const loading = usesTts && ttsSpeech.loadingText === audioText;
   const audioError = usesTts ? ttsSpeech.error : null;
+
+  useEffect(() => {
+    if (showAudio && usesTts) {
+      prefetchSpeech(audioText);
+    }
+  }, [audioText, showAudio, usesTts]);
 
   function handlePlayAudio() {
     if (usesTts) {

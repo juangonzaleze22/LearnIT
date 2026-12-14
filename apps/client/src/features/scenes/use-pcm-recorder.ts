@@ -6,11 +6,53 @@ interface ActiveRecording {
   stream: MediaStream;
   context: AudioContext;
   source: MediaStreamAudioSourceNode;
-  worklet: AudioWorkletNode;
+  processor: AudioNode;
+  cleanup: () => void;
   chunks: Float32Array[];
   sourceRate: number;
   timer: ReturnType<typeof setInterval>;
   timeout: ReturnType<typeof setTimeout>;
+}
+
+interface StartRecordingResult {
+  started: boolean;
+  error: string | null;
+}
+
+async function createInputProcessor(
+  context: AudioContext,
+  onChunk: (chunk: Float32Array) => void,
+): Promise<{ node: AudioNode; cleanup: () => void }> {
+  if (context.audioWorklet && typeof AudioWorkletNode !== 'undefined') {
+    try {
+      await context.audioWorklet.addModule('/audio/pcm-recorder.js');
+      const worklet = new AudioWorkletNode(context, 'pcm-recorder');
+      worklet.port.onmessage = (event: MessageEvent<Float32Array>) => {
+        onChunk(event.data);
+      };
+
+      return {
+        node: worklet,
+        cleanup: () => {
+          worklet.port.onmessage = null;
+        },
+      };
+    } catch {
+      // Older WebViews fall back to ScriptProcessorNode.
+    }
+  }
+
+  const processor = context.createScriptProcessor(4096, 1, 1);
+  processor.onaudioprocess = (event) => {
+    onChunk(new Float32Array(event.inputBuffer.getChannelData(0)));
+  };
+
+  return {
+    node: processor,
+    cleanup: () => {
+      processor.onaudioprocess = null;
+    },
+  };
 }
 
 export function usePcmRecorder() {
@@ -30,9 +72,9 @@ export function usePcmRecorder() {
     recordingRef.current = null;
     clearInterval(active.timer);
     clearTimeout(active.timeout);
-    active.worklet.port.onmessage = null;
+    active.cleanup();
     active.source.disconnect();
-    active.worklet.disconnect();
+    active.processor.disconnect();
     active.stream.getTracks().forEach((track) => track.stop());
     await active.context.close().catch(() => undefined);
     setRecording(false);
@@ -48,11 +90,11 @@ export function usePcmRecorder() {
     stopRef.current = stop;
   }, [stop]);
 
-  const start = useCallback(async (): Promise<boolean> => {
+  const start = useCallback(async (): Promise<StartRecordingResult> => {
     setError(null);
 
     if (recordingRef.current) {
-      return true;
+      return { started: true, error: null };
     }
 
     try {
@@ -65,17 +107,18 @@ export function usePcmRecorder() {
         },
       });
       const context = new AudioContext();
-      await context.audioWorklet.addModule('/audio/pcm-recorder.js');
       await context.resume();
       const source = context.createMediaStreamSource(stream);
-      const worklet = new AudioWorkletNode(context, 'pcm-recorder');
       const chunks: Float32Array[] = [];
+      const { node: processor, cleanup } = await createInputProcessor(
+        context,
+        (chunk) => {
+          chunks.push(chunk);
+        },
+      );
 
-      worklet.port.onmessage = (event: MessageEvent<Float32Array>) => {
-        chunks.push(event.data);
-      };
-      source.connect(worklet);
-      worklet.connect(context.destination);
+      source.connect(processor);
+      processor.connect(context.destination);
 
       const timer = setInterval(() => {
         const active = recordingRef.current;
@@ -92,7 +135,8 @@ export function usePcmRecorder() {
         stream,
         context,
         source,
-        worklet,
+        processor,
+        cleanup,
         chunks,
         sourceRate: context.sampleRate,
         timer,
@@ -100,12 +144,14 @@ export function usePcmRecorder() {
       };
       setSeconds(0);
       setRecording(true);
-      return true;
+      return { started: true, error: null };
     } catch {
-      setError(
-        'No pudimos acceder al micrófono. Revisa los permisos e inténtalo de nuevo.',
-      );
-      return false;
+      const message =
+        typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia
+          ? 'Este dispositivo no permite grabar audio.'
+          : 'No pudimos acceder al micrófono. Revisa los permisos e inténtalo de nuevo.';
+      setError(message);
+      return { started: false, error: message };
     }
   }, []);
 
@@ -114,6 +160,11 @@ export function usePcmRecorder() {
       const active = recordingRef.current;
 
       if (active) {
+        clearInterval(active.timer);
+        clearTimeout(active.timeout);
+        active.cleanup();
+        active.source.disconnect();
+        active.processor.disconnect();
         active.stream.getTracks().forEach((track) => track.stop());
         void active.context.close().catch(() => undefined);
       }
