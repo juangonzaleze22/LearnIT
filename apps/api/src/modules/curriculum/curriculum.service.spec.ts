@@ -1,10 +1,9 @@
 import { ActivityFormat, ActivityType, LessonStatus } from '@prisma/client';
 
-import { CurriculumService, nextLessonsToUnlock } from './curriculum.service';
-
-function buildService() {
-  return new CurriculumService({} as never, {} as never);
-}
+import {
+  gradeActivity,
+  nextLessonsToUnlock,
+} from './curriculum.grading';
 
 function matchActivity(): any {
   return {
@@ -28,9 +27,7 @@ function matchActivity(): any {
 }
 
 function grade(activity: unknown, answer: unknown) {
-  return (buildService() as any).gradeActivity(activity, answer) as {
-    isCorrect: boolean;
-  };
+  return gradeActivity(activity as never, answer as never);
 }
 
 describe('CurriculumService · MATCH_PAIRS', () => {

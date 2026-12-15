@@ -5,66 +5,37 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ActivityFormat, LessonStatus } from '@prisma/client';
-import type { CefrLevel, LessonActivity, Prisma } from '@prisma/client';
+import type { CefrLevel } from '@prisma/client';
 
-import { PrismaService } from '../../prisma/prisma.service';
 import { StreakService } from '../progress/streak.service';
 import type { CheckAnswerDto } from './dto/check-answer.dto';
-import type { CompleteLessonDto, LessonAnswerDto } from './dto/complete-lesson.dto';
+import type { CompleteLessonDto } from './dto/complete-lesson.dto';
 import {
-  readActivityContent,
-  readCorrectOptionId,
-  readExerciseContent,
-  readMatchPairsContent,
-  readWordBankOrder,
-} from './lesson-content';
+  evaluateLessonSubmission,
+  gradeActivity,
+  isScorableFormat,
+  nextLessonsToUnlock,
+} from './curriculum.grading';
+import { CurriculumPersistence } from './curriculum.persistence';
+import { readExerciseContent } from './lesson-content';
 import { lessonSelectionSeed, selectLessonActivities } from './lesson-selection';
 
-const PASSING_SCORE = 80;
-
-export function nextLessonsToUnlock(
-  orderedLessons: Array<{ id: string }>,
-  statusByLesson: Map<string, LessonStatus>,
-): string[] {
-  const lessonIds: string[] = [];
-
-  orderedLessons.forEach((lesson, index) => {
-    if (statusByLesson.get(lesson.id) !== LessonStatus.COMPLETED) {
-      return;
-    }
-
-    const nextLesson = orderedLessons[index + 1];
-
-    if (
-      nextLesson &&
-      statusByLesson.get(nextLesson.id) === LessonStatus.LOCKED
-    ) {
-      lessonIds.push(nextLesson.id);
-    }
-  });
-
-  return lessonIds;
-}
+export { nextLessonsToUnlock };
 
 @Injectable()
 export class CurriculumService {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly persistence: CurriculumPersistence,
     private readonly streak: StreakService,
   ) {}
 
   async getSummary(userId: string) {
-    const path = await this.ensurePath(userId);
+    const path = await this.persistence.ensurePath(userId);
     const completedLessons = path.orderedLessons.filter(
       (lesson) => path.progressByLesson.get(lesson.id)?.status === LessonStatus.COMPLETED,
     ).length;
     const [dueReviews, streak] = await Promise.all([
-      this.prisma.reviewCard.count({
-        where: {
-          userId,
-          dueAt: { lte: new Date() },
-        },
-      }),
+      this.persistence.countDueReviews(userId),
       this.streak.getSummary(userId),
     ]);
     const currentLesson =
@@ -97,7 +68,7 @@ export class CurriculumService {
   }
 
   async getPath(userId: string) {
-    const path = await this.ensurePath(userId);
+    const path = await this.persistence.ensurePath(userId);
 
     return {
       estimatedCefr: path.estimatedCefr,
@@ -151,14 +122,8 @@ export class CurriculumService {
   }
 
   async getLesson(userId: string, lessonId: string) {
-    const path = await this.ensurePath(userId);
-    const lesson = await this.prisma.lesson.findUnique({
-      where: { id: lessonId },
-      include: {
-        activities: { orderBy: { position: 'asc' } },
-        unit: { include: { section: true } },
-      },
-    });
+    const path = await this.persistence.ensurePath(userId);
+    const lesson = await this.persistence.findLessonDetail(lessonId);
 
     if (!lesson) {
       throw new NotFoundException('Lección no encontrada.');
@@ -175,13 +140,11 @@ export class CurriculumService {
     }
 
     if (progress.status === LessonStatus.UNLOCKED) {
-      progress = await this.prisma.userLessonProgress.update({
-        where: { userId_lessonId: { userId, lessonId } },
-        data: {
-          status: LessonStatus.IN_PROGRESS,
-          startedAt: progress.startedAt ?? new Date(),
-        },
-      });
+      progress = await this.persistence.markLessonInProgress(
+        userId,
+        lessonId,
+        progress.startedAt,
+      );
     }
 
     const selectedActivities = selectLessonActivities(
@@ -218,17 +181,14 @@ export class CurriculumService {
   }
 
   async checkAnswer(userId: string, lessonId: string, dto: CheckAnswerDto) {
-    const path = await this.ensurePath(userId);
+    const path = await this.persistence.ensurePath(userId);
     const progress = path.progressByLesson.get(lessonId);
 
     if (!progress || progress.status === LessonStatus.LOCKED) {
       throw new ForbiddenException('Esta lección todavía está bloqueada.');
     }
 
-    const lesson = await this.prisma.lesson.findUnique({
-      where: { id: lessonId },
-      include: { activities: { orderBy: { position: 'asc' } } },
-    });
+    const lesson = await this.persistence.findLessonWithActivities(lessonId);
 
     if (!lesson) {
       throw new NotFoundException('Lección no encontrada.');
@@ -244,23 +204,8 @@ export class CurriculumService {
       throw new NotFoundException('Actividad no encontrada.');
     }
 
-    if (!this.isScorableFormat(activity.format)) {
-      throw new BadRequestException('Esta actividad no se corrige aquí.');
-    }
-
-    if (activity.format === ActivityFormat.WORD_BANK) {
-      if (!dto.words?.length) {
-        throw new BadRequestException('Falta el orden de las palabras.');
-      }
-    } else if (activity.format === ActivityFormat.MATCH_PAIRS) {
-      if (!dto.matches?.length) {
-        throw new BadRequestException('Faltan las parejas seleccionadas.');
-      }
-    } else if (!dto.optionId) {
-      throw new BadRequestException('Falta la opción seleccionada.');
-    }
-
-    const grade = this.gradeActivity(activity, dto);
+    this.assertAnswerPayload(activity, dto);
+    const grade = gradeActivity(activity, dto);
 
     return {
       isCorrect: grade.isCorrect,
@@ -269,15 +214,9 @@ export class CurriculumService {
   }
 
   async completeLesson(userId: string, lessonId: string, dto: CompleteLessonDto) {
-    const path = await this.ensurePath(userId);
+    const path = await this.persistence.ensurePath(userId);
     const progress = path.progressByLesson.get(lessonId);
-    const lesson = await this.prisma.lesson.findUnique({
-      where: { id: lessonId },
-      include: {
-        activities: { orderBy: { position: 'asc' } },
-        unit: { include: { section: true } },
-      },
-    });
+    const lesson = await this.persistence.findLessonDetail(lessonId);
 
     if (!lesson) {
       throw new NotFoundException('Lección no encontrada.');
@@ -289,302 +228,77 @@ export class CurriculumService {
 
     const selectedActivities = selectLessonActivities(
       lesson.activities,
-      lessonSelectionSeed(userId, lesson.id, progress.attempts),
+      lessonSelectionSeed(userId, lessonId, progress.attempts),
     );
     const scorableActivities = selectedActivities.filter((activity) =>
-      this.isScorableFormat(activity.format),
+      isScorableFormat(activity.format),
     );
-    const finalAnswers = this.indexAnswers(dto.answers, scorableActivities, 'answers');
-    const firstAnswers = this.indexAnswers(
-      dto.firstAnswers ?? dto.answers,
-      scorableActivities,
-      'firstAnswers',
-    );
-    const graded = scorableActivities.map((activity) => ({
-      activity,
-      finalGrade: this.gradeActivity(activity, finalAnswers.get(activity.id)),
-      firstGrade: this.gradeActivity(activity, firstAnswers.get(activity.id)),
-    }));
-    const feedback = graded.map(({ activity, finalGrade, firstGrade }) => ({
-      activityId: activity.id,
-      isCorrect: finalGrade.isCorrect,
-      firstIsCorrect: firstGrade.isCorrect,
-      selectedOptionId: finalGrade.selectedOptionId,
-      correctOptionId: finalGrade.correctOptionId,
-      selectedWords: finalGrade.selectedWords,
-      correctWords: finalGrade.correctWords,
-      selectedMatches: finalGrade.selectedMatches,
-      correctMatches: finalGrade.correctMatches,
-      firstSelectedOptionId: firstGrade.selectedOptionId,
-      firstSelectedWords: firstGrade.selectedWords,
-      firstSelectedMatches: firstGrade.selectedMatches,
-      explanation: activity.explanation,
-    }));
-    const correctCount = graded.filter(({ firstGrade }) => firstGrade.isCorrect).length;
-    const totalCount = graded.length;
-    const score = totalCount === 0 ? 0 : Math.round((correctCount / totalCount) * 100);
-    const passed = score >= PASSING_SCORE;
+    const evaluation = evaluateLessonSubmission(scorableActivities, dto);
     const attempts = progress.attempts + 1;
-    const bestScore = Math.max(progress.bestScore ?? 0, score);
+    const bestScore = Math.max(progress.bestScore ?? 0, evaluation.score);
     const now = new Date();
     const nextLesson = this.findNextLesson(path.orderedLessons, lessonId);
-    const incorrectActivities = graded
-      .filter(({ firstGrade }) => !firstGrade.isCorrect)
-      .map(({ activity }) => activity)
-      .filter(
-        (activity) =>
-          this.isChoiceFormat(activity.format) ||
-          activity.format === ActivityFormat.MATCH_PAIRS,
-      );
 
-    await this.prisma.$transaction(async (transaction) => {
-      await transaction.userLessonProgress.update({
-        where: { userId_lessonId: { userId, lessonId } },
-        data: {
-          status: passed ? LessonStatus.COMPLETED : LessonStatus.IN_PROGRESS,
-          attempts,
-          lastScore: score,
-          bestScore,
-          startedAt: progress.startedAt ?? now,
-          completedAt: passed ? now : null,
-        },
-      });
-
-      if (passed && nextLesson) {
-        await transaction.userLessonProgress.updateMany({
-          where: {
-            userId,
-            lessonId: nextLesson.id,
-            status: LessonStatus.LOCKED,
-          },
-          data: { status: LessonStatus.UNLOCKED },
-        });
-      }
-
-      for (const activity of incorrectActivities) {
-        await this.createReviewCard(transaction, userId, activity, now);
-      }
+    await this.persistence.saveLessonCompletion({
+      userId,
+      lessonId,
+      passed: evaluation.passed,
+      score: evaluation.score,
+      attempts,
+      bestScore,
+      startedAt: progress.startedAt,
+      now,
+      nextLessonId: nextLesson?.id ?? null,
+      incorrectActivities: evaluation.incorrectActivities,
     });
 
     await this.streak.recordActivity(userId);
 
     return {
       lessonId,
-      score,
+      score: evaluation.score,
       bestScore,
-      passed,
-      correctCount,
-      totalCount,
+      passed: evaluation.passed,
+      correctCount: evaluation.correctCount,
+      totalCount: evaluation.totalCount,
       attempts,
-      feedback,
-      nextLesson: passed && nextLesson
-        ? {
-            id: nextLesson.id,
-            title: nextLesson.title,
-            cefrLevel: nextLesson.cefrLevel,
-          }
-        : null,
+      feedback: evaluation.feedback,
+      nextLesson:
+        evaluation.passed && nextLesson
+          ? {
+              id: nextLesson.id,
+              title: nextLesson.title,
+              cefrLevel: nextLesson.cefrLevel,
+            }
+          : null,
     };
   }
 
-  private indexAnswers(
-    answers: LessonAnswerDto[],
-    activities: LessonActivity[],
-    label: string,
-  ) {
-    const validIds = new Set(activities.map((activity) => activity.id));
-    const byActivity = new Map<string, LessonAnswerDto>();
-
-    for (const answer of answers) {
-      if (!validIds.has(answer.activityId)) {
-        throw new BadRequestException(
-          'Hay una respuesta para una actividad que no pertenece a esta lección.',
-        );
-      }
-
-      if (byActivity.has(answer.activityId)) {
-        throw new BadRequestException('No puedes enviar dos respuestas para la misma actividad.');
-      }
-
-      if (!answer.optionId && !answer.words && !answer.matches?.length) {
-        throw new BadRequestException(`La respuesta de ${label} está incompleta.`);
-      }
-
-      byActivity.set(answer.activityId, answer);
+  private assertAnswerPayload(
+    activity: { format: ActivityFormat },
+    dto: CheckAnswerDto,
+  ): void {
+    if (!isScorableFormat(activity.format)) {
+      throw new BadRequestException('Esta actividad no se corrige aquí.');
     }
 
-    return byActivity;
-  }
-
-  private gradeActivity(
-    activity: LessonActivity,
-    answer: Pick<LessonAnswerDto, 'optionId' | 'words' | 'matches'> | undefined,
-  ) {
     if (activity.format === ActivityFormat.WORD_BANK) {
-      const correctWords = readWordBankOrder(activity.correctAnswer);
-      const selectedWords = answer?.words ?? [];
-
-      return {
-        isCorrect:
-          selectedWords.length === correctWords.length &&
-          selectedWords.every((word, index) => word === correctWords[index]),
-        selectedOptionId: null,
-        correctOptionId: null,
-        selectedWords,
-        correctWords,
-        selectedMatches: null,
-        correctMatches: null,
-      };
-    }
-
-    if (activity.format === ActivityFormat.MATCH_PAIRS) {
-      const { pairs } = readMatchPairsContent(activity.content);
-      const selectedMatches = answer?.matches ?? [];
-      const correctMatches = pairs.map((pair) => ({
-        leftId: pair.id,
-        rightId: pair.id,
-      }));
-      const isCorrect =
-        selectedMatches.length === correctMatches.length &&
-        correctMatches.every((expected) =>
-          selectedMatches.some(
-            (match) =>
-              match.leftId === expected.leftId && match.rightId === expected.rightId,
-          ),
-        );
-
-      return {
-        isCorrect,
-        selectedOptionId: null,
-        correctOptionId: null,
-        selectedWords: null,
-        correctWords: null,
-        selectedMatches,
-        correctMatches,
-      };
-    }
-
-    const correctOptionId = readCorrectOptionId(activity.correctAnswer);
-    const selectedOptionId = answer?.optionId ?? '';
-
-    return {
-      isCorrect: selectedOptionId === correctOptionId,
-      selectedOptionId,
-      correctOptionId,
-      selectedWords: null,
-      correctWords: null,
-      selectedMatches: null,
-      correctMatches: null,
-    };
-  }
-
-  private isScorableFormat(format: ActivityFormat) {
-    return (
-      format === ActivityFormat.MULTIPLE_CHOICE ||
-      format === ActivityFormat.LISTEN_SELECT ||
-      format === ActivityFormat.IMAGE_SELECT ||
-      format === ActivityFormat.WORD_BANK ||
-      format === ActivityFormat.MATCH_PAIRS
-    );
-  }
-
-  private isChoiceFormat(format: ActivityFormat) {
-    return (
-      format === ActivityFormat.MULTIPLE_CHOICE ||
-      format === ActivityFormat.LISTEN_SELECT ||
-      format === ActivityFormat.IMAGE_SELECT
-    );
-  }
-
-  private async createReviewCard(
-    transaction: Prisma.TransactionClient,
-    userId: string,
-    activity: LessonActivity,
-    now: Date,
-  ) {
-    if (activity.format === ActivityFormat.MATCH_PAIRS) {
-      const { pairs } = readMatchPairsContent(activity.content);
-      const target = pairs[0];
-
-      if (!target) {
-        return;
+      if (!dto.words?.length) {
+        throw new BadRequestException('Falta el orden de las palabras.');
       }
-
-      const content = {
-        prompt: 'Elige el significado correcto.',
-        question: `What does "${target.left}" mean?`,
-        options: pairs.map((pair, index) => ({
-          id: String.fromCharCode(97 + index),
-          text: pair.right,
-        })),
-        correctOptionId: 'a',
-        explanation: `${target.left} significa ${target.right}.`,
-      } satisfies Prisma.InputJsonValue;
-
-      await transaction.reviewCard.upsert({
-        where: {
-          userId_errorKey: {
-            userId,
-            errorKey: activity.id,
-          },
-        },
-        update: {
-          content,
-          skillKey: activity.type,
-          sourceActivityId: activity.id,
-          dueAt: now,
-          intervalDays: 0,
-          repetitions: 0,
-          easeFactor: 2.5,
-          lapses: { increment: 1 },
-        },
-        create: {
-          userId,
-          sourceActivityId: activity.id,
-          skillKey: activity.type,
-          errorKey: activity.id,
-          content,
-          dueAt: now,
-        },
-      });
-
       return;
     }
 
-    const content = JSON.parse(
-      JSON.stringify({
-        ...readActivityContent(activity.content),
-        correctOptionId: readCorrectOptionId(activity.correctAnswer),
-        explanation: activity.explanation,
-      }),
-    ) as Prisma.InputJsonValue;
+    if (activity.format === ActivityFormat.MATCH_PAIRS) {
+      if (!dto.matches?.length) {
+        throw new BadRequestException('Faltan las parejas seleccionadas.');
+      }
+      return;
+    }
 
-    await transaction.reviewCard.upsert({
-      where: {
-        userId_errorKey: {
-          userId,
-          errorKey: activity.id,
-        },
-      },
-      update: {
-        content,
-        skillKey: activity.type,
-        sourceActivityId: activity.id,
-        dueAt: now,
-        intervalDays: 0,
-        repetitions: 0,
-        easeFactor: 2.5,
-        lapses: { increment: 1 },
-      },
-      create: {
-        userId,
-        sourceActivityId: activity.id,
-        skillKey: activity.type,
-        errorKey: activity.id,
-        content,
-        dueAt: now,
-      },
-    });
+    if (!dto.optionId) {
+      throw new BadRequestException('Falta la opción seleccionada.');
+    }
   }
 
   private findNextLesson(
@@ -599,110 +313,5 @@ export class CurriculumService {
   ) {
     const index = lessons.findIndex((lesson) => lesson.id === lessonId);
     return index >= 0 ? (lessons[index + 1] ?? null) : null;
-  }
-
-  private async ensurePath(userId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { estimatedCefr: true },
-    });
-    const sections = await this.prisma.curriculumSection.findMany({
-      orderBy: { position: 'asc' },
-      include: {
-        units: {
-          orderBy: { position: 'asc' },
-          include: {
-            lessons: {
-              orderBy: { position: 'asc' },
-              include: { _count: { select: { activities: true } } },
-            },
-          },
-        },
-      },
-    });
-    const estimatedCefr = user?.estimatedCefr ?? null;
-    const orderedLessons = sections.flatMap((section) =>
-      section.units.flatMap((unit) =>
-        unit.lessons.map((lesson) => ({
-          id: lesson.id,
-          slug: lesson.slug,
-          title: lesson.title,
-          description: lesson.description,
-          position: lesson.position,
-          estimatedMinutes: lesson.estimatedMinutes,
-          cefrLevel: section.cefrLevel,
-          sectionTitle: section.title,
-        })),
-      ),
-    );
-    const firstLevel = sections[0]?.cefrLevel ?? null;
-    const startLevel =
-      estimatedCefr && sections.some((section) => section.cefrLevel === estimatedCefr)
-        ? estimatedCefr
-        : firstLevel;
-    const startLessons = sections
-      .filter((section) => section.cefrLevel === startLevel)
-      .map((section) => section.units[0]?.lessons[0])
-      .filter((lesson): lesson is NonNullable<typeof lesson> => Boolean(lesson));
-    const candidateIds = new Set(startLessons.map((lesson) => lesson.id));
-
-    if (orderedLessons.length > 0) {
-      await this.prisma.userLessonProgress.createMany({
-        data: orderedLessons.map((lesson) => ({
-          userId,
-          lessonId: lesson.id,
-          status: candidateIds.has(lesson.id) ? LessonStatus.UNLOCKED : LessonStatus.LOCKED,
-        })),
-        skipDuplicates: true,
-      });
-
-      if (candidateIds.size > 0) {
-        await this.prisma.userLessonProgress.updateMany({
-          where: {
-            userId,
-            lessonId: { in: [...candidateIds] },
-            status: LessonStatus.LOCKED,
-          },
-          data: { status: LessonStatus.UNLOCKED },
-        });
-      }
-    }
-
-    let progress = await this.prisma.userLessonProgress.findMany({
-      where: { userId, lessonId: { in: orderedLessons.map((lesson) => lesson.id) } },
-    });
-    let progressByLesson = new Map(progress.map((item) => [item.lessonId, item]));
-
-    const lessonsToUnlock = new Set(
-      nextLessonsToUnlock(
-        orderedLessons,
-        new Map(
-          progress.map((item) => [item.lessonId, item.status] as const),
-        ),
-      ),
-    );
-
-    if (lessonsToUnlock.size > 0) {
-      await this.prisma.userLessonProgress.updateMany({
-        where: {
-          userId,
-          lessonId: { in: [...lessonsToUnlock] },
-          status: LessonStatus.LOCKED,
-        },
-        data: { status: LessonStatus.UNLOCKED },
-      });
-
-      progress = await this.prisma.userLessonProgress.findMany({
-        where: { userId, lessonId: { in: orderedLessons.map((lesson) => lesson.id) } },
-      });
-      progressByLesson = new Map(progress.map((item) => [item.lessonId, item]));
-    }
-
-    return {
-      estimatedCefr,
-      sections,
-      orderedLessons,
-      progressByLesson,
-    };
   }
 }

@@ -1,49 +1,90 @@
-import {
-  Injectable,
-  Logger,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
-import {
-  GEMINI_RETRY_ATTEMPTS,
-  isRetryableStatus,
-  retryDelayMs,
-  sleep,
-} from '../../common/retry';
 import type {
   GeneratedLibraryExplanation,
   GeneratedLibraryQuestion,
   LibraryTopicAiContext,
 } from '../library/library.types';
+import { GeminiClient } from './gemini.client';
+import {
+  normalizeConversationFeedback,
+  normalizeLibraryExamples,
+  normalizeLibraryQuestions,
+} from './gemini.parsers';
 import type {
   AgentConversationResult,
-  ConversationFeedback,
   SceneConversationContext,
   WordLookup,
 } from './voice.types';
 
-interface GeminiResponse {
-  candidates?: Array<{
-    content?: {
-      parts?: Array<{ text?: string }>;
-    };
-  }>;
-  usageMetadata?: {
-    promptTokenCount?: number;
-    candidatesTokenCount?: number;
-    totalTokenCount?: number;
-  };
-}
+const CONVERSATION_RESPONSE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    transcript: { type: 'STRING' },
+    reply: { type: 'STRING' },
+    feedback: {
+      type: 'OBJECT',
+      properties: {
+        overallEs: { type: 'STRING' },
+        naturalVersion: { type: 'STRING' },
+        corrections: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              original: { type: 'STRING' },
+              better: { type: 'STRING' },
+              explanationEs: { type: 'STRING' },
+            },
+            required: ['original', 'better', 'explanationEs'],
+          },
+        },
+        pronunciationNotes: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              word: { type: 'STRING' },
+              observationEs: { type: 'STRING' },
+              practiceTipEs: { type: 'STRING' },
+            },
+            required: ['word', 'observationEs', 'practiceTipEs'],
+          },
+        },
+        wordsToReview: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              term: { type: 'STRING' },
+              translationEs: { type: 'STRING' },
+            },
+            required: ['term', 'translationEs'],
+          },
+        },
+      },
+      required: [
+        'overallEs',
+        'naturalVersion',
+        'corrections',
+        'pronunciationNotes',
+        'wordsToReview',
+      ],
+    },
+  },
+  required: ['transcript', 'reply', 'feedback'],
+};
 
 @Injectable()
 export class GeminiService {
-  private readonly logger = new Logger(GeminiService.name);
-
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    private readonly client: GeminiClient,
+  ) {}
 
   async converse(context: SceneConversationContext): Promise<AgentConversationResult> {
-    const model = this.config.get<string>('GEMINI_CHAT_MODEL', 'gemini-3.5-flash-lite');
+    const model = this.chatModel();
     const history = context.history
       .slice(-8)
       .map((turn) => `${turn.role === 'user' ? 'Learner' : 'Maya'}: ${turn.text}`)
@@ -88,68 +129,11 @@ export class GeminiService {
       generationConfig: {
         temperature: 0.65,
         responseMimeType: 'application/json',
-        responseSchema: {
-          type: 'OBJECT',
-          properties: {
-            transcript: { type: 'STRING' },
-            reply: { type: 'STRING' },
-            feedback: {
-              type: 'OBJECT',
-              properties: {
-                overallEs: { type: 'STRING' },
-                naturalVersion: { type: 'STRING' },
-                corrections: {
-                  type: 'ARRAY',
-                  items: {
-                    type: 'OBJECT',
-                    properties: {
-                      original: { type: 'STRING' },
-                      better: { type: 'STRING' },
-                      explanationEs: { type: 'STRING' },
-                    },
-                    required: ['original', 'better', 'explanationEs'],
-                  },
-                },
-                pronunciationNotes: {
-                  type: 'ARRAY',
-                  items: {
-                    type: 'OBJECT',
-                    properties: {
-                      word: { type: 'STRING' },
-                      observationEs: { type: 'STRING' },
-                      practiceTipEs: { type: 'STRING' },
-                    },
-                    required: ['word', 'observationEs', 'practiceTipEs'],
-                  },
-                },
-                wordsToReview: {
-                  type: 'ARRAY',
-                  items: {
-                    type: 'OBJECT',
-                    properties: {
-                      term: { type: 'STRING' },
-                      translationEs: { type: 'STRING' },
-                    },
-                    required: ['term', 'translationEs'],
-                  },
-                },
-              },
-              required: [
-                'overallEs',
-                'naturalVersion',
-                'corrections',
-                'pronunciationNotes',
-                'wordsToReview',
-              ],
-            },
-          },
-          required: ['transcript', 'reply', 'feedback'],
-        },
+        responseSchema: CONVERSATION_RESPONSE_SCHEMA,
       },
     };
 
-    const response = await this.request(model, payload);
-    const parsed = this.parseJson(this.extractText(response));
+    const parsed = await this.client.requestJson(model, payload);
 
     if (!parsed || typeof parsed.reply !== 'string') {
       throw new ServiceUnavailableException('El coach no pudo generar una respuesta.');
@@ -158,12 +142,12 @@ export class GeminiService {
     return {
       transcript: typeof parsed.transcript === 'string' ? parsed.transcript.trim() : '',
       reply: parsed.reply.trim(),
-      feedback: this.normalizeFeedback(parsed.feedback),
+      feedback: normalizeConversationFeedback(parsed.feedback),
     };
   }
 
   async transcribeAudio(audio: Buffer, mimeType: string): Promise<string> {
-    const model = this.config.get<string>('GEMINI_CHAT_MODEL', 'gemini-3.5-flash-lite');
+    const model = this.chatModel();
     const prompt = [
       'You are an English speech transcriber for pronunciation practice.',
       'Transcribe verbatim in English the speech in this audio.',
@@ -172,7 +156,7 @@ export class GeminiService {
       'Return JSON only with a "transcript" field.',
     ].join('\n');
 
-    const response = await this.request(model, {
+    const parsed = await this.client.requestJson(model, {
       contents: [
         {
           role: 'user',
@@ -199,7 +183,6 @@ export class GeminiService {
         },
       },
     });
-    const parsed = this.parseJson(this.extractText(response));
 
     return typeof parsed?.transcript === 'string' ? parsed.transcript.trim() : '';
   }
@@ -209,7 +192,7 @@ export class GeminiService {
     sentence: string,
     sceneContext: string,
   ): Promise<WordLookup> {
-    const model = this.config.get<string>('GEMINI_CHAT_MODEL', 'gemini-3.5-flash-lite');
+    const model = this.chatModel();
     const prompt = [
       'You are an English-Spanish learner dictionary.',
       `Word or phrase: "${term}"`,
@@ -218,7 +201,7 @@ export class GeminiService {
       'Return JSON only with: term, lemma, translationEs, ipa (IPA or null), meaningEs, exampleEn.',
       'Give the meaning used in this sentence, in Spanish, and one short natural English example.',
     ].join('\n');
-    const response = await this.request(model, {
+    const parsed = await this.client.requestJson(model, {
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: {
         temperature: 0.2,
@@ -237,7 +220,6 @@ export class GeminiService {
         },
       },
     });
-    const parsed = this.parseJson(this.extractText(response));
 
     if (!parsed || typeof parsed.translationEs !== 'string') {
       throw new ServiceUnavailableException('No pudimos consultar esa palabra.');
@@ -256,7 +238,7 @@ export class GeminiService {
   async explainLibraryTopic(
     context: LibraryTopicAiContext & { question: string },
   ): Promise<GeneratedLibraryExplanation> {
-    const model = this.config.get<string>('GEMINI_CHAT_MODEL', 'gemini-3.5-flash-lite');
+    const model = this.chatModel();
     const prompt = [
       'You are a friendly bilingual English tutor for Spanish speakers.',
       `Topic: ${context.title} (level ${context.cefrLevel}).`,
@@ -268,7 +250,7 @@ export class GeminiService {
       'Add one to three short English examples with their Spanish translation and IPA pronunciation.',
       'Return JSON only with fields answerEs and examples.',
     ].join('\n');
-    const response = await this.request(model, {
+    const parsed = await this.client.requestJson(model, {
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: {
         temperature: 0.4,
@@ -294,41 +276,21 @@ export class GeminiService {
         },
       },
     });
-    const parsed = this.parseJson(this.extractText(response));
 
     if (!parsed || typeof parsed.answerEs !== 'string' || !parsed.answerEs.trim()) {
       throw new ServiceUnavailableException('El tutor no pudo responder a tu duda.');
     }
 
-    const examples = Array.isArray(parsed.examples)
-      ? parsed.examples.flatMap((item) => {
-          if (!item || typeof item !== 'object') {
-            return [];
-          }
-
-          const example = item as Record<string, unknown>;
-
-          if (typeof example.en !== 'string' || typeof example.es !== 'string') {
-            return [];
-          }
-
-          return [
-            {
-              en: example.en.trim(),
-              es: example.es.trim(),
-              ipa: typeof example.ipa === 'string' ? example.ipa.trim() : '',
-            },
-          ];
-        })
-      : [];
-
-    return { answerEs: parsed.answerEs.trim(), examples };
+    return {
+      answerEs: parsed.answerEs.trim(),
+      examples: normalizeLibraryExamples(parsed),
+    };
   }
 
   async generateLibraryQuiz(
     context: LibraryTopicAiContext & { count: number },
   ): Promise<GeneratedLibraryQuestion[]> {
-    const model = this.config.get<string>('GEMINI_CHAT_MODEL', 'gemini-3.5-flash-lite');
+    const model = this.chatModel();
     const prompt = [
       'You write English practice quizzes for Spanish speakers.',
       `Topic: ${context.title} (level ${context.cefrLevel}).`,
@@ -339,7 +301,7 @@ export class GeminiService {
       'Only one option is correct. Do not repeat questions from the study material examples. Vary what each question tests.',
       'Return JSON only with a "questions" array.',
     ].join('\n');
-    const response = await this.request(model, {
+    const parsed = await this.client.requestJson(model, {
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: {
         temperature: 0.6,
@@ -382,60 +344,7 @@ export class GeminiService {
         },
       },
     });
-    const parsed = this.parseJson(this.extractText(response));
-    const rawQuestions = Array.isArray(parsed?.questions) ? parsed.questions : [];
-    const questions: GeneratedLibraryQuestion[] = rawQuestions.flatMap((item) => {
-      if (!item || typeof item !== 'object') {
-        return [];
-      }
-
-      const raw = item as Record<string, unknown>;
-      const options = Array.isArray(raw.options)
-        ? raw.options.flatMap((option) => {
-            if (!option || typeof option !== 'object') {
-              return [];
-            }
-
-            const value = option as Record<string, unknown>;
-
-            if (
-              typeof value.id !== 'string' ||
-              typeof value.text !== 'string' ||
-              !value.id.trim() ||
-              !value.text.trim()
-            ) {
-              return [];
-            }
-
-            return [{ id: value.id.trim(), text: value.text.trim() }];
-          })
-        : [];
-      const optionIds = new Set(options.map((option) => option.id));
-
-      if (
-        typeof raw.prompt !== 'string' ||
-        typeof raw.question !== 'string' ||
-        typeof raw.correctOptionId !== 'string' ||
-        typeof raw.explanation !== 'string' ||
-        options.length < 2 ||
-        optionIds.size !== options.length ||
-        !optionIds.has(raw.correctOptionId) ||
-        !raw.prompt.trim() ||
-        !raw.question.trim()
-      ) {
-        return [];
-      }
-
-      return [
-        {
-          prompt: raw.prompt.trim(),
-          question: raw.question.trim(),
-          options,
-          correctOptionId: raw.correctOptionId,
-          explanation: raw.explanation.trim() || 'Revisa la explicación del tema.',
-        },
-      ];
-    });
+    const questions = normalizeLibraryQuestions(parsed);
 
     if (questions.length === 0) {
       throw new ServiceUnavailableException('No pudimos generar práctica extra.');
@@ -445,19 +354,20 @@ export class GeminiService {
   }
 
   async translateToSpanish(text: string): Promise<string> {
-    const model = this.config.get<string>('GEMINI_CHAT_MODEL', 'gemini-3.5-flash-lite');
+    const model = this.chatModel();
     const prompt = [
       'Translate the following English text into natural Latin American Spanish.',
       'Keep names, tone and meaning. Do not add explanations, quotes or notes.',
       `Text: ${text}`,
     ].join('\n');
-    const response = await this.request(model, {
+    const response = await this.client.request(model, {
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: {
         temperature: 0.2,
       },
     });
-    const translated = this.extractText(response)
+    const translated = this.client
+      .extractText(response)
       .replace(/^["“”']+|["“”']+$/g, '')
       .trim();
 
@@ -468,185 +378,7 @@ export class GeminiService {
     return translated;
   }
 
-  private async request(model: string, body: unknown): Promise<GeminiResponse> {
-    const apiKey = this.config.get<string>('GEMINI_API_KEY');
-    const baseUrl = this.config.get<string>(
-      'GEMINI_BASE_URL',
-      'https://generativelanguage.googleapis.com/v1beta',
-    );
-
-    if (!apiKey) {
-      throw new ServiceUnavailableException('Gemini no está configurado.');
-    }
-
-    const url = `${baseUrl.replace(/\/$/, '')}/models/${model}:generateContent`;
-
-    for (let attempt = 1; attempt <= GEMINI_RETRY_ATTEMPTS; attempt += 1) {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 60_000);
-
-      try {
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: {
-            'x-goog-api-key': apiKey,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(body),
-          signal: controller.signal,
-        });
-
-        if (!response.ok) {
-          const detail = await response.text();
-
-          if (isRetryableStatus(response.status) && attempt < GEMINI_RETRY_ATTEMPTS) {
-            this.logger.warn(
-              `[gemini] model=${model} status=${response.status} attempt=${attempt}; retrying`,
-            );
-            await sleep(retryDelayMs(attempt));
-            continue;
-          }
-
-          this.logger.error(
-            `[gemini] model=${model} status=${response.status}: ${detail.slice(0, 300)}`,
-          );
-
-          throw new ServiceUnavailableException(
-            isRetryableStatus(response.status)
-              ? 'El tutor está saturado ahora mismo. Inténtalo de nuevo en unos segundos.'
-              : 'No pudimos conectar con el tutor.',
-          );
-        }
-
-        const json = (await response.json()) as GeminiResponse;
-        const usage = json.usageMetadata;
-
-        this.logger.log(
-          `[usage] gemini model=${model} inputTokens=${usage?.promptTokenCount ?? 0} outputTokens=${usage?.candidatesTokenCount ?? 0} totalTokens=${usage?.totalTokenCount ?? 0}`,
-        );
-
-        return json;
-      } catch (error) {
-        if (error instanceof ServiceUnavailableException) {
-          throw error;
-        }
-
-        if (attempt < GEMINI_RETRY_ATTEMPTS) {
-          this.logger.warn(
-            `[gemini] model=${model} network error on attempt=${attempt}; retrying`,
-          );
-          await sleep(retryDelayMs(attempt));
-          continue;
-        }
-
-        this.logger.error(
-          `[gemini] model=${model} network error: ${error instanceof Error ? error.message : String(error)}`,
-        );
-        throw new ServiceUnavailableException(
-          'No pudimos conectar con el tutor. Revisa tu conexión e inténtalo de nuevo.',
-        );
-      } finally {
-        clearTimeout(timeout);
-      }
-    }
-
-    throw new ServiceUnavailableException(
-      'El tutor está saturado ahora mismo. Inténtalo de nuevo en unos segundos.',
-    );
-  }
-
-  private extractText(response: GeminiResponse): string {
-    return (
-      response.candidates?.[0]?.content?.parts
-        ?.map((part) => part.text ?? '')
-        .join('\n')
-        .trim() ?? ''
-    );
-  }
-
-  private parseJson(text: string): Record<string, unknown> | null {
-    const cleaned = text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-    const start = cleaned.indexOf('{');
-    const end = cleaned.lastIndexOf('}');
-
-    if (start < 0 || end <= start) {
-      return null;
-    }
-
-    try {
-      return JSON.parse(cleaned.slice(start, end + 1)) as Record<string, unknown>;
-    } catch {
-      return null;
-    }
-  }
-
-  private normalizeFeedback(value: unknown): ConversationFeedback {
-    const feedback =
-      value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
-
-    return {
-      overallEs: typeof feedback.overallEs === 'string' ? feedback.overallEs : '',
-      naturalVersion:
-        typeof feedback.naturalVersion === 'string' ? feedback.naturalVersion : '',
-      corrections: Array.isArray(feedback.corrections)
-        ? feedback.corrections.flatMap((item) => {
-            if (
-              !item ||
-              typeof item !== 'object' ||
-              typeof (item as Record<string, unknown>).original !== 'string' ||
-              typeof (item as Record<string, unknown>).better !== 'string' ||
-              typeof (item as Record<string, unknown>).explanationEs !== 'string'
-            ) {
-              return [];
-            }
-
-            const correction = item as Record<string, string>;
-            return [
-              {
-                original: correction.original,
-                better: correction.better,
-                explanationEs: correction.explanationEs,
-              },
-            ];
-          })
-        : [],
-      pronunciationNotes: Array.isArray(feedback.pronunciationNotes)
-        ? feedback.pronunciationNotes.flatMap((item) => {
-            if (
-              !item ||
-              typeof item !== 'object' ||
-              typeof (item as Record<string, unknown>).word !== 'string' ||
-              typeof (item as Record<string, unknown>).observationEs !== 'string' ||
-              typeof (item as Record<string, unknown>).practiceTipEs !== 'string'
-            ) {
-              return [];
-            }
-
-            const note = item as Record<string, string>;
-            return [
-              {
-                word: note.word,
-                observationEs: note.observationEs,
-                practiceTipEs: note.practiceTipEs,
-              },
-            ];
-          })
-        : [],
-      wordsToReview: Array.isArray(feedback.wordsToReview)
-        ? feedback.wordsToReview.flatMap((item) => {
-            if (
-              !item ||
-              typeof item !== 'object' ||
-              typeof (item as Record<string, unknown>).term !== 'string' ||
-              typeof (item as Record<string, unknown>).translationEs !== 'string'
-            ) {
-              return [];
-            }
-
-            const word = item as Record<string, string>;
-            return [{ term: word.term, translationEs: word.translationEs }];
-          })
-        : [],
-    };
+  private chatModel(): string {
+    return this.config.get<string>('GEMINI_CHAT_MODEL', 'gemini-3.5-flash-lite');
   }
 }

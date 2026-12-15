@@ -45,3 +45,22 @@
 - Cliente: `pages/arena-speaking-page.tsx`, `pages/arena-speaking-room-page.tsx`, `features/arena/speaking-ui.tsx`, `use-speaking-arena-socket.ts`. Reutiliza `motion`, HUD, podio, sonidos, hápticas, grabador PCM y reproductor de audio.
 - E2E: `tests/e2e/arena-speaking.spec.ts` (2 jugadores, 10 rondas, feedback por palabra) y `arena.spec.ts` para regresión del quiz.
 
+## Organización del código
+
+- Un archivo, una responsabilidad. El tamaño es una señal, no una regla fija: revisar archivos de 400+ líneas y funciones de 80+ líneas (cliente: 100+). No crear archivos de 30 líneas con un solo export ni carpetas `utils/` genéricas; nombrar por dominio (`room-store`, `round-controller`, `persistence`).
+- Backend (`apps/api/src/modules/<modulo>`):
+  - `*.module.ts`, `*.controller.ts` y `*.gateway.ts` solo conectan transporte (HTTP/Socket.IO) con el service; sin reglas de negocio ni Prisma directo.
+  - `*.service.ts` es una fachada delgada que orquesta el flujo público.
+  - `*.engine.ts` contiene lógica pura y determinista (puntaje, alineación, reglas), sin I/O ni timers; cubrirla con tests unitarios `*.engine.spec.ts`.
+  - `*.store.ts` guarda el estado en memoria (salas, jugadores, rondas).
+  - `*.persistence.ts` (o `*.repository.ts`) concentra Prisma y el mapeo a DTOs.
+  - `*.types.ts` define tipos y payloads compartidos.
+- Cliente (`apps/client/src`):
+  - `pages/*-page.tsx` solo compone: conecta hooks y renderiza subcomponentes de `features/`.
+  - La lógica con estado, efectos, sockets, grabación o streaming vive en hooks `use-*.ts` dentro de la feature correspondiente.
+  - Subcomponentes por bloque visual dentro de la misma feature; no pasar props sueltas cuando ya hay un objeto de estado del tablero.
+  - Mantener `prefers-reduced-motion`, `motion`, hápticas y Web Audio tal como existen.
+- Al agregar una feature: motor puro separado, service fachada, persistencia aislada, tests del motor y E2E del flujo.
+- Diagnóstico: `pnpm report:large` lista archivos de 400+ líneas ordenados por commits recientes (churn) y `pnpm report:large -- --min=300` baja el umbral. Refactorizar primero los que combinan tamaño y cambios frecuentes.
+- ESLint (API y cliente) avisa con `max-lines` (500), `max-lines-per-function` (80 API / 100 cliente) y `complexity` (12). Los avisos nuevos no deben ignorarse; si un archivo grande se va a refactorizar, permitir el aviso temporal solo hasta la entrega del refactor.
+

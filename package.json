@@ -12,6 +12,7 @@
     "dev": "pnpm --parallel --filter @learnit/api --filter @learnit/client dev",
     "build": "pnpm --filter @learnit/api build && pnpm --filter @learnit/client build",
     "lint": "pnpm --filter @learnit/api lint && pnpm --filter @learnit/client lint",
+    "report:large": "node scripts/large-files.mjs",
     "test": "pnpm --filter @learnit/api test && pnpm --filter @learnit/client test",
     "test:e2e": "pnpm db:up && pnpm db:deploy && pnpm db:seed && playwright test",
     "test:e2e:ui": "pnpm db:up && pnpm db:deploy && pnpm db:seed && playwright test --ui",
