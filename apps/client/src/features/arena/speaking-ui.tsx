@@ -396,7 +396,9 @@ export function SpeakingRoundStage({
         <div className="my-4 h-px bg-border/70" aria-hidden="true" />
 
         <p className="text-[0.62rem] font-extrabold tracking-[0.14em] text-primary uppercase">
-          Repite como {lines.speaker}
+          {lines.speaker.trim().toLowerCase() === 'you'
+            ? 'Repite esta frase'
+            : `Repite como ${lines.speaker}`}
         </p>
         <TargetPhrase content={round.content} reducedMotion={reducedMotion} />
         <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed font-semibold text-muted-foreground">

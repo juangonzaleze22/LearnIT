@@ -1,4 +1,9 @@
-import { CefrLevel, PrismaClient } from '@prisma/client';
+import {
+  ActivityFormat,
+  CefrLevel,
+  type Prisma,
+  PrismaClient,
+} from '@prisma/client';
 
 export interface SpeakingPromptSeed {
   code: string;
@@ -1012,8 +1017,155 @@ export const SPEAKING_PROMPTS: SpeakingPromptSeed[] = [
   ...c1,
 ];
 
+type JsonRecord = Record<string, unknown>;
+
+export interface SpeakingActivitySource {
+  code: string;
+  content: Prisma.JsonValue;
+  lesson: {
+    title: string;
+    unit: {
+      title: string;
+      section: {
+        cefrLevel: CefrLevel;
+      };
+    };
+  };
+}
+
+const LEVEL_DIFFICULTY: Record<CefrLevel, number> = {
+  A1: 1,
+  A2: 2,
+  B1: 3,
+  B2: 4,
+  C1: 5,
+};
+
+function asRecord(value: Prisma.JsonValue): JsonRecord | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as JsonRecord)
+    : null;
+}
+
+function asText(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+function normalizePhraseKey(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[’‘]/g, "'")
+    .replace(/[^a-z0-9' ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function normalizePromptCode(value: string): string {
+  return (
+    value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 100) || 'phrase'
+  );
+}
+
+export function buildActivitySpeakingPrompts(
+  activities: SpeakingActivitySource[],
+): SpeakingPromptSeed[] {
+  const seen = new Set(
+    SPEAKING_PROMPTS.map((prompt) => normalizePhraseKey(prompt.targetEn)),
+  );
+  const usedCodes = new Set(SPEAKING_PROMPTS.map((prompt) => prompt.code));
+  const output: SpeakingPromptSeed[] = [];
+
+  for (const activity of activities) {
+    const content = asRecord(activity.content);
+
+    if (!content) {
+      continue;
+    }
+
+    const phrase = asText(content.targetPhrase) ?? asText(content.audioText);
+    const translationEs = asText(content.translationEs);
+
+    if (!phrase || !translationEs) {
+      continue;
+    }
+
+    const targetEn = phrase.replace(/\s+/g, ' ').trim();
+    const words = targetEn.split(/\s+/).filter(Boolean).length;
+
+    if (words < 3 || words > 18 || targetEn.length > 130) {
+      continue;
+    }
+
+    if (translationEs.length > 300) {
+      continue;
+    }
+
+    const key = normalizePhraseKey(targetEn);
+
+    if (seen.has(key)) {
+      continue;
+    }
+
+    seen.add(key);
+
+    const level = activity.lesson.unit.section.cefrLevel;
+    const baseCode = `spk-${normalizePromptCode(activity.code)}`;
+    let code = baseCode;
+    let suffix = 2;
+
+    while (usedCodes.has(code)) {
+      code = `${baseCode.slice(0, 104)}-${suffix}`;
+      suffix += 1;
+    }
+
+    usedCodes.add(code);
+    output.push({
+      code,
+      cefrLevel: level,
+      difficulty: LEVEL_DIFFICULTY[level],
+      topic: activity.lesson.title.trim() || 'Conversation',
+      topicEs: activity.lesson.unit.title.trim() || 'Conversación',
+      contextSpeaker: 'Coach',
+      contextEn: 'Now repeat this useful phrase in English.',
+      contextEs: 'Ahora repite esta frase útil en inglés.',
+      speaker: 'You',
+      targetEn,
+      translationEs,
+    });
+  }
+
+  return output;
+}
+
 export async function seedSpeakingPrompts(prisma: PrismaClient): Promise<number> {
-  for (const prompt of SPEAKING_PROMPTS) {
+  const activities = await prisma.lessonActivity.findMany({
+    where: { format: ActivityFormat.PRONUNCIATION },
+    select: {
+      code: true,
+      content: true,
+      lesson: {
+        select: {
+          title: true,
+          unit: {
+            select: {
+              title: true,
+              section: { select: { cefrLevel: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+  const prompts = [
+    ...SPEAKING_PROMPTS,
+    ...buildActivitySpeakingPrompts(activities),
+  ];
+
+  for (const prompt of prompts) {
     await prisma.speakingPrompt.upsert({
       where: { code: prompt.code },
       create: {
@@ -1046,5 +1198,5 @@ export async function seedSpeakingPrompts(prisma: PrismaClient): Promise<number>
     });
   }
 
-  return SPEAKING_PROMPTS.length;
+  return prompts.length;
 }
