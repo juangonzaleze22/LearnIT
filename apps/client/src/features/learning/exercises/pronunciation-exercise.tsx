@@ -1,10 +1,9 @@
 import { Mic, Square, Volume2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { ApiError } from '@/features/auth/auth-api';
-import { isNativePlatform } from '@/features/auth/platform';
 import { usePcmRecorder } from '@/features/scenes/use-pcm-recorder';
 
 import type { PronunciationContent } from '../types';
@@ -12,7 +11,7 @@ import { assessPronunciation } from '../pronunciation';
 import { transcribePronunciation } from '../pronunciation-api';
 import type { PronunciationAssessment } from '../pronunciation';
 import { useSpeech } from '../use-speech';
-import { prefetchSpeech, useSpeechPlayback } from '../use-speech-playback';
+import { useSpeechPlayback } from '../use-speech-playback';
 
 export function PronunciationExercise({
   content,
@@ -39,12 +38,6 @@ export function PronunciationExercise({
   const audioSupported = usesTts ? true : browserSpeech.supported;
   const speechError = usesTts ? ttsSpeech.error : null;
   const busy = processing || recorder.recording;
-
-  useEffect(() => {
-    if (isNativePlatform) {
-      prefetchSpeech(audioText);
-    }
-  }, [audioText]);
 
   function handleListen() {
     if (usesTts) {

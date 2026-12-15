@@ -38,7 +38,7 @@ function requestSpeech(text: string): Promise<SynthesizedSpeech> {
 }
 
 export function prefetchSpeech(text: string | null | undefined): void {
-  if (!text?.trim()) {
+  if (isNativePlatform || !text?.trim()) {
     return;
   }
 
@@ -47,6 +47,86 @@ export function prefetchSpeech(text: string | null | undefined): void {
   }
 
   void requestSpeech(text).catch(() => undefined);
+}
+
+type SetText = (value: string | null) => void;
+
+interface SpeakContext {
+  requestId: number;
+  requestIdRef: { current: number };
+  play: (speech: SynthesizedSpeech) => Promise<boolean>;
+  stopLocal: () => void;
+  stopPlayer: () => void;
+  setActiveText: SetText;
+  setError: SetText;
+  setLoadingText: SetText;
+}
+
+async function tryNativeSpeech(
+  text: string,
+  speakLocalAsync: (text: string) => Promise<boolean>,
+  context: SpeakContext,
+): Promise<boolean> {
+  context.stopPlayer();
+  context.setActiveText(text);
+  const started = await speakLocalAsync(text);
+
+  if (context.requestId !== context.requestIdRef.current || started) {
+    return true;
+  }
+
+  context.setActiveText(null);
+  return false;
+}
+
+async function playCloudSpeech(text: string, context: SpeakContext): Promise<void> {
+  let speech = speechCache.get(text);
+
+  if (!speech) {
+    context.setLoadingText(text);
+    speech = await requestSpeech(text);
+  }
+
+  if (context.requestId !== context.requestIdRef.current) {
+    return;
+  }
+
+  context.setLoadingText(null);
+  context.stopLocal();
+  context.setActiveText(text);
+  const played = await context.play(speech);
+
+  if (context.requestId !== context.requestIdRef.current) {
+    return;
+  }
+
+  if (!played) {
+    throw new Error('No pudimos reproducir el audio.');
+  }
+}
+
+function recoverWithLocalSpeech(
+  text: string,
+  speechError: unknown,
+  speakLocal: (text: string) => boolean,
+  localSupported: boolean,
+  context: SpeakContext,
+): void {
+  if (!localSupported || isNativePlatform) {
+    context.setError(
+      speechError instanceof ApiError
+        ? speechError.message
+        : 'No pudimos reproducir el audio.',
+    );
+    return;
+  }
+
+  if (speakLocal(text)) {
+    context.setActiveText(text);
+    return;
+  }
+
+  context.setError('No pudimos reproducir el audio.');
 }
 
 export function useSpeechPlayback() {
@@ -60,20 +140,21 @@ export function useSpeechPlayback() {
     isSpeaking: isPlayingAudio,
   } = useSpeechPlayer(() => setActiveText(null));
   const {
-    speak: speakWithBrowser,
-    stop: stopBrowser,
-    speaking: browserSpeaking,
-    supported: browserSupported,
+    speak: speakLocal,
+    speakAsync: speakLocalAsync,
+    stop: stopLocal,
+    speaking: localSpeaking,
+    supported: localSupported,
   } = useSpeech();
-  const isSpeaking = isPlayingAudio || browserSpeaking;
+  const isSpeaking = isPlayingAudio || localSpeaking;
 
   const stop = useCallback(() => {
     requestIdRef.current += 1;
     stopPlayer();
-    stopBrowser();
+    stopLocal();
     setLoadingText(null);
     setActiveText(null);
-  }, [stopBrowser, stopPlayer]);
+  }, [stopLocal, stopPlayer]);
 
   const speak = useCallback(
     async (text: string) => {
@@ -89,60 +170,57 @@ export function useSpeechPlayback() {
       const requestId = ++requestIdRef.current;
       setError(null);
       setLoadingText(null);
+      const context: SpeakContext = {
+        requestId,
+        requestIdRef,
+        play,
+        stopLocal,
+        stopPlayer,
+        setActiveText,
+        setError,
+        setLoadingText,
+      };
+
+      if (isNativePlatform && localSupported) {
+        const handled = await tryNativeSpeech(text, speakLocalAsync, context);
+
+        if (handled) {
+          return;
+        }
+      }
 
       try {
-        let speech = speechCache.get(text);
-
-        if (!speech) {
-          setLoadingText(text);
-          speech = await requestSpeech(text);
-        }
-
-        if (requestId !== requestIdRef.current) {
-          return;
-        }
-
-        setLoadingText(null);
-        stopBrowser();
-        setActiveText(text);
-        const played = await play(speech);
-
-        if (requestId !== requestIdRef.current) {
-          return;
-        }
-
-        if (!played) {
-          throw new Error('No pudimos reproducir el audio.');
-        }
+        await playCloudSpeech(text, context);
       } catch (speechError) {
         if (requestId !== requestIdRef.current) {
           return;
         }
 
         setActiveText(null);
-
-        if (browserSupported && !isNativePlatform) {
-          const started = speakWithBrowser(text);
-
-          if (started) {
-            setActiveText(text);
-          } else {
-            setError('No pudimos reproducir el audio.');
-          }
-        } else {
-          setError(
-            speechError instanceof ApiError
-              ? speechError.message
-              : 'No pudimos reproducir el audio.',
-          );
-        }
+        recoverWithLocalSpeech(
+          text,
+          speechError,
+          speakLocal,
+          localSupported,
+          context,
+        );
       } finally {
         if (requestId === requestIdRef.current) {
           setLoadingText(null);
         }
       }
     },
-    [activeText, browserSupported, isSpeaking, play, speakWithBrowser, stop, stopBrowser],
+    [
+      activeText,
+      isSpeaking,
+      localSupported,
+      play,
+      speakLocal,
+      speakLocalAsync,
+      stop,
+      stopLocal,
+      stopPlayer,
+    ],
   );
 
   return {

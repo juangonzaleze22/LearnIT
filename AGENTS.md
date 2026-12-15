@@ -21,6 +21,7 @@
 - El TTS por turno manda un solo texto bilingüe (ES+EN) para que suene como una sola voz; Gemini TTS detecta el idioma automáticamente. Los timestamps de palabra son aproximados (Gemini TTS no los entrega).
 - El turno de práctica responde en streaming NDJSON (`application/x-ndjson`): primero el evento `turn` (texto/feedback) y luego chunks `audio` de PCM crudo vía `:streamGenerateContent?alt=sse` (primer audio ~1.2 s vs ~5 s de golpe). El cliente reproduce los chunks de forma incremental con Web Audio; el TTS no-stream (`/interactions`) queda para el saludo y el "repetir".
 - Hay logs `[usage]` en la API para medir caracteres de TTS y tokens de Gemini por request.
+- En el APK, "escuchar" palabras/frases usa el TTS nativo de Android vía `@capacitor-community/text-to-speech` (`useSpeech`), sin gastar cuota de Gemini. `useSpeechPlayback` intenta primero el TTS local en nativo y solo cae a Gemini (/voice/synthesize) si falla; en web se mantiene `speechSynthesis` para ejercicios y Gemini para biblioteca/repaso. Las llamadas de escenas siguen usando Gemini (streaming/timestamps).
 
 ## Arena (minijuego en tiempo real)
 

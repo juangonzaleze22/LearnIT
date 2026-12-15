@@ -312,7 +312,6 @@ export function LessonQuestionView({ runner }: { runner: Runner }) {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <MobileBackButton to="/app/learn" label="Salir de la lección" />
       <LessonTopBar
         title={lesson.data.title}
         level={lesson.data.section.cefrLevel}

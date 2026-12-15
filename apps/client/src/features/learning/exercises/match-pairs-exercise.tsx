@@ -1,10 +1,9 @@
 import { Check, Volume2, X } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { isNativePlatform } from '@/features/auth/platform';
 import { cn } from '@/lib/utils';
 
 import type {
@@ -14,7 +13,7 @@ import type {
 } from '../types';
 import { spring } from '../motion';
 import { useSpeech } from '../use-speech';
-import { prefetchSpeech, useSpeechPlayback } from '../use-speech-playback';
+import { useSpeechPlayback } from '../use-speech-playback';
 
 export function MatchPairsExercise({
   content,
@@ -45,16 +44,6 @@ export function MatchPairsExercise({
     side: 'left' | 'right';
     id: string;
   } | null>(null);
-
-  useEffect(() => {
-    if (!isNativePlatform) {
-      return;
-    }
-
-    for (const pair of content.pairs) {
-      prefetchSpeech(pair.left);
-    }
-  }, [content.pairs]);
 
   function speakPair(text: string) {
     if (usesTts) {
