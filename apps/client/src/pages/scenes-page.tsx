@@ -1,6 +1,7 @@
 import { ArrowRight, Clock3, Headphones, MessageCircle, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
+import { InlineError } from '@/components/inline-error';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -70,7 +71,7 @@ export function ScenesPage() {
   })).filter((group) => group.scenes.length > 0);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-[0.68rem] font-bold tracking-[0.16em] text-[var(--chart-1)] uppercase">
@@ -78,16 +79,16 @@ export function ScenesPage() {
           </p>
           <Badge variant="outline">Fase 3</Badge>
         </div>
-        <h1 className="mt-3 max-w-[15ch] font-display text-4xl leading-[0.96] font-semibold tracking-[-0.045em] text-balance sm:text-6xl">
+        <h1 className="mt-2.5 max-w-[15ch] font-display text-[2rem] leading-[0.98] font-semibold tracking-[-0.045em] text-balance sm:mt-3 sm:text-6xl">
           Mira una escena. Después, háblala.
         </h1>
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:mt-4 sm:text-base">
           Un fragmento corto, las palabras que importan y una llamada con Maya para
           convertir lo que entendiste en una conversación real.
         </p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {[
           {
             icon: Headphones,
@@ -109,17 +110,19 @@ export function ScenesPage() {
           },
         ].map((item) => (
           <Card key={item.title} className="pop-card gap-0 py-0">
-            <CardContent className="p-5">
+            <CardContent className="flex flex-col items-center gap-1.5 p-3 text-center sm:block sm:p-5 sm:text-left">
               <span
                 className={cn(
-                  'flex size-10 items-center justify-center rounded-xl text-foreground',
+                  'flex size-8 items-center justify-center rounded-lg text-foreground sm:size-10 sm:rounded-xl',
                   item.tone,
                 )}
               >
-                <item.icon className="size-4" aria-hidden="true" />
+                <item.icon className="size-3.5 sm:size-4" aria-hidden="true" />
               </span>
-              <p className="mt-5 font-bold">{item.title}</p>
-              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+              <p className="text-[0.7rem] leading-tight font-bold sm:mt-5 sm:text-base sm:leading-normal">
+                {item.title}
+              </p>
+              <p className="hidden text-xs leading-relaxed text-muted-foreground sm:mt-1.5 sm:block">
                 {item.text}
               </p>
             </CardContent>
@@ -133,10 +136,12 @@ export function ScenesPage() {
           Cargando escenas
         </div>
       ) : scenes.isError ? (
-        <Alert variant="destructive">
-          <AlertTitle>No pudimos cargar las escenas</AlertTitle>
-          <AlertDescription>Revisa tu conexión e inténtalo de nuevo.</AlertDescription>
-        </Alert>
+        <InlineError
+          title="No pudimos cargar las escenas"
+          error={scenes.error}
+          onRetry={() => void scenes.refetch()}
+          retrying={scenes.isFetching}
+        />
       ) : scenes.data.length === 0 ? (
         <Alert>
           <AlertTitle>No hay escenas publicadas</AlertTitle>

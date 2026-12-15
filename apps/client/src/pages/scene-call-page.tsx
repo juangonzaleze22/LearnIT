@@ -14,6 +14,8 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
+import { ErrorState } from '@/components/error-state';
+import { MobileBackButton } from '@/components/mobile-back-button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -601,10 +603,21 @@ export function SceneCallPage() {
 
   if (scene.isError) {
     return (
-      <Alert variant="destructive">
-        <AlertTitle>No pudimos abrir esta escena</AlertTitle>
-        <AlertDescription>Vuelve a la lista de escenas e inténtalo de nuevo.</AlertDescription>
-      </Alert>
+      <ErrorState
+        title="No pudimos abrir esta escena"
+        description="Revisa tu conexión o vuelve a la lista de escenas e inténtalo de nuevo."
+        action={
+          <Button type="button" onClick={() => void scene.refetch()}>
+            <RotateCcw aria-hidden="true" />
+            Reintentar
+          </Button>
+        }
+        secondaryAction={
+          <Button asChild variant="outline">
+            <Link to="/app/scenes">Volver a escenas</Link>
+          </Button>
+        }
+      />
     );
   }
 
@@ -614,9 +627,13 @@ export function SceneCallPage() {
 
     return (
       <div className="mx-auto max-w-2xl space-y-5">
+        <MobileBackButton
+          to={`/app/scenes/${session.sceneId}`}
+          label="Volver a la escena"
+        />
         <Link
           to={`/app/scenes/${session.sceneId}`}
-          className="inline-flex items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
+          className="hidden items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           Volver a la escena
@@ -707,9 +724,10 @@ export function SceneCallPage() {
   if (!session || callState === 'incoming' || callState === 'connecting') {
     return (
       <div className="mx-auto max-w-lg">
+        <MobileBackButton to={`/app/scenes/${sceneId}`} label="Volver a la escena" />
         <Link
           to={`/app/scenes/${sceneId}`}
-          className="inline-flex items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
+          className="hidden items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           Volver a la escena

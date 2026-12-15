@@ -34,3 +34,14 @@
 - Playwright corre con `workers: 1`: la API aplica un throttler global por IP y en paralelo la suite dispara `429 Too Many Requests` en registros y fetch de datos.
 - Cuidado con PowerShell `Get-Content | Set-Content` en archivos con acentos: reinterpreta UTF-8 como ANSI y duplica la codificación. Usar las herramientas de edición del repo.
 
+## Arena Speaking (escucha y repite)
+
+- Modo nuevo dentro de Arena: `mode = SPEAK_REPEAT` en `ArenaRoom`. `/app/arena` unifica ambos modos: el selector "Tipo de partida" crea sala normal o Speaking, y `GET /arena/rooms` lista salas de ambos tipos. El link compartido sigue siendo `/app/arena/room/:code` y resuelve el modo con `GET /arena/rooms/:code`. `/app/arena/speaking` y `/app/arena/speaking/ranking` redirigen a la página unificada; `/app/arena/ranking` tiene selector de tipo de juego (`?mode=speaking`).
+- Backend: `apps/api/src/modules/speaking-arena` con namespace Socket.IO `/arena-speaking` (eventos de sala iguales al quiz + `speaking:submit`, `speaking:assessment`, `speaking:summary`). Motor de evaluación en `speaking-arena.engine.ts`; el cliente nunca calcula la nota.
+- Gemini se usa solo para transcribir (`voice.transcribe`, sin mostrarle la frase objetivo en modo real); la alineación y el puntaje son deterministas en el servidor. En `VOICE_PROVIDER_MODE=mock` la transcripción devuelve la frase objetivo.
+- Audio: banco fijo de 75 frases (15 por nivel A1-C1) en `prisma/seed/speaking-prompts.ts`; WAV pregrabados 16 kHz mono en `apps/api/assets/speaking-audio` (regenerar con `pnpm --filter @learnit/api exec ts-node --transpile-only scripts/generate-speaking-audio.ts`). Si falta un WAV, se cae a TTS de Gemini en vivo.
+- Puntaje: calidad 0-100 (60% palabras + 40% similitud), puntos = base × calidad + bonus de velocidad escalado + racha; acierto si `score >= 80` y `wordScore >= 70`. Un fallo del proveedor no rompe la racha; no enviar audio sí la reinicia.
+- Salas: máximo 4 jugadores (`SPEAKING_ARENA_MAX_PLAYERS`), 3-15 rondas, ronda de 25-35 s según la frase, evaluación asíncrona con 8 s de gracia. Ranking y estadísticas propios (`SpeakingArenaStat`) para no mezclar con el quiz.
+- Cliente: `pages/arena-speaking-page.tsx`, `pages/arena-speaking-room-page.tsx`, `features/arena/speaking-ui.tsx`, `use-speaking-arena-socket.ts`. Reutiliza `motion`, HUD, podio, sonidos, hápticas, grabador PCM y reproductor de audio.
+- E2E: `tests/e2e/arena-speaking.spec.ts` (2 jugadores, 10 rondas, feedback por palabra) y `arena.spec.ts` para regresión del quiz.
+

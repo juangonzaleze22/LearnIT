@@ -91,8 +91,8 @@ export function LibraryBlockView({ block }: { block: LibraryBlock }) {
       return (
         <section className="space-y-3">
           <BlockTitle title={block.title} />
-          <div className="overflow-x-auto rounded-2xl border border-border">
-            <table className="w-full min-w-[28rem] border-collapse text-left text-sm">
+          <div className="hidden overflow-x-auto rounded-2xl border border-border sm:block">
+            <table className="w-full border-collapse text-left text-sm">
               <thead className="bg-secondary/70 text-secondary-foreground">
                 <tr>
                   {block.headers.map((header) => (
@@ -127,6 +127,40 @@ export function LibraryBlockView({ block }: { block: LibraryBlock }) {
                 ))}
               </tbody>
             </table>
+          </div>
+          <div className="space-y-2.5 sm:hidden">
+            {block.rows.map((row, rowIndex) => (
+              <div
+                key={`${rowIndex}-${row.join('|')}`}
+                className="rounded-2xl border border-border bg-card p-4"
+              >
+                <p className="font-display text-base leading-snug font-semibold text-foreground">
+                  {row[0]}
+                </p>
+                {row.length > 1 ? (
+                  <dl className="mt-3 space-y-2">
+                    {row.slice(1).map((cell, cellIndex) => {
+                      const header = block.headers[cellIndex + 1];
+                      return (
+                        <div
+                          key={`${cellIndex}-${cell}`}
+                          className="border-t border-border/70 pt-2"
+                        >
+                          {header ? (
+                            <dt className="text-[0.6rem] font-extrabold tracking-wide text-secondary-foreground uppercase">
+                              {header}
+                            </dt>
+                          ) : null}
+                          <dd className="mt-0.5 text-sm leading-snug font-semibold text-muted-foreground">
+                            {cell}
+                          </dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
+                ) : null}
+              </div>
+            ))}
           </div>
         </section>
       );

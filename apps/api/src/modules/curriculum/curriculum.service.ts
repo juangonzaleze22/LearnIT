@@ -18,6 +18,7 @@ import {
   readMatchPairsContent,
   readWordBankOrder,
 } from './lesson-content';
+import { lessonSelectionSeed, selectLessonActivities } from './lesson-selection';
 
 const PASSING_SCORE = 80;
 
@@ -183,6 +184,11 @@ export class CurriculumService {
       });
     }
 
+    const selectedActivities = selectLessonActivities(
+      lesson.activities,
+      lessonSelectionSeed(userId, lesson.id, progress.attempts),
+    );
+
     return {
       id: lesson.id,
       slug: lesson.slug,
@@ -200,12 +206,12 @@ export class CurriculumService {
         id: lesson.unit.id,
         title: lesson.unit.title,
       },
-      activities: lesson.activities.map((activity) => ({
+      activities: selectedActivities.map((activity, index) => ({
         id: activity.id,
         code: activity.code,
         type: activity.type,
         format: activity.format,
-        position: activity.position,
+        position: index + 1,
         content: readExerciseContent(activity.format, activity.content),
       })),
     };
@@ -221,14 +227,18 @@ export class CurriculumService {
 
     const lesson = await this.prisma.lesson.findUnique({
       where: { id: lessonId },
-      include: { activities: true },
+      include: { activities: { orderBy: { position: 'asc' } } },
     });
 
     if (!lesson) {
       throw new NotFoundException('Lección no encontrada.');
     }
 
-    const activity = lesson.activities.find((item) => item.id === dto.activityId);
+    const selectedActivities = selectLessonActivities(
+      lesson.activities,
+      lessonSelectionSeed(userId, lesson.id, progress.attempts),
+    );
+    const activity = selectedActivities.find((item) => item.id === dto.activityId);
 
     if (!activity) {
       throw new NotFoundException('Actividad no encontrada.');
@@ -277,7 +287,11 @@ export class CurriculumService {
       throw new ForbiddenException('Esta lección todavía está bloqueada.');
     }
 
-    const scorableActivities = lesson.activities.filter((activity) =>
+    const selectedActivities = selectLessonActivities(
+      lesson.activities,
+      lessonSelectionSeed(userId, lesson.id, progress.attempts),
+    );
+    const scorableActivities = selectedActivities.filter((activity) =>
       this.isScorableFormat(activity.format),
     );
     const finalAnswers = this.indexAnswers(dto.answers, scorableActivities, 'answers');

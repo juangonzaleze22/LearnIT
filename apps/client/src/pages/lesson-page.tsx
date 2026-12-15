@@ -1,9 +1,7 @@
 import {
-  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Check,
-  LockKeyhole,
   RotateCcw,
   Sparkles,
   X,
@@ -13,6 +11,7 @@ import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { ErrorState } from '@/components/error-state';
+import { MobileBackButton } from '@/components/mobile-back-button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -336,7 +335,7 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
     return (
       <ErrorState
         tone={isLocked ? 'neutral' : 'danger'}
-        icon={isLocked ? LockKeyhole : AlertTriangle}
+        art={isLocked ? '/art/emoji/no_entry_3d.png' : undefined}
         title={isLocked ? 'Esta lección está bloqueada' : 'No pudimos abrir esta lección'}
         description={
           isLocked
@@ -395,9 +394,10 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
   if (phase === 'retry-intro') {
     return (
       <div className="mx-auto max-w-2xl space-y-5">
+        <MobileBackButton to="/app/learn" label="Volver a la ruta" />
         <Link
           to="/app/learn"
-          className="inline-flex items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
+          className="hidden items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           Volver a la ruta
@@ -445,6 +445,7 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
 
   return (
     <div className="mx-auto max-w-2xl">
+      <MobileBackButton to="/app/learn" label="Salir de la lección" />
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Badge>{lesson.data.section.cefrLevel}</Badge>
@@ -453,7 +454,12 @@ function LessonContent({ lessonId }: { lessonId: string | undefined }) {
           </span>
           {round === 'retry' ? <Badge variant="secondary">Repaso</Badge> : null}
         </div>
-        <Button asChild variant="ghost" size="icon" className="rounded-full">
+        <Button
+          asChild
+          variant="ghost"
+          size="icon"
+          className="hidden rounded-full sm:inline-flex"
+        >
           <Link to="/app/learn" aria-label="Salir de la lección">
             <X aria-hidden="true" />
           </Link>
@@ -697,9 +703,10 @@ function LessonSummary({
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
+      <MobileBackButton to="/app/learn" label="Volver a la ruta" />
       <Link
         to="/app/learn"
-        className="inline-flex items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
+        className="hidden items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
       >
         <ArrowLeft className="size-3.5" aria-hidden="true" />
         Volver a la ruta

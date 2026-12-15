@@ -2,17 +2,41 @@ import { ActivityFormat, ActivityType } from '@prisma/client';
 
 import type {
   ActivitySeed,
+  ChoiceSeed,
   ClozeSeed,
   LessonSeed,
   LessonSpec,
   PhraseSeed,
   ReadingSeed,
+  SlotSpec,
   UnitSeed,
   WordSeed,
 } from './types';
 
 export const img = (file: string) => `/art/emoji/${file}`;
 export const optionId = (index: number) => String.fromCharCode(97 + index);
+
+type ActivityDraft = Omit<ActivitySeed, 'code' | 'slot'>;
+
+const BASE_SLOTS: SlotSpec[] = [
+  { key: 'image', kind: 'image' },
+  { key: 'listen', kind: 'listen' },
+  { key: 'pairs', kind: 'pairs' },
+  { key: 'order', kind: 'order' },
+  { key: 'speak', kind: 'speak' },
+  { key: 'reading', kind: 'reading' },
+  { key: 'meaning', kind: 'mixed' },
+];
+
+const ADVANCED_SLOTS: SlotSpec[] = [
+  { key: 'meaning', kind: 'meaning' },
+  { key: 'listen', kind: 'listen' },
+  { key: 'pairs', kind: 'pairs' },
+  { key: 'order', kind: 'order' },
+  { key: 'speak', kind: 'speak' },
+  { key: 'reading', kind: 'reading' },
+  { key: 'cloze', kind: 'cloze' },
+];
 
 function rotate<T>(items: T[], offset: number): T[] {
   if (items.length === 0) {
@@ -23,19 +47,17 @@ function rotate<T>(items: T[], offset: number): T[] {
   return [...items.slice(start), ...items.slice(0, start)];
 }
 
-function imageSelect(
-  lessonSlug: string,
-  number: number,
+function imageSelectDraft(
   target: WordSeed,
   words: WordSeed[],
   offset: number,
-): ActivitySeed {
+): ActivityDraft {
   const distractors = rotate(
     words.filter((word) => word.en !== target.en),
     offset,
   ).slice(0, 3);
   const ordered = [...distractors];
-  ordered.splice(offset % 4, 0, target);
+  ordered.splice(offset % (ordered.length + 1), 0, target);
   const options = ordered.map((word, index) => ({
     id: optionId(index),
     text: word.es,
@@ -45,7 +67,6 @@ function imageSelect(
   const correctIndex = ordered.findIndex((word) => word.en === target.en);
 
   return {
-    code: `${lessonSlug}-a${number}`,
     type: ActivityType.VOCABULARY,
     format: ActivityFormat.IMAGE_SELECT,
     prompt: 'Escucha y elige la imagen.',
@@ -58,19 +79,17 @@ function imageSelect(
   };
 }
 
-function listenSelect(
-  lessonSlug: string,
-  number: number,
+function listenSelectDraft(
   target: PhraseSeed,
   phrases: PhraseSeed[],
   offset: number,
-): ActivitySeed {
+): ActivityDraft {
   const distractors = rotate(
     phrases.filter((phrase) => phrase.en !== target.en),
     offset,
   ).slice(0, 3);
   const ordered = [...distractors];
-  ordered.splice(offset % 4, 0, target);
+  ordered.splice(offset % (ordered.length + 1), 0, target);
   const options = ordered.map((phrase, index) => ({
     id: optionId(index),
     text: phrase.en,
@@ -78,7 +97,6 @@ function listenSelect(
   const correctIndex = ordered.findIndex((phrase) => phrase.en === target.en);
 
   return {
-    code: `${lessonSlug}-a${number}`,
     type: ActivityType.LISTENING,
     format: ActivityFormat.LISTEN_SELECT,
     prompt: 'Escucha y elige la frase.',
@@ -91,19 +109,16 @@ function listenSelect(
   };
 }
 
-function matchPairs(
-  lessonSlug: string,
-  number: number,
-  words: WordSeed[],
-): ActivitySeed {
-  const pairs = words.slice(0, 5).map((word, index) => ({
-    id: `p${index + 1}`,
-    left: word.en,
-    right: word.es,
-  }));
+function matchPairsDraft(words: WordSeed[], start: number): ActivityDraft {
+  const pairs = rotate(words, start)
+    .slice(0, 5)
+    .map((word, index) => ({
+      id: `p${index + 1}`,
+      left: word.en,
+      right: word.es,
+    }));
 
   return {
-    code: `${lessonSlug}-a${number}`,
     type: ActivityType.VOCABULARY,
     format: ActivityFormat.MATCH_PAIRS,
     prompt: 'Une cada palabra con su significado.',
@@ -114,24 +129,20 @@ function matchPairs(
   };
 }
 
-function wordBank(
-  lessonSlug: string,
-  number: number,
-  phrase: PhraseSeed,
-  extraWords: string[],
-): ActivitySeed {
-  const parts = phrase.en.replace(/[.!?]$/, '').split(/\s+/);
+function wordBankDraft(phrase: PhraseSeed, extraWords: string[]): ActivityDraft {
+  const parts = phrase.en.replace(/[.!?]+$/, '').split(/\s+/);
   const words = parts.map((text, index) => ({
     id: `w${index + 1}`,
     text,
   }));
-  const extras = extraWords.map((text, index) => ({
-    id: `x${index + 1}`,
-    text,
-  }));
+  const extras = [...new Set(extraWords)]
+    .filter((text) => !parts.includes(text))
+    .map((text, index) => ({
+      id: `x${index + 1}`,
+      text,
+    }));
 
   return {
-    code: `${lessonSlug}-a${number}`,
     type: ActivityType.GRAMMAR,
     format: ActivityFormat.WORD_BANK,
     prompt: 'Ordena la frase.',
@@ -143,13 +154,8 @@ function wordBank(
   };
 }
 
-function pronunciation(
-  lessonSlug: string,
-  number: number,
-  phrase: PhraseSeed,
-): ActivitySeed {
+function pronunciationDraft(phrase: PhraseSeed): ActivityDraft {
   return {
-    code: `${lessonSlug}-a${number}`,
     type: ActivityType.LISTENING,
     format: ActivityFormat.PRONUNCIATION,
     prompt: 'Di la frase en voz alta.',
@@ -162,13 +168,8 @@ function pronunciation(
   };
 }
 
-function reading(
-  lessonSlug: string,
-  number: number,
-  spec: ReadingSeed,
-): ActivitySeed {
+function readingDraft(spec: ReadingSeed): ActivityDraft {
   return {
-    code: `${lessonSlug}-a${number}`,
     type: ActivityType.READING,
     prompt: 'Lee la situación y responde.',
     question: spec.question,
@@ -182,19 +183,17 @@ function reading(
   };
 }
 
-function meaningChoice(
-  lessonSlug: string,
-  number: number,
+function meaningChoiceDraft(
   target: WordSeed,
   words: WordSeed[],
   offset: number,
-): ActivitySeed {
+): ActivityDraft {
   const distractors = rotate(
     words.filter((word) => word.en !== target.en),
     offset,
   ).slice(0, 3);
   const ordered = [...distractors];
-  ordered.splice(offset % 4, 0, target);
+  ordered.splice(offset % (ordered.length + 1), 0, target);
   const options = ordered.map((word, index) => ({
     id: optionId(index),
     text: word.es,
@@ -202,7 +201,6 @@ function meaningChoice(
   const correctIndex = ordered.findIndex((word) => word.en === target.en);
 
   return {
-    code: `${lessonSlug}-a${number}`,
     type: ActivityType.VOCABULARY,
     prompt: 'Elige el significado correcto.',
     question: `What does "${target.en}" mean?`,
@@ -213,26 +211,143 @@ function meaningChoice(
   };
 }
 
-export function buildLesson(spec: LessonSpec, index: number): LessonSeed {
-  const firstPhrase = spec.phrases[0];
-  const secondPhrase = spec.phrases[1];
-  const thirdPhrase = spec.phrases[2];
+function clozeDraft(spec: ClozeSeed, slot?: SlotSpec): ActivityDraft {
+  return {
+    type: ActivityType.GRAMMAR,
+    format: ActivityFormat.MULTIPLE_CHOICE,
+    prompt: spec.prompt ?? slot?.prompt ?? 'Elige la opción que complete la frase.',
+    question: spec.question,
+    options: spec.options.map((text, index) => ({ id: optionId(index), text })),
+    correctOptionId: optionId(spec.correctIndex),
+    explanation: spec.explanation,
+    hint: spec.hint ?? slot?.hint ?? 'Fíjate en la estructura gramatical y el registro formal.',
+  };
+}
+
+function choiceDraft(spec: ChoiceSeed, slot: SlotSpec): ActivityDraft {
+  return {
+    type: ActivityType.GRAMMAR,
+    format: ActivityFormat.MULTIPLE_CHOICE,
+    prompt: spec.prompt ?? slot.prompt ?? 'Elige la opción correcta.',
+    question: spec.question,
+    options: spec.options.map((text, index) => ({ id: optionId(index), text })),
+    correctOptionId: optionId(spec.correctIndex),
+    explanation: spec.explanation,
+    ...(spec.hint ?? slot.hint ? { hint: spec.hint ?? slot.hint } : {}),
+  };
+}
+
+function meaningDrafts(spec: LessonSpec, index: number): ActivityDraft[] {
+  const count = Math.min(4, spec.words.length);
+  const targets = rotate(spec.words, 2 + index).slice(0, count);
+
+  return targets.map((target, variant) =>
+    meaningChoiceDraft(target, spec.words, index + variant + 1),
+  );
+}
+
+function draftsForSlot(spec: LessonSpec, slot: SlotSpec, index: number): ActivityDraft[] {
+  const readings = spec.readings ?? (spec.reading ? [spec.reading] : []);
+  const clozes = spec.clozes ?? (spec.cloze ? [spec.cloze] : []);
+
+  switch (slot.kind) {
+    case 'image': {
+      const targets = spec.words.slice(0, Math.min(6, spec.words.length));
+      return targets.map((target, variant) =>
+        imageSelectDraft(target, spec.words, index + variant),
+      );
+    }
+    case 'listen': {
+      const targets = spec.phrases.slice(0, Math.min(6, spec.phrases.length));
+      return targets.map((target, variant) =>
+        listenSelectDraft(target, spec.phrases, index + variant),
+      );
+    }
+    case 'pairs': {
+      const count = Math.min(4, Math.max(1, spec.words.length - 4));
+      return Array.from({ length: count }, (_, variant) =>
+        matchPairsDraft(
+          spec.words,
+          Math.floor((variant * spec.words.length) / count),
+        ),
+      );
+    }
+    case 'order': {
+      const extras = spec.distractors ?? ['not', 'very'];
+      const targets = rotate(spec.phrases, 1).slice(
+        0,
+        Math.min(4, spec.phrases.length),
+      );
+      return targets.map((phrase, variant) =>
+        wordBankDraft(phrase, rotate(extras, variant)),
+      );
+    }
+    case 'speak': {
+      const targets = rotate(spec.phrases, 3).slice(
+        0,
+        Math.min(4, spec.phrases.length),
+      );
+      return targets.map((phrase) => pronunciationDraft(phrase));
+    }
+    case 'reading':
+      return readings.map((item) => readingDraft(item));
+    case 'meaning':
+      return meaningDrafts(spec, index);
+    case 'mixed':
+      return [
+        ...meaningDrafts(spec, index),
+        ...clozes.map((item) => clozeDraft(item, slot)),
+      ];
+    case 'cloze':
+      if (clozes.length > 0) {
+        return clozes.map((item) => clozeDraft(item, slot));
+      }
+      return meaningDrafts(spec, index + 1);
+    case 'choice':
+      return (slot.choices ?? []).map((item) => choiceDraft(item, slot));
+  }
+}
+
+function buildFromSpec(
+  spec: LessonSpec,
+  index: number,
+  defaultSlots: SlotSpec[],
+): LessonSeed {
+  const slots = spec.slots ?? defaultSlots;
+  const seenSlots = new Set<string>();
+  const activities: ActivitySeed[] = [];
+
+  slots.forEach((slot, slotIndex) => {
+    if (seenSlots.has(slot.key)) {
+      throw new Error(`El slot "${slot.key}" está duplicado en ${spec.slug}.`);
+    }
+    seenSlots.add(slot.key);
+
+    const drafts = draftsForSlot(spec, slot, index);
+
+    drafts.forEach((draft, variant) => {
+      activities.push({
+        ...draft,
+        code:
+          variant === 0
+            ? `${spec.slug}-a${slotIndex + 1}`
+            : `${spec.slug}-a${slotIndex + 1}v${variant + 1}`,
+        slot: slot.key,
+      });
+    });
+  });
 
   return {
     slug: spec.slug,
     title: spec.title,
     description: spec.description,
     estimatedMinutes: spec.minutes,
-    activities: [
-      imageSelect(spec.slug, 1, spec.words[0], spec.words, index),
-      listenSelect(spec.slug, 2, firstPhrase, spec.phrases, index + 1),
-      matchPairs(spec.slug, 3, spec.words),
-      wordBank(spec.slug, 4, secondPhrase, ['not', 'very']),
-      pronunciation(spec.slug, 5, thirdPhrase),
-      reading(spec.slug, 6, spec.reading),
-      meaningChoice(spec.slug, 7, spec.words[1], spec.words, index + 2),
-    ],
+    activities,
   };
+}
+
+export function buildLesson(spec: LessonSpec, index: number): LessonSeed {
+  return buildFromSpec(spec, index, BASE_SLOTS);
 }
 
 export function buildUnit(
@@ -253,46 +368,8 @@ export function buildUnit(
   };
 }
 
-function clozeChoice(
-  lessonSlug: string,
-  number: number,
-  spec: ClozeSeed,
-): ActivitySeed {
-  return {
-    code: `${lessonSlug}-a${number}`,
-    type: ActivityType.GRAMMAR,
-    format: ActivityFormat.MULTIPLE_CHOICE,
-    prompt: 'Elige la opción que complete la frase.',
-    question: spec.question,
-    options: spec.options.map((text, index) => ({ id: optionId(index), text })),
-    correctOptionId: optionId(spec.correctIndex),
-    explanation: spec.explanation,
-    hint: 'Fíjate en la estructura gramatical y el registro formal.',
-  };
-}
-
 export function buildAdvancedLesson(spec: LessonSpec, index: number): LessonSeed {
-  const firstPhrase = spec.phrases[0];
-  const secondPhrase = spec.phrases[1];
-  const thirdPhrase = spec.phrases[2];
-
-  return {
-    slug: spec.slug,
-    title: spec.title,
-    description: spec.description,
-    estimatedMinutes: spec.minutes,
-    activities: [
-      meaningChoice(spec.slug, 1, spec.words[0], spec.words, index),
-      listenSelect(spec.slug, 2, firstPhrase, spec.phrases, index + 1),
-      matchPairs(spec.slug, 3, spec.words),
-      wordBank(spec.slug, 4, secondPhrase, spec.distractors ?? ['not', 'very']),
-      pronunciation(spec.slug, 5, thirdPhrase),
-      reading(spec.slug, 6, spec.reading),
-      spec.cloze
-        ? clozeChoice(spec.slug, 7, spec.cloze)
-        : meaningChoice(spec.slug, 7, spec.words[1], spec.words, index + 2),
-    ],
-  };
+  return buildFromSpec(spec, index, ADVANCED_SLOTS);
 }
 
 export function buildAdvancedUnit(

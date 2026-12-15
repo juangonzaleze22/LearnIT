@@ -15,6 +15,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { ErrorState } from '@/components/error-state';
+import { MobileBackButton } from '@/components/mobile-back-button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -160,11 +161,12 @@ function LibraryTopicContent({ slug }: { slug: string | undefined }) {
   if (mode === 'quiz') {
     return (
       <div className="space-y-5">
+        <MobileBackButton onClick={() => setMode('read')} label="Volver al tema" />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => setMode('read')}
-            className="inline-flex items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
+            className="hidden items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             Volver al tema
@@ -221,6 +223,13 @@ function LibraryTopicContent({ slug }: { slug: string | undefined }) {
   if (mode === 'ai') {
     return (
       <div className="space-y-5">
+        <MobileBackButton
+          onClick={() => {
+            setMode('read');
+            setAiQuiz(null);
+          }}
+          label="Volver al tema"
+        />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
@@ -228,7 +237,7 @@ function LibraryTopicContent({ slug }: { slug: string | undefined }) {
               setMode('read');
               setAiQuiz(null);
             }}
-            className="inline-flex items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
+            className="hidden items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             Volver al tema
@@ -310,9 +319,10 @@ function LibraryTopicContent({ slug }: { slug: string | undefined }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      <MobileBackButton to="/app/library" label="Volver a la biblioteca" />
       <Link
         to="/app/library"
-        className="inline-flex items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
+        className="hidden items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
       >
         <ArrowLeft className="size-3.5" aria-hidden="true" />
         Volver a la biblioteca

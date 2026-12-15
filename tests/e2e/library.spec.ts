@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { dismissOnboarding } from './onboarding';
+
 function uniqueEmail(projectName: string, suffix: string): string {
   const random = Math.random().toString(36).slice(2, 10);
   return `${suffix}.${projectName}.${Date.now()}.${random}@learnit.test`;
@@ -12,8 +14,9 @@ async function registerUser(page: Page, email: string, name = 'Library Learner')
   await page.getByLabel('Contraseña', { exact: true }).fill('correct-horse-battery');
   await page.getByLabel('Repite la contraseña').fill('correct-horse-battery');
   await page.getByRole('button', { name: 'Crear mi cuenta' }).click();
-  await expect(page.getByRole('heading', { name: `Hola, ${name}.` })).toBeVisible();
   await expect(page).toHaveURL(/\/app$/);
+  await dismissOnboarding(page);
+  await expect(page.getByRole('heading', { name: `Hola, ${name}.` })).toBeVisible();
 }
 
 async function continueFeedback(page: Page) {
@@ -35,9 +38,7 @@ test.describe('Library study material', () => {
 
     await page.getByRole('link', { name: /Verbo to be: am, is, are/i }).click();
     await expect(page).toHaveURL(/\/app\/library\/a1-verb-to-be$/);
-    await expect(
-      page.getByRole('heading', { name: 'Verbo to be: am, is, are' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Verbo to be: am, is, are' })).toBeVisible();
     await expect(page.getByText('/aɪ æm ə ˈstuːdənt/')).toBeVisible();
     await expect(page.getByText('Soy estudiante.')).toBeVisible();
 
@@ -72,17 +73,13 @@ test.describe('Library study material', () => {
 
     await expect(page.getByText(/^Pregunta 6 de 6$/)).toBeVisible();
     await page.mouse.move(0, 0);
-    await page
-      .getByRole('button', { name: 'They are from Venezuela.', exact: true })
-      .click();
+    await page.getByRole('button', { name: 'They are from Venezuela.', exact: true }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.getByRole('button', { name: 'Ver resultados' }).click();
 
     await expect(page.getByText('100%')).toBeVisible();
     await expect(page.getByText(/¡Tema dominado!/i)).toBeVisible();
-    await expect(
-      page.getByRole('link', { name: 'Volver a la biblioteca' }),
-    ).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Volver a la biblioteca' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Volver al tema' }).last().click();
     await expect(page.getByText(/Dominado · 100%/)).toBeVisible();
@@ -92,25 +89,17 @@ test.describe('Library study material', () => {
     await expect(page.getByText('Práctica extra').first()).toBeVisible();
   });
 
-  test('filtra por nivel y categoría, y consulta al tutor del tema', async ({
-    page,
-  }, testInfo) => {
+  test('filtra por nivel y categoría, y consulta al tutor del tema', async ({ page }, testInfo) => {
     const email = uniqueEmail(testInfo.project.name, 'library-c1');
     await registerUser(page, email, 'Advanced Learner');
 
     await page.goto('/app/library');
     await page.getByRole('button', { name: /C1 · Avanzado/ }).click();
-    await expect(
-      page.getByRole('link', { name: /Condicionales mixtos/i }),
-    ).toBeVisible();
+    await expect(page.getByRole('link', { name: /Condicionales mixtos/i })).toBeVisible();
 
     await page.getByRole('button', { name: 'Verbos frasales', exact: true }).click();
-    await expect(
-      page.getByRole('link', { name: /Phrasal verbs avanzados/i }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('link', { name: /Condicionales mixtos/i }),
-    ).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /Phrasal verbs avanzados/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Condicionales mixtos/i })).toHaveCount(0);
 
     await page.getByRole('link', { name: /Phrasal verbs avanzados/i }).click();
     await expect(
@@ -118,9 +107,7 @@ test.describe('Library study material', () => {
         name: 'Phrasal verbs avanzados: opiniones y negocios',
       }),
     ).toBeVisible();
-    await expect(
-      page.getByText('/ʃi keɪm ʌp wɪð ə ˈbrɪljənt səˈluːʃn/'),
-    ).toBeVisible();
+    await expect(page.getByText('/ʃi keɪm ʌp wɪð ə ˈbrɪljənt səˈluːʃn/')).toBeVisible();
 
     await page.getByRole('button', { name: 'Explícame desde cero' }).click();
     await expect(page.getByLabel('Tu pregunta sobre el tema')).toHaveValue(
@@ -142,9 +129,7 @@ test.describe('Library study material', () => {
     await expect(page.getByRole('link', { name: /False friends/i })).toBeVisible();
 
     await page.getByRole('button', { name: 'Verbos', exact: true }).click();
-    await expect(
-      page.getByRole('link', { name: /Verbos irregulares esenciales/i }),
-    ).toBeVisible();
+    await expect(page.getByRole('link', { name: /Verbos irregulares esenciales/i })).toBeVisible();
 
     await page.getByRole('button', { name: 'Listening', exact: true }).click();
     await expect(
@@ -153,9 +138,7 @@ test.describe('Library study material', () => {
 
     await page.getByRole('button', { name: 'Pronunciación', exact: true }).click();
     await page.getByRole('link', { name: /Sonidos difíciles del inglés/i }).click();
-    await expect(
-      page.getByRole('heading', { name: 'Sonidos difíciles del inglés' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sonidos difíciles del inglés' })).toBeVisible();
     await expect(page.getByText('/θɪŋk bɪˈfɔːr ju spiːk/')).toBeVisible();
   });
 
@@ -209,45 +192,33 @@ test.describe('Library study material', () => {
     await expect(page.getByText('¿Qué frase escuchaste?')).toBeVisible();
   });
 
-  test('busca temas, marca en curso y gestiona favoritos', async ({
-    page,
-  }, testInfo) => {
+  test('busca temas, marca en curso y gestiona favoritos', async ({ page }, testInfo) => {
     const email = uniqueEmail(testInfo.project.name, 'library-ux');
     await registerUser(page, email, 'UX Learner');
 
     await page.goto('/app/library');
     const search = page.getByLabel('Buscar temas');
     await search.fill('pronunciacion');
-    await expect(
-      page.getByRole('link', { name: /Sonidos difíciles del inglés/i }),
-    ).toBeVisible();
+    await expect(page.getByRole('link', { name: /Sonidos difíciles del inglés/i })).toBeVisible();
     await expect(page.getByRole('link', { name: /Verbo to be/i })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Limpiar búsqueda' }).click();
-    await page
-      .getByRole('button', { name: /Agregar a favoritos: Verbo to be/i })
-      .click();
+    await page.getByRole('button', { name: /Agregar a favoritos: Verbo to be/i }).click();
     await expect(
       page.getByRole('button', { name: /Quitar de favoritos: Verbo to be/i }),
     ).toBeVisible();
 
     await page.getByRole('button', { name: /Favoritos/ }).click();
-    await expect(
-      page.getByRole('link', { name: /Verbo to be: am, is, are/i }),
-    ).toBeVisible();
+    await expect(page.getByRole('link', { name: /Verbo to be: am, is, are/i })).toBeVisible();
     await expect(page.getByRole('link', { name: /Presente simple/i })).toHaveCount(0);
 
     await page.getByRole('button', { name: /Favoritos/ }).click();
     await page.getByRole('link', { name: /Verbo to be: am, is, are/i }).click();
     await expect(page.getByText('En curso').first()).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'En favoritos' }),
-    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'En favoritos' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Volver a la biblioteca' }).click();
     await expect(page.getByText('Continúa donde ibas')).toBeVisible();
-    await expect(
-      page.getByRole('link', { name: /Seguir estudiando/i }),
-    ).toBeVisible();
+    await expect(page.getByRole('link', { name: /Seguir estudiando/i })).toBeVisible();
   });
 });

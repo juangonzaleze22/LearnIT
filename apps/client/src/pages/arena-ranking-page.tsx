@@ -1,13 +1,21 @@
 import { ArrowLeft, CalendarDays, Crown, History, Trophy } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { InlineError } from '@/components/inline-error';
+import { MobileBackButton } from '@/components/mobile-back-button';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Spinner } from '@/components/ui/spinner';
-import { useArenaHistory, useArenaLeaderboard } from '@/features/arena/arena-api';
+import {
+  useArenaHistory,
+  useArenaLeaderboard,
+  useSpeakingHistory,
+  useSpeakingLeaderboard,
+} from '@/features/arena/arena-api';
 import { ArenaAvatar } from '@/features/arena/components/arena-avatar';
 import { CountUp } from '@/features/arena/components/count-up';
 import { easeOut, spring, staggerChild, staggerParent } from '@/features/arena/motion/presets';
@@ -20,9 +28,15 @@ const TABS = [
 ] as const;
 
 export function ArenaRankingPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const speaking = searchParams.get('mode') === 'speaking';
   const [scope, setScope] = useState<'all' | 'week'>('all');
-  const leaderboard = useArenaLeaderboard(scope);
-  const history = useArenaHistory();
+  const quizLeaderboard = useArenaLeaderboard(scope, !speaking);
+  const speakingLeaderboard = useSpeakingLeaderboard(scope, speaking);
+  const quizHistory = useArenaHistory(!speaking);
+  const speakingHistory = useSpeakingHistory(speaking);
+  const leaderboard = speaking ? speakingLeaderboard : quizLeaderboard;
+  const history = speaking ? speakingHistory : quizHistory;
   const reducedMotion = useReducedMotion();
   const entries = leaderboard.data?.entries ?? [];
   const you = leaderboard.data?.you;
@@ -31,18 +45,37 @@ export function ArenaRankingPage() {
     (entry): entry is (typeof entries)[number] => Boolean(entry),
   );
 
+  function handleModeChange(nextMode: string) {
+    const next = new URLSearchParams(searchParams);
+
+    if (nextMode === 'SPEAK_REPEAT') {
+      next.set('mode', 'speaking');
+    } else {
+      next.delete('mode');
+    }
+
+    setSearchParams(next, { replace: true });
+  }
+
   return (
     <div className="mx-auto max-w-3xl space-y-5">
+      <MobileBackButton to="/app/arena" label="Volver a la arena" />
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label="Volver a la arena">
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            aria-label="Volver a la arena"
+            className="hidden sm:inline-flex"
+          >
             <Link to="/app/arena">
               <ArrowLeft aria-hidden="true" />
             </Link>
           </Button>
           <div>
             <p className="text-[0.62rem] font-bold tracking-[0.16em] text-muted-foreground uppercase">
-              Liga de la arena
+              {speaking ? 'Liga de Arena Speaking' : 'Liga de la arena'}
             </p>
             <h1 className="font-display text-2xl leading-none font-semibold tracking-[-0.02em]">
               Ranking
@@ -76,11 +109,32 @@ export function ArenaRankingPage() {
         </div>
       </header>
 
+      <div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-border/60 bg-card px-4 py-3">
+        <div className="w-full space-y-1.5 sm:w-80">
+          <Label htmlFor="ranking-mode">Tipo de juego</Label>
+          <NativeSelect
+            id="ranking-mode"
+            value={speaking ? 'SPEAK_REPEAT' : 'QUIZ'}
+            onChange={(event) => handleModeChange(event.target.value)}
+          >
+            <option value="QUIZ">Arena normal · preguntas</option>
+            <option value="SPEAK_REPEAT">Arena Speaking · escucha y repite</option>
+          </NativeSelect>
+        </div>
+        <p className="text-[0.68rem] font-semibold text-muted-foreground">
+          {speaking
+            ? 'Ranking propio de escucha y repetición.'
+            : 'Ranking de preguntas, vocabulario y listening.'}
+        </p>
+      </div>
+
       {leaderboard.isError ? (
-        <Alert variant="destructive">
-          <AlertTitle>No pudimos cargar el ranking</AlertTitle>
-          <AlertDescription>Revisa tu conexión e inténtalo de nuevo.</AlertDescription>
-        </Alert>
+        <InlineError
+          title="No pudimos cargar el ranking"
+          error={leaderboard.error}
+          onRetry={() => void leaderboard.refetch()}
+          retrying={leaderboard.isFetching}
+        />
       ) : null}
 
       {leaderboard.isPending ? (
@@ -107,7 +161,7 @@ export function ArenaRankingPage() {
         <div className="space-y-4">
           <AnimatePresence mode="wait">
             <motion.div
-              key={scope}
+              key={`${speaking ? 'speaking' : 'quiz'}-${scope}`}
               variants={screenContainer}
               initial={reducedMotion ? false : 'initial'}
               animate="animate"

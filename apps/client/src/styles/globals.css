@@ -326,6 +326,32 @@
     padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   }
 
+  .library-sheet {
+    --background: #fff8f0;
+    --color: #241e4e;
+    --border-radius: 1.5rem 1.5rem 0 0;
+    --width: 100%;
+    --max-width: 32rem;
+    --backdrop-opacity: 0.45;
+    --ion-font-family: var(--font-sans);
+    font-family: var(--font-sans);
+  }
+
+  .dark .library-sheet {
+    --background: #151129;
+    --color: #f5f0ff;
+  }
+
+  .library-sheet-content {
+    --background: #fff8f0;
+    --color: #241e4e;
+  }
+
+  .dark .library-sheet-content {
+    --background: #151129;
+    --color: #f5f0ff;
+  }
+
   .safe-bottom-nav {
     padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   }

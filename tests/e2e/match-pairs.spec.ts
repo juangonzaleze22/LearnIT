@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import {
+  apiAnswerFor,
+  correctOptionText,
+  type ApiLessonActivity,
+  type ApiLessonDetail,
+} from './lesson-bank';
+import { dismissOnboarding } from './onboarding';
+
 interface PathLesson {
   id: string;
   slug: string;
@@ -15,38 +23,6 @@ interface CurriculumPathResponse {
   }>;
 }
 
-interface LessonResponse {
-  id: string;
-  activities: Array<{
-    id: string;
-    code: string;
-  }>;
-}
-
-const lessonAnswers: Record<string, Array<{ code: string; answer: Record<string, unknown> }>> = {
-  'a1-l1-hello': [
-    { code: 'a1-l1-a1', answer: { optionId: 'a' } },
-    { code: 'a1-l1-a2', answer: { optionId: 'a' } },
-    { code: 'a1-l1-a3', answer: { optionId: 'c' } },
-    { code: 'a1-l1-a4', answer: { optionId: 'b' } },
-    { code: 'a1-l1-a5', answer: { words: ['w1', 'w2', 'w3'] } },
-  ],
-  'a1-l2-where-from': [
-    { code: 'a1-l2-a1', answer: { optionId: 'a' } },
-    { code: 'a1-l2-a2', answer: { optionId: 'a' } },
-    { code: 'a1-l2-a3', answer: { optionId: 'b' } },
-    { code: 'a1-l2-a4', answer: { optionId: 'c' } },
-    { code: 'a1-l2-a5', answer: { words: ['w1', 'w2', 'w3', 'w4'] } },
-  ],
-  'a1-l3-small-talk': [
-    { code: 'a1-l3-a1', answer: { optionId: 'a' } },
-    { code: 'a1-l3-a2', answer: { optionId: 'a' } },
-    { code: 'a1-l3-a3', answer: { optionId: 'd' } },
-    { code: 'a1-l3-a4', answer: { optionId: 'b' } },
-    { code: 'a1-l3-a5', answer: { words: ['w1', 'w2', 'w3', 'w4'] } },
-  ],
-};
-
 function uniqueEmail(projectName: string): string {
   const random = Math.random().toString(36).slice(2, 10);
   return `match.${projectName}.${Date.now()}.${random}@learnit.test`;
@@ -59,6 +35,8 @@ async function registerUser(page: Page, email: string) {
   await page.getByLabel('Contraseña', { exact: true }).fill('correct-horse-battery');
   await page.getByLabel('Repite la contraseña').fill('correct-horse-battery');
   await page.getByRole('button', { name: 'Crear mi cuenta' }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  await dismissOnboarding(page);
   await expect(page.getByRole('heading', { name: 'Hola, Match Learner.' })).toBeVisible();
 }
 
@@ -83,50 +61,39 @@ function findLesson(path: CurriculumPathResponse, slug: string): PathLesson {
   throw new Error(`No encontramos la lección ${slug}`);
 }
 
-async function getLesson(
-  page: Page,
-  token: string,
-  lessonId: string,
-): Promise<LessonResponse> {
+async function getLesson(page: Page, token: string, lessonId: string): Promise<ApiLessonDetail> {
   const response = await page.request.get(`/api/curriculum/lessons/${lessonId}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   expect(response.ok()).toBeTruthy();
-  return (await response.json()) as LessonResponse;
+  return (await response.json()) as ApiLessonDetail;
 }
 
-async function completeLessonByApi(
-  page: Page,
-  token: string,
-  slug: string,
-  lesson: PathLesson,
-) {
+async function completeLessonByApi(page: Page, token: string, slug: string, lesson: PathLesson) {
   const detail = await getLesson(page, token, lesson.id);
-  const spec = lessonAnswers[slug];
-  const activityByCode = new Map(
-    detail.activities.map((activity) => [activity.code, activity.id]),
-  );
-  const answers = spec.map(({ code, answer }) => {
-    const activityId = activityByCode.get(code);
-
-    if (!activityId) {
-      throw new Error(`No encontramos la actividad ${code} en ${slug}`);
-    }
-
-    return { activityId, ...answer };
+  const answers = detail.activities.flatMap((activity) => {
+    const answer = apiAnswerFor(slug, activity);
+    return answer ? [{ activityId: activity.id, ...answer }] : [];
   });
 
-  const response = await page.request.post(
-    `/api/curriculum/lessons/${lesson.id}/complete`,
-    {
-      headers: { Authorization: `Bearer ${token}` },
-      data: { answers, firstAnswers: answers },
-    },
-  );
+  const response = await page.request.post(`/api/curriculum/lessons/${lesson.id}/complete`, {
+    headers: { Authorization: `Bearer ${token}` },
+    data: { answers, firstAnswers: answers },
+  });
 
   expect(response.ok()).toBeTruthy();
   const result = (await response.json()) as { passed: boolean };
   expect(result.passed).toBe(true);
+}
+
+function activityByFormat(detail: ApiLessonDetail, format: string): ApiLessonActivity {
+  const activity = detail.activities.find((item) => item.format === format);
+
+  if (!activity) {
+    throw new Error(`No encontramos una actividad ${format} en ${detail.slug}`);
+  }
+
+  return activity;
 }
 
 test.describe('Match pairs journey', () => {
@@ -134,7 +101,7 @@ test.describe('Match pairs journey', () => {
     await registerUser(page, uniqueEmail(testInfo.project.name));
     const token = await getAccessToken(page);
 
-    for (const slug of Object.keys(lessonAnswers)) {
+    for (const slug of ['a1-l1-hello', 'a1-l2-where-from', 'a1-l3-small-talk']) {
       const pathResponse = await page.request.get('/api/curriculum/path', {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -151,14 +118,27 @@ test.describe('Match pairs journey', () => {
     const homeLesson = findLesson(path, 'a1-home-l1-my-home');
     expect(homeLesson.status).toBe('UNLOCKED');
 
+    const detail = await getLesson(page, token, homeLesson.id);
+    const imageActivity = activityByFormat(detail, 'IMAGE_SELECT');
+    const listenActivity = activityByFormat(detail, 'LISTEN_SELECT');
+    const pairsActivity = activityByFormat(detail, 'MATCH_PAIRS');
+
     await page.goto(`/app/lessons/${homeLesson.id}`);
     await expect(page.getByText(/^Pregunta 1 de 7$/)).toBeVisible();
 
-    await page.getByRole('button', { name: 'casa', exact: true }).click();
+    await page
+      .getByRole('button', {
+        name: correctOptionText('a1-home-l1-my-home', imageActivity),
+        exact: true,
+      })
+      .click();
     await page.getByRole('button', { name: 'Continuar' }).click();
 
     await page
-      .getByRole('button', { name: 'This is my house.', exact: true })
+      .getByRole('button', {
+        name: correctOptionText('a1-home-l1-my-home', listenActivity),
+        exact: true,
+      })
       .click();
     await page.getByRole('button', { name: 'Continuar' }).click();
 
@@ -166,9 +146,9 @@ test.describe('Match pairs journey', () => {
       page.getByText('Toca una palabra en inglés y luego su significado en español.'),
     ).toBeVisible();
 
-    for (let index = 1; index <= 5; index += 1) {
-      await page.getByTestId(`match-left-p${index}`).click();
-      await page.getByTestId(`match-right-p${index}`).click();
+    for (const pair of pairsActivity.content.pairs ?? []) {
+      await page.getByTestId(`match-left-${pair.id}`).click();
+      await page.getByTestId(`match-right-${pair.id}`).click();
     }
 
     await page.getByRole('button', { name: 'Comprobar' }).click();

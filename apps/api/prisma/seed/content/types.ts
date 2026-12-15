@@ -23,6 +23,37 @@ export interface ClozeSeed {
   options: string[];
   correctIndex: number;
   explanation: string;
+  prompt?: string;
+  hint?: string;
+}
+
+export interface ChoiceSeed {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+  prompt?: string;
+  hint?: string;
+}
+
+export type SlotKind =
+  | 'image'
+  | 'listen'
+  | 'pairs'
+  | 'order'
+  | 'speak'
+  | 'reading'
+  | 'meaning'
+  | 'mixed'
+  | 'cloze'
+  | 'choice';
+
+export interface SlotSpec {
+  key: string;
+  kind: SlotKind;
+  choices?: ChoiceSeed[];
+  prompt?: string;
+  hint?: string;
 }
 
 export interface LessonSpec {
@@ -32,15 +63,19 @@ export interface LessonSpec {
   minutes: number;
   words: WordSeed[];
   phrases: PhraseSeed[];
-  reading: ReadingSeed;
+  reading?: ReadingSeed;
+  readings?: ReadingSeed[];
   cloze?: ClozeSeed;
+  clozes?: ClozeSeed[];
   distractors?: string[];
+  slots?: SlotSpec[];
 }
 
 export interface ActivitySeed {
   code: string;
   type: ActivityType;
   format?: ActivityFormat;
+  slot?: string;
   prompt: string;
   question: string;
   options?: Array<{ id: string; text: string; audioText?: string; image?: string }>;

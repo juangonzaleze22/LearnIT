@@ -109,7 +109,7 @@ export function RegisterPage() {
           <div className="flex items-center justify-between gap-4">
             <Label htmlFor="register-password">Contraseña</Label>
             <span className="text-[0.68rem] font-semibold text-muted-foreground">
-              10 caracteres mínimo
+              6 caracteres mínimo
             </span>
           </div>
           <div className="relative mt-2">

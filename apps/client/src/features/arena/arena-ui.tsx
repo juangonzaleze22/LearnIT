@@ -276,7 +276,7 @@ function McqStage({
   onSelect: (option: { id: string; text: string; image?: string }) => void;
 }) {
   const options = round.content.options ?? [];
-  const disabled = answerState !== 'idle';
+  const disabled = answerState === 'sending';
   const isAudio = round.format === 'AUDIO_MCQ';
 
   return (
@@ -327,7 +327,7 @@ function TrueFalseStage({
   selected: boolean | null;
   onSelect: (value: boolean) => void;
 }) {
-  const disabled = answerState !== 'idle';
+  const disabled = answerState === 'sending';
 
   return (
     <div className="space-y-5">
@@ -402,7 +402,7 @@ function WordOrderStage({
 }) {
   const words = useMemo(() => round.content.words ?? [], [round.content.words]);
   const [selected, setSelected] = useState<string[]>([]);
-  const disabled = answerState !== 'idle';
+  const disabled = answerState === 'sending';
   const available = words.filter((word) => !selected.includes(word.id));
 
   return (
@@ -521,7 +521,7 @@ export function RoundStage({
   );
 
   useEffect(() => {
-    if (answerState !== 'idle') {
+    if (answerState === 'sending') {
       return;
     }
 
@@ -607,7 +607,7 @@ export function RoundStage({
             className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1.5 text-[0.68rem] font-extrabold text-emerald-700"
           >
             <Check className="size-3.5" aria-hidden="true" />
-            Respuesta enviada · espera a los demás
+            Respuesta enviada · puedes cambiarla
           </motion.span>
         ) : (
           <span className="text-[0.68rem] font-semibold text-muted-foreground">

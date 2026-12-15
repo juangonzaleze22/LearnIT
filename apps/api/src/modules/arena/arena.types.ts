@@ -4,6 +4,8 @@ export type ArenaPhase = 'LOBBY' | 'COUNTDOWN' | 'ROUND' | 'RESULTS' | 'FINISHED
 
 export type ArenaRoomStatus = 'WAITING' | 'LIVE' | 'CLOSED';
 
+export type ArenaGameMode = 'QUIZ' | 'SPEAK_REPEAT';
+
 export type GameFormat =
   | 'TEXT_MCQ'
   | 'AUDIO_MCQ'
@@ -81,6 +83,8 @@ export interface RoundAnswerRecord {
   points: number;
   speedBonus: number;
   streakBonus: number;
+  streakBefore: number;
+  bestStreakBefore: number;
 }
 
 export interface RoundPlayerResult {
@@ -133,6 +137,7 @@ export interface RoomSummary {
   hostId: string;
   hostName: string;
   level: CefrLevel;
+  mode: ArenaGameMode;
   isPublic: boolean;
   maxPlayers: number;
   roundCount: number;
@@ -179,6 +184,7 @@ export interface OpenRoomEntry {
   code: string;
   hostName: string;
   level: CefrLevel;
+  mode: ArenaGameMode;
   isPublic: boolean;
   maxPlayers: number;
   roundCount: number;

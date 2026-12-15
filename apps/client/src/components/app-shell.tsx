@@ -11,6 +11,10 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 
 import { Brand } from '@/components/brand';
+import {
+  MobileHeaderActionsContext,
+  MobileHeaderBackContext,
+} from '@/components/mobile-header-actions';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/features/auth/auth-provider';
 
@@ -35,6 +39,10 @@ function navClasses(isActive: boolean) {
 export function AppShell() {
   const { user, logout } = useAuth();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [headerActionsSlot, setHeaderActionsSlot] = useState<HTMLDivElement | null>(
+    null,
+  );
+  const [headerBackSlot, setHeaderBackSlot] = useState<HTMLDivElement | null>(null);
 
   const initial = user?.displayName.trim().charAt(0).toUpperCase() || 'L';
 
@@ -49,12 +57,17 @@ export function AppShell() {
   }
 
   return (
+    <MobileHeaderActionsContext.Provider value={headerActionsSlot}>
+    <MobileHeaderBackContext.Provider value={headerBackSlot}>
     <div className="app-ambient relative min-h-dvh overflow-x-clip bg-background">
       <header className="safe-shell-header sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-8">
-          <Link to="/app" aria-label="Ir al inicio de tu espacio">
-            <Brand />
-          </Link>
+          <div className="flex items-center gap-1">
+            <div ref={setHeaderBackSlot} className="flex sm:hidden" />
+            <Link to="/app" aria-label="Ir al inicio de tu espacio">
+              <Brand />
+            </Link>
+          </div>
 
           <nav className="hidden items-center gap-1 sm:flex" aria-label="Navegación principal">
             {navigation.map((item) => (
@@ -70,10 +83,14 @@ export function AppShell() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-0.5 sm:gap-1.5">
+            <div
+              ref={setHeaderActionsSlot}
+              className="flex items-center gap-0.5 sm:hidden"
+            />
             <Link
               to="/app/profile"
-              className="flex size-10 items-center justify-center rounded-full bg-secondary text-sm font-extrabold text-secondary-foreground transition-opacity hover:opacity-80"
+              className="flex size-9 items-center justify-center rounded-full bg-secondary text-sm font-extrabold text-secondary-foreground transition-opacity hover:opacity-80 sm:size-10"
               aria-label="Abrir perfil"
             >
               {initial}
@@ -82,7 +99,7 @@ export function AppShell() {
               type="button"
               onClick={() => void handleLogout()}
               disabled={loggingOut}
-              className="flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
+              className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50 sm:size-10"
               aria-label="Cerrar sesión"
             >
               <LogOut className="size-4" aria-hidden="true" />
@@ -130,5 +147,7 @@ export function AppShell() {
         </div>
       </nav>
     </div>
+    </MobileHeaderBackContext.Provider>
+    </MobileHeaderActionsContext.Provider>
   );
 }

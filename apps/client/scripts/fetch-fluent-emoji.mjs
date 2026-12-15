@@ -59,6 +59,8 @@ const assets = [
   ['Motorway', 'motorway_3d.png'],
   ['Bridge at night', 'bridge_at_night_3d.png'],
   ['Deciduous tree', 'deciduous_tree_3d.png'],
+  ['Disappointed face', 'disappointed_face_3d.png'],
+  ['Magnifying glass tilted left', 'magnifying_glass_tilted_left_3d.png'],
   ['Face with head-bandage', 'face_with_head-bandage_3d.png'],
   ['Face with thermometer', 'face_with_thermometer_3d.png'],
   ['Face with medical mask', 'face_with_medical_mask_3d.png'],

@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  NotFoundException,
   Param,
   Post,
   Query,
@@ -13,6 +14,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { AuthenticatedPrincipal } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { SpeakingArenaService } from '../speaking-arena/speaking-arena.service';
 import { ArenaService } from './arena.service';
 import { CreateArenaRoomDto } from './dto/create-arena-room.dto';
 
@@ -21,7 +23,10 @@ import { CreateArenaRoomDto } from './dto/create-arena-room.dto';
 @UseGuards(JwtAuthGuard)
 @Controller('arena')
 export class ArenaController {
-  constructor(private readonly arenaService: ArenaService) {}
+  constructor(
+    private readonly arenaService: ArenaService,
+    private readonly speakingArenaService: SpeakingArenaService,
+  ) {}
 
   @Post('rooms')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
@@ -35,15 +40,30 @@ export class ArenaController {
   }
 
   @Get('rooms')
-  @ApiOperation({ summary: 'Lista las salas abiertas' })
-  listRooms() {
-    return this.arenaService.listOpenRooms();
+  @ApiOperation({ summary: 'Lista las salas abiertas de Arena normal y Speaking' })
+  async listRooms() {
+    const [quizRooms, speakingRooms] = await Promise.all([
+      this.arenaService.listOpenRooms(),
+      this.speakingArenaService.listOpenRooms(),
+    ]);
+
+    return [...quizRooms, ...speakingRooms].sort(
+      (left, right) => right.createdAt - left.createdAt,
+    );
   }
 
   @Get('rooms/:code')
   @ApiOperation({ summary: 'Consulta una sala por su código' })
-  getRoom(@Param('code') code: string) {
-    return this.arenaService.preview(code);
+  async getRoom(@Param('code') code: string) {
+    try {
+      return await this.arenaService.preview(code);
+    } catch (error) {
+      if (!(error instanceof NotFoundException)) {
+        throw error;
+      }
+
+      return this.speakingArenaService.preview(code);
+    }
   }
 
   @Get('leaderboard')

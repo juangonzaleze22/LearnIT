@@ -12,11 +12,14 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
+import { ErrorState } from '@/components/error-state';
+import { MobileBackButton } from '@/components/mobile-back-button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { useAuth } from '@/features/auth/auth-provider';
+import { useArenaRoomPreview } from '@/features/arena/arena-api';
 import { hapticError, hapticSuccess, hapticTap } from '@/features/arena/arena-haptics';
 import { shareUrlForRoom } from '@/features/arena/arena-share';
 import { playArenaSound } from '@/features/arena/arena-sound';
@@ -29,12 +32,55 @@ import { useArenaSocket } from '@/features/arena/use-arena-socket';
 import { useCountdown } from '@/features/arena/use-countdown';
 import { easeOut, screenVariants, spring } from '@/features/arena/motion/presets';
 import { cn } from '@/lib/utils';
+import { SpeakingArenaRoomPage } from './arena-speaking-room-page';
 
 export function ArenaRoomPage() {
   const { code } = useParams<{ code: string }>();
 
   if (!code) {
     return null;
+  }
+
+  return <ArenaRoomGate key={code} code={code} />;
+}
+
+function ArenaRoomGate({ code }: { code: string }) {
+  const preview = useArenaRoomPreview(code);
+
+  if (preview.isPending) {
+    return (
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4">
+        <Spinner />
+        <p className="text-sm font-semibold text-muted-foreground">
+          Cargando la sala {code}...
+        </p>
+      </div>
+    );
+  }
+
+  if (preview.isError) {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center">
+        <ErrorState
+          title="No pudimos entrar"
+          description={(preview.error as Error).message}
+          action={
+            <Button type="button" onClick={() => void preview.refetch()}>
+              Reintentar
+            </Button>
+          }
+          secondaryAction={
+            <Button asChild variant="outline">
+              <Link to="/app/arena">Volver a la arena</Link>
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
+  if (preview.data?.mode === 'SPEAK_REPEAT') {
+    return <SpeakingArenaRoomPage code={code} />;
   }
 
   return <ArenaRoomSession key={code} code={code} />;
@@ -207,20 +253,20 @@ function ArenaRoomSession({ code }: { code: string }) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4">
         {feedbackError ? (
-          <Card className="w-full max-w-md border-0 bg-card py-0">
-            <CardContent className="space-y-4 p-6 text-center">
-              <p className="font-display text-xl font-semibold">No pudimos entrar</p>
-              <p className="text-sm font-semibold text-muted-foreground">{feedbackError}</p>
-              <div className="flex justify-center gap-2">
-                <Button asChild variant="outline" className="rounded-full">
-                  <Link to="/app/arena">Volver</Link>
-                </Button>
-                <Button className="rounded-full" onClick={() => window.location.reload()}>
-                  Reintentar
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+          <ErrorState
+            title="No pudimos entrar"
+            description={feedbackError}
+            action={
+              <Button type="button" onClick={() => window.location.reload()}>
+                Reintentar
+              </Button>
+            }
+            secondaryAction={
+              <Button asChild variant="outline">
+                <Link to="/app/arena">Volver a la arena</Link>
+              </Button>
+            }
+          />
         ) : (
           <>
             <Spinner />
@@ -244,9 +290,16 @@ function ArenaRoomSession({ code }: { code: string }) {
 
   return (
     <div className="relative mx-auto max-w-3xl space-y-4">
+      <MobileBackButton to="/app/arena" label="Volver a la arena" />
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label="Volver a la arena">
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            aria-label="Volver a la arena"
+            className="hidden sm:inline-flex"
+          >
             <Link to="/app/arena">
               <ArrowLeft aria-hidden="true" />
             </Link>

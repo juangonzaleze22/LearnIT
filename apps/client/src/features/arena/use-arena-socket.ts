@@ -76,6 +76,7 @@ function localizeRound(round: PublicRound): PublicRound {
 export function useArenaSocket(code: string | undefined) {
   const socketRef = useRef<Socket | null>(null);
   const authRetriedRef = useRef(false);
+  const answerInFlightRef = useRef<string | null>(null);
   const [state, setState] = useState<ArenaSocketState>(createInitialState);
 
   const emitAck = useCallback(
@@ -120,6 +121,7 @@ export function useArenaSocket(code: string | undefined) {
         next.results = null;
         next.over = null;
       } else {
+        answerInFlightRef.current = null;
         next.round = null;
 
         if (snapshot.phase === 'RESULTS' && snapshot.results) {
@@ -218,6 +220,7 @@ export function useArenaSocket(code: string | undefined) {
 
     const onRound = (incoming: PublicRound) => {
       const round = localizeRound(incoming);
+      answerInFlightRef.current = null;
       setState((current) => ({
         ...current,
         round,
@@ -233,6 +236,7 @@ export function useArenaSocket(code: string | undefined) {
     };
 
     const onRoundEnd = (results: RoundResults) => {
+      answerInFlightRef.current = null;
       setState((current) => ({
         ...current,
         round: null,
@@ -250,6 +254,7 @@ export function useArenaSocket(code: string | undefined) {
     };
 
     const onGameOver = (payload: MatchOverPayload) => {
+      answerInFlightRef.current = null;
       setState((current) => ({
         ...current,
         over: payload,
@@ -356,16 +361,21 @@ export function useArenaSocket(code: string | undefined) {
     async (answerPayload: AnswerPayload) => {
       const round = state.round;
 
-      if (!round || state.answerState !== 'idle') {
+      if (!round || answerInFlightRef.current === round.id) {
         return;
       }
 
       const roundId = round.id;
+      answerInFlightRef.current = roundId;
       setState((current) => ({ ...current, answerState: 'sending' }));
       const ack = await emitAck('game:answer', {
         roundId,
         answer: answerPayload,
       });
+
+      if (answerInFlightRef.current === roundId) {
+        answerInFlightRef.current = null;
+      }
 
       setState((current) => {
         if (current.round?.id !== roundId) {
@@ -384,7 +394,7 @@ export function useArenaSocket(code: string | undefined) {
 
       return ack;
     },
-    [emitAck, state.answerState, state.round],
+    [emitAck, state.round],
   );
 
   const clearError = useCallback(() => {

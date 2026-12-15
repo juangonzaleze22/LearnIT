@@ -13,6 +13,7 @@ import { LibraryModule } from './modules/library/library.module';
 import { PlacementModule } from './modules/placement/placement.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
 import { ScenePracticeModule } from './modules/scene-practice/scene-practice.module';
+import { SpeakingArenaModule } from './modules/speaking-arena/speaking-arena.module';
 import { ScenesModule } from './modules/scenes/scenes.module';
 import { UsersModule } from './modules/users/users.module';
 import { VocabularyModule } from './modules/vocabulary/vocabulary.module';
@@ -45,6 +46,7 @@ import { PrismaModule } from './prisma/prisma.module';
     ScenePracticeModule,
     VocabularyModule,
     ArenaModule,
+    SpeakingArenaModule,
     HealthModule,
   ],
   providers: [

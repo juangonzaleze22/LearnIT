@@ -3,15 +3,17 @@ import {
   Gamepad2,
   Globe,
   Lock,
+  Mic,
   Plus,
   Sparkles,
   Trophy,
   Users,
 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
+import { InlineError } from '@/components/inline-error';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -20,109 +22,56 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Spinner } from '@/components/ui/spinner';
 import { useAuth } from '@/features/auth/auth-provider';
 import type { CefrLevel } from '@/features/auth/auth.types';
-import { useCreateArenaRoom, useOpenRooms } from '@/features/arena/arena-api';
+import {
+  useCreateArenaRoom,
+  useCreateSpeakingRoom,
+  useOpenRooms,
+} from '@/features/arena/arena-api';
+import type { ArenaGameMode } from '@/features/arena/game-types';
 import { ArenaAvatar } from '@/features/arena/components/arena-avatar';
+import { ArenaCodeInput } from '@/features/arena/components/arena-code-input';
 import { easeOut, spring, staggerChild, staggerParent } from '@/features/arena/motion/presets';
 import { cn } from '@/lib/utils';
 
 const LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
 
-function ArenaCodeInput({
-  value,
-  onChange,
-  onComplete,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  onComplete: () => void;
-}) {
-  const refs = useRef<Array<HTMLInputElement | null>>([]);
-  const digits = Array.from({ length: 6 }, (_, index) => value[index] ?? '');
-
-  function setDigit(index: number, char: string) {
-    const clean = char.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(-1);
-    const next = digits.slice();
-    next[index] = clean;
-    onChange(next.join('').replace(/\s/g, ''));
-
-    if (clean && index < 5) {
-      refs.current[index + 1]?.focus();
-    }
-  }
-
-  function handleKeyDown(index: number, event: React.KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'Backspace' && !digits[index] && index > 0) {
-      refs.current[index - 1]?.focus();
-    }
-
-    if (event.key === 'Enter') {
-      onComplete();
-    }
-  }
-
-  function handlePaste(event: React.ClipboardEvent<HTMLInputElement>) {
-    const pasted = event.clipboardData
-      .getData('text')
-      .replace(/[^a-zA-Z0-9]/g, '')
-      .toUpperCase()
-      .slice(0, 6);
-
-    if (!pasted) {
-      return;
-    }
-
-    event.preventDefault();
-    onChange(pasted);
-    refs.current[Math.min(pasted.length, 6) - 1]?.focus();
-  }
-
-  return (
-    <div className="flex justify-between gap-1.5" role="group" aria-label="Código de sala">
-      {digits.map((digit, index) => (
-        <input
-          key={index}
-          ref={(element) => {
-            refs.current[index] = element;
-          }}
-          value={digit}
-          onChange={(event) => setDigit(index, event.target.value)}
-          onKeyDown={(event) => handleKeyDown(index, event)}
-          onPaste={handlePaste}
-          inputMode="text"
-          autoComplete="off"
-          aria-label={`Dígito ${index + 1}`}
-          className={cn(
-            'h-12 w-full min-w-0 rounded-xl border-2 bg-background/80 text-center font-display text-lg font-semibold tracking-[0.1em] uppercase shadow-xs outline-none transition-colors',
-            digit ? 'border-primary/40 bg-secondary/40' : 'border-border',
-            'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20',
-          )}
-          maxLength={1}
-        />
-      ))}
-    </div>
-  );
-}
-
 export function ArenaPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const rooms = useOpenRooms();
-  const createRoom = useCreateArenaRoom();
+  const createQuizRoom = useCreateArenaRoom();
+  const createSpeakingRoom = useCreateSpeakingRoom();
   const reducedMotion = useReducedMotion();
+  const [mode, setMode] = useState<ArenaGameMode>('QUIZ');
   const [level, setLevel] = useState<CefrLevel>(user?.estimatedCefr ?? 'A2');
   const [isPublic, setIsPublic] = useState(true);
   const [maxPlayers, setMaxPlayers] = useState(8);
   const [joinCode, setJoinCode] = useState('');
   const [joinError, setJoinError] = useState<string | null>(null);
+  const isSpeaking = mode === 'SPEAK_REPEAT';
+  const creating = createQuizRoom.isPending || createSpeakingRoom.isPending;
+  const createError = isSpeaking ? createSpeakingRoom.error : createQuizRoom.error;
+  const playerOptions = isSpeaking ? [2, 3, 4] : [2, 3, 4, 5, 6, 7, 8];
+
+  function handleModeChange(nextMode: ArenaGameMode) {
+    setMode(nextMode);
+
+    if (nextMode === 'SPEAK_REPEAT' && maxPlayers > 4) {
+      setMaxPlayers(4);
+    }
+  }
 
   async function handleCreate() {
     try {
-      const room = await createRoom.mutateAsync({
+      const payload = {
         level,
         isPublic,
-        maxPlayers,
+        maxPlayers: isSpeaking ? Math.min(maxPlayers, 4) : maxPlayers,
         roundCount: 10,
-      });
+      };
+      const room = isSpeaking
+        ? await createSpeakingRoom.mutateAsync(payload)
+        : await createQuizRoom.mutateAsync(payload);
       navigate(`/app/arena/room/${room.code}`);
     } catch {
       // The mutation error is surfaced below.
@@ -177,15 +126,18 @@ export function ArenaPage() {
             Compite en inglés.
           </h1>
           <p className="mt-2 max-w-md text-sm leading-relaxed font-semibold text-muted-foreground">
-            10 rondas de vocabulario, listening, spelling y gramática. El más rápido y
-            preciso gana puntos para la liga.
+            10 rondas en dos modos: preguntas de vocabulario, listening y gramática, o
+            Speaking para escuchar, repetir y mejorar tu pronunciación. Elige el tipo
+            al crear la sala.
           </p>
-          <Button asChild variant="outline" className="mt-4 rounded-full bg-card/80">
-            <Link to="/app/arena/ranking">
-              <Trophy aria-hidden="true" />
-              Ver ranking
-            </Link>
-          </Button>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button asChild variant="outline" className="rounded-full bg-card/80">
+              <Link to="/app/arena/ranking">
+                <Trophy aria-hidden="true" />
+                Ver ranking
+              </Link>
+            </Button>
+          </div>
         </div>
       </motion.header>
 
@@ -212,8 +164,27 @@ export function ArenaPage() {
                 </div>
               </div>
 
+              <div className="space-y-1.5">
+                <Label htmlFor="arena-mode">Tipo de partida</Label>
+                <NativeSelect
+                  id="arena-mode"
+                  value={mode}
+                  onChange={(event) =>
+                    handleModeChange(event.target.value as ArenaGameMode)
+                  }
+                >
+                  <option value="QUIZ">Arena normal · preguntas</option>
+                  <option value="SPEAK_REPEAT">Arena Speaking · escucha y repite</option>
+                </NativeSelect>
+                <p className="text-[0.68rem] font-semibold text-muted-foreground">
+                  {isSpeaking
+                    ? 'Frases de conversación en inglés y español, con micrófono y feedback por palabra. Máximo 4 jugadores.'
+                    : 'Vocabulario, listening, spelling y gramática. Hasta 8 jugadores.'}
+                </p>
+              </div>
+
               <div className="space-y-2">
-                <Label>Nivel de las preguntas</Label>
+                <Label>{isSpeaking ? 'Nivel de las frases' : 'Nivel de las preguntas'}</Label>
                 <div className="flex gap-1.5" role="group" aria-label="Nivel">
                   {LEVELS.map((item) => (
                     <button
@@ -249,7 +220,7 @@ export function ArenaPage() {
                     value={maxPlayers}
                     onChange={(event) => setMaxPlayers(Number(event.target.value))}
                   >
-                    {[2, 3, 4, 5, 6, 7, 8].map((value) => (
+                    {playerOptions.map((value) => (
                       <option key={value} value={value}>
                         Hasta {value}
                       </option>
@@ -295,10 +266,10 @@ export function ArenaPage() {
                 </div>
               </div>
 
-              {createRoom.isError ? (
+              {createError ? (
                 <Alert variant="destructive">
                   <AlertTitle>No pudimos crear la sala</AlertTitle>
-                  <AlertDescription>{(createRoom.error as Error).message}</AlertDescription>
+                  <AlertDescription>{(createError as Error).message}</AlertDescription>
                 </Alert>
               ) : null}
 
@@ -306,9 +277,15 @@ export function ArenaPage() {
                 size="lg"
                 className="w-full rounded-full"
                 onClick={() => void handleCreate()}
-                disabled={createRoom.isPending}
+                disabled={creating}
               >
-                {createRoom.isPending ? <Spinner /> : <Gamepad2 aria-hidden="true" />}
+                {creating ? (
+                  <Spinner />
+                ) : isSpeaking ? (
+                  <Mic aria-hidden="true" />
+                ) : (
+                  <Gamepad2 aria-hidden="true" />
+                )}
                 Crear sala y compartir
               </Button>
             </CardContent>
@@ -375,10 +352,12 @@ export function ArenaPage() {
         </div>
 
         {rooms.isError ? (
-          <Alert variant="destructive">
-            <AlertTitle>No pudimos cargar las salas</AlertTitle>
-            <AlertDescription>Revisa tu conexión e inténtalo de nuevo.</AlertDescription>
-          </Alert>
+          <InlineError
+            title="No pudimos cargar las salas"
+            error={rooms.error}
+            onRetry={() => void rooms.refetch()}
+            retrying={rooms.isFetching}
+          />
         ) : rooms.data?.length ? (
           <motion.div
             layout
@@ -407,6 +386,21 @@ export function ArenaPage() {
                         </span>
                         <span className="rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground">
                           {room.level}
+                        </span>
+                        <span
+                          className={cn(
+                            'inline-flex items-center gap-1 rounded-full px-2 py-0.5',
+                            room.mode === 'SPEAK_REPEAT'
+                              ? 'bg-fuchsia-100 text-fuchsia-700'
+                              : 'bg-sky-100 text-sky-700',
+                          )}
+                        >
+                          {room.mode === 'SPEAK_REPEAT' ? (
+                            <Mic className="size-2.5" aria-hidden="true" />
+                          ) : (
+                            <Gamepad2 className="size-2.5" aria-hidden="true" />
+                          )}
+                          {room.mode === 'SPEAK_REPEAT' ? 'Speaking' : 'Normal'}
                         </span>
                         <span>{room.roundCount} rondas</span>
                       </p>

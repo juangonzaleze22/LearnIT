@@ -22,12 +22,16 @@ export function Podium({
   youId,
   isHost,
   onRematch,
+  rankingHref = '/app/arena/ranking',
+  exitHref = '/app/arena',
 }: {
   roomCode: string;
   standings: PublicStanding[];
   youId: string | undefined;
   isHost: boolean;
   onRematch: () => void;
+  rankingHref?: string;
+  exitHref?: string;
 }) {
   const mine = standings.find((standing) => standing.userId === youId);
   const celebrated = useRef(false);
@@ -222,14 +226,14 @@ export function Podium({
         </Button>
 
         <Button asChild size="lg" variant="outline" className="rounded-full">
-          <Link to="/app/arena/ranking">
+          <Link to={rankingHref}>
             Ver ranking
             <ArrowRight aria-hidden="true" />
           </Link>
         </Button>
 
         <Button asChild size="lg" variant="ghost" className="rounded-full">
-          <Link to="/app/arena">Salir</Link>
+          <Link to={exitHref}>Salir</Link>
         </Button>
       </div>
 

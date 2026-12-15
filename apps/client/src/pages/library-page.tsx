@@ -1,3 +1,4 @@
+import { IonContent, IonModal } from '@ionic/react';
 import {
   ArrowRight,
   BookOpen,
@@ -6,12 +7,15 @@ import {
   ListChecks,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   Star,
   X,
 } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 
+import { useMobileHeaderActions } from '@/components/mobile-header-actions';
 import { ErrorState } from '@/components/error-state';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -160,6 +164,10 @@ export function LibraryPage() {
   const [category, setCategory] = useState<string>('ALL');
   const [search, setSearch] = useState('');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const headerActionsTarget = useMobileHeaderActions();
 
   const topics = useMemo(() => catalog.data?.topics ?? [], [catalog.data?.topics]);
   const availableLevels = useMemo(
@@ -236,26 +244,82 @@ export function LibraryPage() {
       ? 'Recomendado para tu nivel'
       : 'Recomendado para empezar';
   const favoriteCount = topics.filter((topic) => topic.favorite).length;
+  const activeFilterCount =
+    (level !== 'ALL' ? 1 : 0) + (category !== 'ALL' ? 1 : 0);
+  const searchQuery = search.trim();
+
+  const mobileStats = [
+    {
+      label: 'Disponibles',
+      value: summary.totalTopics,
+      icon: BookOpen,
+      tone: 'module-lavender',
+    },
+    {
+      label: 'Dominados',
+      value: summary.completedTopics,
+      icon: CheckCircle2,
+      tone: 'module-mint',
+    },
+    {
+      label: 'Empezados',
+      value: summary.startedTopics,
+      icon: ListChecks,
+      tone: 'module-peach',
+    },
+    {
+      label: 'Favoritos',
+      value: summary.favoriteTopics,
+      icon: Star,
+      tone: 'module-butter',
+    },
+  ];
 
   return (
-    <div className="space-y-8">
-      <div>
+    <div className="flex flex-col gap-6 sm:gap-8">
+      <div className="order-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-[0.68rem] font-bold tracking-[0.16em] text-[var(--chart-1)] uppercase">
             Biblioteca de estudio
           </p>
           <Badge variant="outline">Material de apoyo</Badge>
         </div>
-        <h1 className="mt-3 max-w-[18ch] font-display text-4xl leading-[0.96] font-semibold tracking-[-0.045em] text-balance sm:text-6xl">
+        <h1 className="mt-2.5 max-w-[18ch] font-display text-[2rem] leading-[0.98] font-semibold tracking-[-0.045em] text-balance sm:mt-3 sm:text-6xl">
           Tu guía de inglés, tema por tema.
         </h1>
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:mt-4 sm:text-base">
           Explicaciones claras, ejemplos con pronunciación y un cuestionario al final para
           practicar lo que acabas de estudiar.
         </p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <Card className="pop-card order-2 gap-0 py-0 sm:hidden">
+        <CardContent className="grid grid-cols-4 divide-x divide-border px-2 py-3">
+          {mobileStats.map((stat) => (
+            <div
+              key={stat.label}
+              className="flex flex-col items-center gap-1 px-1 text-center"
+            >
+              <span
+                className={cn(
+                  'flex size-7 items-center justify-center rounded-lg text-foreground',
+                  stat.tone,
+                )}
+              >
+                <stat.icon className="size-3.5" aria-hidden="true" />
+              </span>
+              <p className="font-display text-lg leading-none font-semibold">
+                {stat.value}
+              </p>
+              <p className="text-[0.6rem] leading-tight font-semibold text-muted-foreground">
+                {stat.label}
+              </p>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <div className="order-2 hidden gap-3 sm:order-3 sm:grid sm:grid-cols-2 lg:grid-cols-4">
         <Card className="pop-card gap-0 py-0">
           <CardContent className="flex items-center gap-3 p-4">
             <span className="module-lavender flex size-11 items-center justify-center rounded-2xl text-foreground">
@@ -319,7 +383,7 @@ export function LibraryPage() {
       </div>
 
       {recommended ? (
-        <Card className="pop-card module-lavender overflow-hidden border-0 py-0">
+        <Card className="pop-card module-lavender order-3 overflow-hidden border-0 py-0 sm:order-2">
           <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div className="min-w-0">
               <p className="text-[0.65rem] font-bold tracking-[0.14em] text-foreground/60 uppercase">
@@ -342,7 +406,35 @@ export function LibraryPage() {
         </Card>
       ) : null}
 
-      <div className="space-y-3">
+      <div className="order-4 flex items-center gap-2 sm:hidden">
+        <button
+          type="button"
+          onClick={() => setFiltersOpen(true)}
+          className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full border border-border bg-background/70 px-4 text-sm font-bold text-foreground transition-colors active:bg-secondary/70"
+        >
+          <SlidersHorizontal className="size-4 text-primary" aria-hidden="true" />
+          Filtros
+          {activeFilterCount > 0 ? (
+            <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary text-[0.65rem] font-bold text-primary-foreground">
+              {activeFilterCount}
+            </span>
+          ) : null}
+        </button>
+        {activeFilterCount > 0 ? (
+          <button
+            type="button"
+            onClick={() => {
+              setLevel('ALL');
+              setCategory('ALL');
+            }}
+            className="h-10 shrink-0 rounded-full px-3 text-xs font-bold text-muted-foreground transition-colors active:bg-muted"
+          >
+            Limpiar
+          </button>
+        ) : null}
+      </div>
+
+      <div className="order-4 hidden space-y-3 sm:block">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full sm:max-w-sm">
             <Search
@@ -408,14 +500,14 @@ export function LibraryPage() {
       </div>
 
       {grouped.length === 0 ? (
-        <Alert>
+        <Alert className="order-5">
           <AlertTitle>No hay temas con esos filtros</AlertTitle>
           <AlertDescription>
             Prueba con otra búsqueda, dificultad o categoría para ver más material.
           </AlertDescription>
         </Alert>
       ) : (
-        <div className="space-y-8">
+        <div className="order-5 space-y-8">
           {grouped.map((group) => (
             <section key={group.level} className="space-y-4">
               <div className="flex items-center gap-3">
@@ -448,6 +540,205 @@ export function LibraryPage() {
           ))}
         </div>
       )}
+
+      {headerActionsTarget
+        ? createPortal(
+            <>
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                aria-label="Buscar temas"
+                className="relative flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <Search className="size-[1.15rem]" aria-hidden="true" />
+                {searchQuery ? (
+                  <span
+                    className="absolute top-2 right-2 size-1.5 rounded-full bg-primary"
+                    aria-hidden="true"
+                  />
+                ) : null}
+              </button>
+              <button
+                type="button"
+                onClick={() => setOnlyFavorites((value) => !value)}
+                aria-pressed={onlyFavorites}
+                aria-label={
+                  onlyFavorites ? 'Quitar filtro de favoritos' : 'Ver solo favoritos'
+                }
+                className={cn(
+                  'flex size-9 items-center justify-center rounded-full transition-colors',
+                  onlyFavorites
+                    ? 'bg-secondary text-secondary-foreground'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                )}
+              >
+                <Star
+                  className={cn('size-[1.15rem]', onlyFavorites && 'fill-current')}
+                  aria-hidden="true"
+                />
+              </button>
+            </>,
+            headerActionsTarget,
+          )
+        : null}
+
+      <IonModal
+        isOpen={filtersOpen}
+        onDidDismiss={() => setFiltersOpen(false)}
+        initialBreakpoint={0.7}
+        breakpoints={[0, 0.7, 1]}
+        handle
+        className="library-sheet"
+      >
+        <IonContent className="library-sheet-content">
+          <div className="flex min-h-full flex-col gap-5 bg-background px-5 pt-1 pb-8">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-2xl leading-none font-semibold tracking-[-0.02em]">
+                Filtros
+              </h2>
+              {activeFilterCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLevel('ALL');
+                    setCategory('ALL');
+                  }}
+                  className="rounded-full px-3 py-1.5 text-xs font-bold text-muted-foreground transition-colors active:bg-muted"
+                >
+                  Limpiar
+                </button>
+              ) : null}
+            </div>
+
+            <div>
+              <p className="mb-2 text-xs font-bold text-muted-foreground">Dificultad</p>
+              <div className="flex flex-wrap gap-2">
+                <FilterChip active={level === 'ALL'} onClick={() => setLevel('ALL')}>
+                  Todos
+                </FilterChip>
+                {availableLevels.map((item) => (
+                  <FilterChip
+                    key={item}
+                    active={level === item}
+                    onClick={() => setLevel(item)}
+                  >
+                    {item} · {LEVEL_LABELS[item]}
+                  </FilterChip>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-2 text-xs font-bold text-muted-foreground">Categoría</p>
+              <div className="flex flex-wrap gap-2">
+                <FilterChip active={category === 'ALL'} onClick={() => setCategory('ALL')}>
+                  Todas
+                </FilterChip>
+                {categories.map((item) => (
+                  <FilterChip
+                    key={item}
+                    active={category === item}
+                    onClick={() => setCategory(item)}
+                  >
+                    {categoryLabel(item)}
+                  </FilterChip>
+                ))}
+              </div>
+            </div>
+
+            <Button
+              type="button"
+              size="lg"
+              className="mt-1 w-full"
+              onClick={() => setFiltersOpen(false)}
+            >
+              Ver {filtered.length} {filtered.length === 1 ? 'tema' : 'temas'}
+            </Button>
+          </div>
+        </IonContent>
+      </IonModal>
+
+      <IonModal
+        isOpen={searchOpen}
+        onDidDismiss={() => setSearchOpen(false)}
+        onDidPresent={() => searchInputRef.current?.focus()}
+        initialBreakpoint={0.85}
+        breakpoints={[0, 0.85, 1]}
+        handle
+        className="library-sheet"
+      >
+        <IonContent className="library-sheet-content">
+          <div className="flex min-h-full flex-col gap-4 bg-background px-5 pt-1 pb-8">
+            <h2 className="font-display text-2xl leading-none font-semibold tracking-[-0.02em]">
+              Buscar temas
+            </h2>
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
+                ref={searchInputRef}
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Buscar tema o categoría..."
+                aria-label="Buscar temas"
+                className="h-11 w-full rounded-full border border-input bg-background/70 pr-10 pl-10 text-sm font-semibold outline-none placeholder:text-muted-foreground/70 focus-visible:ring-2 focus-visible:ring-ring"
+              />
+              {search ? (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label="Limpiar búsqueda"
+                  className="absolute top-1/2 right-3 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
+
+            {!searchQuery ? (
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Escribe para buscar entre {topics.length}{' '}
+                {topics.length === 1 ? 'tema' : 'temas'}.
+              </p>
+            ) : filtered.length === 0 ? (
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                No hay temas con esa búsqueda.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {filtered.map((topic) => (
+                  <li key={topic.id}>
+                    <Link
+                      to={`/app/library/${topic.slug}`}
+                      onClick={() => setSearchOpen(false)}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 transition-colors active:bg-secondary/60"
+                    >
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-2">
+                          <Badge variant="secondary">{topic.cefrLevel}</Badge>
+                          <span className="text-[0.6rem] font-bold tracking-[0.12em] text-[var(--chart-1)] uppercase">
+                            {categoryLabel(topic.category)}
+                          </span>
+                        </span>
+                        <span className="mt-1 block truncate font-display text-base font-semibold">
+                          {topic.title}
+                        </span>
+                      </span>
+                      <ArrowRight
+                        className="size-4 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </IonContent>
+      </IonModal>
     </div>
   );
 }

@@ -15,6 +15,8 @@ export function ArenaHud({
   answered,
   total,
   onSecondChange,
+  answeredLabel = 'respondieron',
+  hint = 'Responde rápido para ganar bonus',
 }: {
   round: PublicRound;
   players: PublicPlayer[];
@@ -22,6 +24,8 @@ export function ArenaHud({
   answered: number;
   total: number;
   onSecondChange?: (seconds: number) => void;
+  answeredLabel?: string;
+  hint?: string;
 }) {
   const meta = FORMAT_META[round.format];
   const Icon = meta.icon;
@@ -63,11 +67,11 @@ export function ArenaHud({
 
       <div className="flex items-center justify-between text-[0.65rem] font-extrabold text-muted-foreground">
         <span>
-          {answered}/{total} respondieron
+          {answered}/{total} {answeredLabel}
         </span>
         <span className="inline-flex items-center gap-1">
           <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
-          Responde rápido para ganar bonus
+          {hint}
         </span>
       </div>
     </div>

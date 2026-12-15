@@ -1,5 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
+import { dismissOnboarding } from './onboarding';
+
 const API_URL = 'http://127.0.0.1:3000/api';
 
 function uniqueEmail(projectName: string, suffix: string): string {
@@ -50,6 +52,7 @@ test.describe('Authentication and profile', () => {
     await page.getByRole('button', { name: 'Crear mi cuenta' }).click();
 
     await expect(page).toHaveURL(/\/app$/);
+    await dismissOnboarding(page);
     await expect(page.getByRole('heading', { name: `Hola, ${initialName}.` })).toBeVisible();
 
     const cookies = await context.cookies();
@@ -95,7 +98,7 @@ test.describe('Authentication and profile', () => {
 
     await expect(page.getByText('Tu nombre debe tener al menos 2 caracteres.')).toBeVisible();
     await expect(page.getByText('Escribe un correo válido.')).toBeVisible();
-    await expect(page.getByText('Usa al menos 10 caracteres.')).toBeVisible();
+    await expect(page.getByText('Usa al menos 6 caracteres.')).toBeVisible();
   });
 
   test('rejects reuse of a rotated native refresh token and revokes its family', async ({

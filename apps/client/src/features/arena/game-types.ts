@@ -4,13 +4,16 @@ export type ArenaPhase = 'LOBBY' | 'COUNTDOWN' | 'ROUND' | 'RESULTS' | 'FINISHED
 
 export type ArenaRoomStatus = 'WAITING' | 'LIVE' | 'CLOSED';
 
+export type ArenaGameMode = 'QUIZ' | 'SPEAK_REPEAT';
+
 export type GameFormat =
   | 'TEXT_MCQ'
   | 'AUDIO_MCQ'
   | 'IMAGE_MCQ'
   | 'TRUE_FALSE'
   | 'WORD_ORDER'
-  | 'MATCH_PAIRS';
+  | 'MATCH_PAIRS'
+  | 'SPEAK_REPEAT';
 
 export interface QuestionOption {
   id: string;
@@ -28,6 +31,14 @@ export interface PublicQuestionContent {
   options?: QuestionOption[];
   words?: QuestionWord[];
   statement?: string;
+  topic?: string;
+  topicEs?: string;
+  contextSpeaker?: string;
+  contextEn?: string;
+  contextEs?: string;
+  speaker?: string;
+  targetEn?: string;
+  translationEs?: string;
 }
 
 export type CorrectAnswer =
@@ -108,6 +119,7 @@ export interface RoomSummary {
   hostId: string;
   hostName: string;
   level: CefrLevel;
+  mode: ArenaGameMode;
   isPublic: boolean;
   maxPlayers: number;
   roundCount: number;
@@ -151,6 +163,7 @@ export interface OpenRoomEntry {
   code: string;
   hostName: string;
   level: CefrLevel;
+  mode: ArenaGameMode;
   isPublic: boolean;
   maxPlayers: number;
   roundCount: number;
@@ -190,4 +203,90 @@ export interface ArenaAck {
   code?: string;
   message?: string;
   responseMs?: number;
+}
+
+export interface SpeakingWordResult {
+  word: string;
+  heard: string | null;
+  correct: boolean;
+}
+
+export interface SpeakingAssessment {
+  status: 'ok' | 'no_speech' | 'failed';
+  transcript: string;
+  isCorrect: boolean;
+  score: number;
+  wordScore: number;
+  similarityScore: number;
+  words: SpeakingWordResult[];
+  extraWords: string[];
+  missedWords: string[];
+  message?: string;
+}
+
+export interface SpeakingPlayerResult {
+  userId: string;
+  displayName: string;
+  answered: boolean;
+  correct: boolean;
+  failed: boolean;
+  points: number;
+  responseMs: number;
+  quality: number;
+  accuracy: number;
+}
+
+export interface SpeakingRoundResults {
+  roundId: string;
+  index: number;
+  totalRounds: number;
+  format: 'SPEAK_REPEAT';
+  content: PublicQuestionContent;
+  audio?: RoundAudio;
+  players: SpeakingPlayerResult[];
+  serverNow: number;
+}
+
+export interface SpeakingRoundSummary {
+  roundId: string;
+  roundIndex: number;
+  promptId: string;
+  targetEn: string;
+  translationEs: string;
+  quality: number;
+  accuracy: number;
+  correct: boolean;
+  failed: boolean;
+  answered: boolean;
+  points: number;
+  missedWords: string[];
+  transcript: string;
+}
+
+export interface SpeakingSummaryPayload {
+  roomCode: string;
+  rounds: SpeakingRoundSummary[];
+  serverNow: number;
+}
+
+export interface SpeakingRoomSnapshot {
+  room: RoomSummary;
+  you: PublicPlayer | null;
+  players: PublicPlayer[];
+  phase: ArenaPhase;
+  countdownEndsAt: number | null;
+  round: PublicRound | null;
+  results: SpeakingRoundResults | null;
+  myAssessment: SpeakingAssessment | null;
+  assessmentRoundId: string | null;
+  summary: SpeakingRoundSummary[];
+  standings: PublicStanding[];
+  matchIndex: number;
+  serverNow: number;
+}
+
+export interface SpeakingProgress {
+  answered: number;
+  evaluated: number;
+  total: number;
 }

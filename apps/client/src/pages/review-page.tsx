@@ -12,6 +12,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
+import { ErrorState } from '@/components/error-state';
+import { MobileBackButton } from '@/components/mobile-back-button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -86,19 +88,30 @@ export function ReviewPage() {
 
   if (due.isError) {
     return (
-      <Alert variant="destructive">
-        <AlertTitle>No pudimos cargar tus repasos</AlertTitle>
-        <AlertDescription>Revisa tu conexión e inténtalo de nuevo.</AlertDescription>
-      </Alert>
+      <ErrorState
+        title="No pudimos cargar tus repasos"
+        description="Revisa tu conexión e inténtalo de nuevo."
+        action={
+          <Button
+            type="button"
+            onClick={() => void due.refetch()}
+            disabled={due.isFetching}
+          >
+            <RotateCcw aria-hidden="true" />
+            {due.isFetching ? 'Reintentando…' : 'Reintentar'}
+          </Button>
+        }
+      />
     );
   }
 
   if (!card) {
     return (
       <div className="mx-auto max-w-2xl">
+        <MobileBackButton to="/app" label="Volver a tu espacio" />
         <Link
           to="/app"
-          className="inline-flex items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
+          className="hidden items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           Volver a tu espacio
@@ -130,15 +143,16 @@ export function ReviewPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
+      <MobileBackButton to="/app" label="Volver a tu espacio" />
       <div className="flex items-center justify-between gap-4">
         <Link
           to="/app"
-          className="inline-flex items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
+          className="hidden items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           Tu espacio
         </Link>
-        <Badge variant="secondary">
+        <Badge variant="secondary" className="ml-auto">
           <RotateCcw aria-hidden="true" />
           {due.data.cards.length} pendientes
         </Badge>

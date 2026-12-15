@@ -1,3 +1,4 @@
+import { a2ShoppingLesson } from './a2-manual';
 import { buildUnit, img } from './builders';
 import type { LessonSpec, UnitSeed } from './types';
 
@@ -16,18 +17,48 @@ const eatingOut: LessonSpec[] = [
       { en: 'tip', es: 'propina', image: img('coin_3d.png') },
       { en: 'reservation', es: 'reserva', image: img('calendar_3d.png') },
       { en: 'drink', es: 'bebida', image: img('beverage_box_3d.png') },
+      { en: 'coffee', es: 'café', image: img('hot_beverage_3d.png') },
+      { en: 'water', es: 'agua', image: img('droplet_3d.png') },
+      { en: 'salad', es: 'ensalada', image: img('green_salad_3d.png') },
+      { en: 'bread', es: 'pan', image: img('bread_3d.png') },
     ],
     phrases: [
       { en: 'I would like to book a table.', es: 'Quisiera reservar una mesa.' },
       { en: 'What do you recommend?', es: '¿Qué recomienda?' },
       { en: 'Could we have the bill, please?', es: '¿Nos trae la cuenta, por favor?' },
+      { en: 'Could I see the menu, please?', es: '¿Podría ver el menú, por favor?' },
+      { en: 'I am allergic to nuts.', es: 'Tengo alergia a los frutos secos.' },
+      { en: 'The food was delicious.', es: 'La comida estaba deliciosa.' },
     ],
-    reading: {
-      question: 'You want to eat at a restaurant tonight. What do you make?',
-      options: ['A reservation.', 'A prescription.', 'A refund.'],
-      correctIndex: 0,
-      explanation: 'Para cenar en un restaurante haces una reserva.',
-    },
+    readings: [
+      {
+        question: 'You want to eat at a restaurant tonight. What do you make?',
+        options: ['A reservation.', 'A prescription.', 'A refund.'],
+        correctIndex: 0,
+        explanation: 'Para cenar en un restaurante haces una reserva.',
+      },
+      {
+        question:
+          'You are ready to pay at a restaurant. What do you ask the waiter for?',
+        options: ['The bill.', 'The menu.', 'A reservation.'],
+        correctIndex: 0,
+        explanation: 'Al terminar pides la cuenta (the bill).',
+      },
+    ],
+    clozes: [
+      {
+        question: 'Could we ___ the bill, please?',
+        options: ['have', 'has', 'having'],
+        correctIndex: 0,
+        explanation: 'Después de "could we" usamos la forma base "have".',
+      },
+      {
+        question: 'I would like to ___ a table for two.',
+        options: ['book', 'booking', 'booked'],
+        correctIndex: 0,
+        explanation: 'Después de "would like to" usamos la forma base "book".',
+      },
+    ],
   },
   {
     slug: 'a2-food-l2-cooking',
@@ -43,18 +74,47 @@ const eatingOut: LessonSpec[] = [
       { en: 'dinner', es: 'cena', image: img('fork_and_knife_with_plate_3d.png') },
       { en: 'delicious', es: 'delicioso', image: img('grinning_face_3d.png') },
       { en: 'cook', es: 'cocinar', image: img('hot_beverage_3d.png') },
+      { en: 'egg', es: 'huevo', image: img('egg_3d.png') },
+      { en: 'cheese', es: 'queso', image: img('cheese_wedge_3d.png') },
+      { en: 'bread', es: 'pan', image: img('bread_3d.png') },
+      { en: 'salad', es: 'ensalada', image: img('green_salad_3d.png') },
     ],
     phrases: [
       { en: 'I am cooking dinner.', es: 'Estoy cocinando la cena.' },
       { en: 'Can you pass the pepper?', es: '¿Me pasas la pimienta?' },
       { en: 'It smells delicious.', es: 'Huele delicioso.' },
+      { en: 'Cut the onion with the knife.', es: 'Corta la cebolla con el cuchillo.' },
+      { en: 'Put the dish in the oven.', es: 'Mete el plato en el horno.' },
+      { en: 'Add a little salt and pepper.', es: 'Añade un poco de sal y pimienta.' },
     ],
-    reading: {
-      question: 'You want to cook a new dish. What do you follow?',
-      options: ['A recipe.', 'A ticket.', 'A map.'],
-      correctIndex: 0,
-      explanation: 'Para cocinar un plato nuevo sigues una receta.',
-    },
+    readings: [
+      {
+        question: 'You want to cook a new dish. What do you follow?',
+        options: ['A recipe.', 'A ticket.', 'A map.'],
+        correctIndex: 0,
+        explanation: 'Para cocinar un plato nuevo sigues una receta.',
+      },
+      {
+        question: 'The recipe says: bake for twenty minutes. What do you use?',
+        options: ['The oven.', 'The knife.', 'The basket.'],
+        correctIndex: 0,
+        explanation: 'Para hornear se usa el horno.',
+      },
+    ],
+    clozes: [
+      {
+        question: 'Can you ___ me the pepper?',
+        options: ['pass', 'passes', 'passing'],
+        correctIndex: 0,
+        explanation: 'Después de "Can you" usamos la forma base "pass".',
+      },
+      {
+        question: 'The soup ___ delicious.',
+        options: ['smells', 'smell', 'smelling'],
+        correctIndex: 0,
+        explanation: 'Con "the soup" (it) añadimos -s: smells.',
+      },
+    ],
   },
 ];
 
@@ -73,18 +133,48 @@ const shopping: LessonSpec[] = [
       { en: 'size', es: 'talla', image: img('label_3d.png') },
       { en: 'fitting room', es: 'probador', image: img('door_3d.png') },
       { en: 'receipt', es: 'recibo', image: img('receipt_3d.png') },
+      { en: 'shoes', es: 'zapatos', image: img('mans_shoe_3d.png') },
+      { en: 'bag', es: 'bolso', image: img('handbag_3d.png') },
+      { en: 'gloves', es: 'guantes', image: img('gloves_3d.png') },
+      { en: 'swimsuit', es: 'traje de baño', image: img('one-piece_swimsuit_3d.png') },
     ],
     phrases: [
       { en: 'Can I try this on?', es: '¿Puedo probármelo?' },
       { en: 'Do you have this in a different size?', es: '¿Tiene esto en otra talla?' },
       { en: 'I will take it.', es: 'Me lo llevo.' },
+      { en: 'Where is the fitting room?', es: '¿Dónde está el probador?' },
+      { en: 'This shirt is too small.', es: 'Esta camisa es demasiado pequeña.' },
+      { en: 'Do you have it in blue?', es: '¿Lo tiene en azul?' },
     ],
-    reading: {
-      question: 'You want to see if a jacket fits. Where do you go?',
-      options: ['To the fitting room.', 'To the pharmacy.', 'To the bank.'],
-      correctIndex: 0,
-      explanation: 'Para probarte ropa vas al probador.',
-    },
+    readings: [
+      {
+        question: 'You want to see if a jacket fits. Where do you go?',
+        options: ['To the fitting room.', 'To the pharmacy.', 'To the bank.'],
+        correctIndex: 0,
+        explanation: 'Para probarte ropa vas al probador.',
+      },
+      {
+        question:
+          'You try on a coat and it is too small. What do you ask for?',
+        options: ['A larger size.', 'A menu.', 'A ticket.'],
+        correctIndex: 0,
+        explanation: 'Si la ropa queda pequeña, pides una talla más grande.',
+      },
+    ],
+    clozes: [
+      {
+        question: 'Can I try ___?',
+        options: ['this on', 'on this', 'this'],
+        correctIndex: 0,
+        explanation: 'La expresión es "try this on" (probarse esto).',
+      },
+      {
+        question: 'Do you have this ___ a different size?',
+        options: ['in', 'on', 'at'],
+        correctIndex: 0,
+        explanation: 'Con tallas usamos "in a different size".',
+      },
+    ],
   },
   {
     slug: 'a2-shopping-l2-problems',
@@ -100,18 +190,48 @@ const shopping: LessonSpec[] = [
       { en: 'customer service', es: 'atención al cliente', image: img('name_badge_3d.png') },
       { en: 'complain', es: 'quejarse', image: img('speech_balloon_3d.png') },
       { en: 'receipt', es: 'recibo', image: img('receipt_3d.png') },
+      { en: 'money', es: 'dinero', image: img('money_bag_3d.png') },
+      { en: 'coin', es: 'moneda', image: img('coin_3d.png') },
+      { en: 'shopping bags', es: 'bolsas de compra', image: img('shopping_bags_3d.png') },
+      { en: 'repair', es: 'reparación', image: img('hammer_and_wrench_3d.png') },
     ],
     phrases: [
       { en: 'This is broken.', es: 'Esto está roto.' },
       { en: 'I would like to exchange it.', es: 'Quisiera cambiarlo.' },
       { en: 'Can I speak to customer service?', es: '¿Puedo hablar con atención al cliente?' },
+      { en: 'I bought this yesterday.', es: 'Compré esto ayer.' },
+      { en: 'It does not work.', es: 'No funciona.' },
+      { en: 'I want my money back.', es: 'Quiero que me devuelvan el dinero.' },
     ],
-    reading: {
-      question: 'You bought a broken phone. What do you ask for?',
-      options: ['A refund.', 'A menu.', 'A ticket.'],
-      correctIndex: 0,
-      explanation: 'Si el producto está roto, pides un reembolso.',
-    },
+    readings: [
+      {
+        question: 'You bought a broken phone. What do you ask for?',
+        options: ['A refund.', 'A menu.', 'A ticket.'],
+        correctIndex: 0,
+        explanation: 'Si el producto está roto, pides un reembolso.',
+      },
+      {
+        question:
+          'You want your money back for a broken item. What do you ask for?',
+        options: ['A refund.', 'An exchange.', 'A warranty.'],
+        correctIndex: 0,
+        explanation: 'Pedir el dinero de vuelta es pedir un reembolso (refund).',
+      },
+    ],
+    clozes: [
+      {
+        question: 'This is ___.',
+        options: ['broken', 'break', 'breaking'],
+        correctIndex: 0,
+        explanation: 'Usamos el adjetivo "broken" (roto).',
+      },
+      {
+        question: 'I would like to ___ it.',
+        options: ['exchange', 'exchanges', 'exchanging'],
+        correctIndex: 0,
+        explanation: 'Después de "would like to" usamos la forma base "exchange".',
+      },
+    ],
   },
 ];
 
@@ -130,18 +250,48 @@ const transport: LessonSpec[] = [
       { en: 'connection', es: 'conexión', image: img('metro_3d.png') },
       { en: 'line', es: 'línea', image: img('motorway_3d.png') },
       { en: 'fare', es: 'tarifa', image: img('coin_3d.png') },
+      { en: 'bus', es: 'autobús', image: img('bus_3d.png') },
+      { en: 'taxi', es: 'taxi', image: img('oncoming_taxi_3d.png') },
+      { en: 'bicycle', es: 'bicicleta', image: img('bicycle_3d.png') },
+      { en: 'map', es: 'mapa', image: img('world_map_3d.png') },
     ],
     phrases: [
       { en: 'Which platform does the train leave from?', es: '¿De qué andén sale el tren?' },
       { en: 'Is there a delay?', es: '¿Hay algún retraso?' },
       { en: 'How much is the fare?', es: '¿Cuánto cuesta la tarifa?' },
+      { en: 'The train leaves from platform three.', es: 'El tren sale del andén tres.' },
+      { en: 'I need to change lines.', es: 'Tengo que hacer transbordo.' },
+      { en: 'The next bus is at ten.', es: 'El próximo autobús es a las diez.' },
     ],
-    reading: {
-      question: 'Your train is late. What is there?',
-      options: ['A delay.', 'A refund.', 'A menu.'],
-      correctIndex: 0,
-      explanation: 'Si el tren llega tarde, hay un retraso.',
-    },
+    readings: [
+      {
+        question: 'Your train is late. What is there?',
+        options: ['A delay.', 'A refund.', 'A menu.'],
+        correctIndex: 0,
+        explanation: 'Si el tren llega tarde, hay un retraso.',
+      },
+      {
+        question:
+          'You need to change trains at the next station. What do you check?',
+        options: ['Your connection.', 'Your menu.', 'Your size.'],
+        correctIndex: 0,
+        explanation: 'Para cambiar de tren revisas tu conexión.',
+      },
+    ],
+    clozes: [
+      {
+        question: 'Which platform ___ the train leave from?',
+        options: ['does', 'do', 'is'],
+        correctIndex: 0,
+        explanation: 'Con "the train" (it) usamos "does".',
+      },
+      {
+        question: 'Is there ___ delay?',
+        options: ['a', 'an', 'the'],
+        correctIndex: 0,
+        explanation: 'Antes de "delay" usamos el artículo "a".',
+      },
+    ],
   },
   {
     slug: 'a2-transport-l2-driving',
@@ -157,18 +307,48 @@ const transport: LessonSpec[] = [
       { en: 'accident', es: 'accidente', image: img('collision_3d.png') },
       { en: 'road', es: 'carretera', image: img('motorway_3d.png') },
       { en: 'driver', es: 'conductor', image: img('oncoming_taxi_3d.png') },
+      { en: 'bus', es: 'autobús', image: img('bus_3d.png') },
+      { en: 'bicycle', es: 'bicicleta', image: img('bicycle_3d.png') },
+      { en: 'map', es: 'mapa', image: img('world_map_3d.png') },
+      { en: 'building', es: 'edificio', image: img('office_building_3d.png') },
     ],
     phrases: [
       { en: 'There is a lot of traffic.', es: 'Hay mucho tráfico.' },
       { en: 'Where can I park?', es: '¿Dónde puedo aparcar?' },
       { en: 'Turn on the GPS.', es: 'Enciende el GPS.' },
+      { en: 'Slow down at the traffic light.', es: 'Reduce la velocidad en el semáforo.' },
+      { en: 'You cannot park here.', es: 'No puedes aparcar aquí.' },
+      { en: 'Drive carefully on the road.', es: 'Conduce con cuidado en la carretera.' },
     ],
-    reading: {
-      question: 'You need fuel. Where do you stop?',
-      options: ['At a petrol station.', 'At a museum.', 'At a pharmacy.'],
-      correctIndex: 0,
-      explanation: 'Para repostar combustible paras en una gasolinera.',
-    },
+    readings: [
+      {
+        question: 'You need fuel. Where do you stop?',
+        options: ['At a petrol station.', 'At a museum.', 'At a pharmacy.'],
+        correctIndex: 0,
+        explanation: 'Para repostar combustible paras en una gasolinera.',
+      },
+      {
+        question:
+          'You are driving and the traffic light is red. What do you do?',
+        options: ['Stop.', 'Turn left.', 'Speed up.'],
+        correctIndex: 0,
+        explanation: 'Con el semáforo en rojo debes parar.',
+      },
+    ],
+    clozes: [
+      {
+        question: 'There is a lot of ___.',
+        options: ['traffic', 'traffics', 'trafficing'],
+        correctIndex: 0,
+        explanation: '"Traffic" es incontable y no lleva -s.',
+      },
+      {
+        question: 'Where can I ___?',
+        options: ['park', 'parks', 'parking'],
+        correctIndex: 0,
+        explanation: 'Después de "can I" usamos la forma base "park".',
+      },
+    ],
   },
 ];
 
@@ -187,18 +367,48 @@ const travel: LessonSpec[] = [
       { en: 'boarding pass', es: 'tarjeta de embarque', image: img('admission_tickets_3d.png') },
       { en: 'check-in', es: 'registro', image: img('door_3d.png') },
       { en: 'departure', es: 'salida', image: img('airplane_departure_3d.png') },
+      { en: 'camera', es: 'cámara', image: img('camera_3d.png') },
+      { en: 'map', es: 'mapa', image: img('world_map_3d.png') },
+      { en: 'train', es: 'tren', image: img('train_3d.png') },
+      { en: 'hotel', es: 'hotel', image: img('hotel_3d.png') },
     ],
     phrases: [
       { en: 'I have a booking for two nights.', es: 'Tengo una reserva para dos noches.' },
       { en: 'What time is check-in?', es: '¿A qué hora es el registro?' },
       { en: 'Is breakfast included?', es: '¿Está incluido el desayuno?' },
+      { en: 'I would like to book a flight.', es: 'Quisiera reservar un vuelo.' },
+      { en: 'Here is my boarding pass.', es: 'Aquí está mi tarjeta de embarque.' },
+      { en: 'The flight leaves at noon.', es: 'El vuelo sale al mediodía.' },
     ],
-    reading: {
-      question: 'You arrive at the airport. What do you show?',
-      options: ['Your passport.', 'Your menu.', 'Your receipt.'],
-      correctIndex: 0,
-      explanation: 'En el aeropuerto muestras tu pasaporte.',
-    },
+    readings: [
+      {
+        question: 'You arrive at the airport. What do you show?',
+        options: ['Your passport.', 'Your menu.', 'Your receipt.'],
+        correctIndex: 0,
+        explanation: 'En el aeropuerto muestras tu pasaporte.',
+      },
+      {
+        question:
+          'You are at the airport gate. What do you show before boarding?',
+        options: ['Your boarding pass.', 'Your shopping list.', 'Your recipe.'],
+        correctIndex: 0,
+        explanation: 'Antes de embarcar muestras tu tarjeta de embarque.',
+      },
+    ],
+    clozes: [
+      {
+        question: 'What time ___ check-in?',
+        options: ['is', 'are', 'am'],
+        correctIndex: 0,
+        explanation: 'Con "check-in" singular usamos "is".',
+      },
+      {
+        question: 'I have a booking ___ two nights.',
+        options: ['for', 'to', 'at'],
+        correctIndex: 0,
+        explanation: 'La expresión es "a booking for two nights".',
+      },
+    ],
   },
   {
     slug: 'a2-travel-l2-problems',
@@ -214,18 +424,48 @@ const travel: LessonSpec[] = [
       { en: 'refund', es: 'reembolso', image: img('currency_exchange_3d.png') },
       { en: 'complaint', es: 'queja', image: img('speech_balloon_3d.png') },
       { en: 'insurance', es: 'seguro', image: img('warning_3d.png') },
+      { en: 'passport', es: 'pasaporte', image: img('identification_card_3d.png') },
+      { en: 'ticket', es: 'billete', image: img('admission_tickets_3d.png') },
+      { en: 'hotel', es: 'hotel', image: img('hotel_3d.png') },
+      { en: 'taxi', es: 'taxi', image: img('oncoming_taxi_3d.png') },
     ],
     phrases: [
       { en: 'My flight was cancelled.', es: 'Mi vuelo fue cancelado.' },
       { en: 'My luggage is lost.', es: 'Mi equipaje está perdido.' },
       { en: 'I missed my connection.', es: 'Perdí mi conexión.' },
+      { en: 'My flight is delayed by two hours.', es: 'Mi vuelo está retrasado dos horas.' },
+      { en: 'Where can I make a complaint?', es: '¿Dónde puedo presentar una queja?' },
+      { en: 'Can I have a refund, please?', es: '¿Puedo recibir un reembolso, por favor?' },
     ],
-    reading: {
-      question: 'Your flight is cancelled. What do you ask for?',
-      options: ['A refund.', 'A menu.', 'A key.'],
-      correctIndex: 0,
-      explanation: 'Si cancelan tu vuelo, puedes pedir un reembolso.',
-    },
+    readings: [
+      {
+        question: 'Your flight is cancelled. What do you ask for?',
+        options: ['A refund.', 'A menu.', 'A key.'],
+        correctIndex: 0,
+        explanation: 'Si cancelan tu vuelo, puedes pedir un reembolso.',
+      },
+      {
+        question:
+          'Your luggage did not arrive at the airport. What is this problem?',
+        options: ['Lost luggage.', 'A delayed bus.', 'A missed connection.'],
+        correctIndex: 0,
+        explanation: 'Si el equipaje no llega, es equipaje perdido (lost luggage).',
+      },
+    ],
+    clozes: [
+      {
+        question: 'My flight ___ cancelled.',
+        options: ['was', 'were', 'are'],
+        correctIndex: 0,
+        explanation: 'Con "my flight" singular usamos "was".',
+      },
+      {
+        question: 'I missed my ___.',
+        options: ['connection', 'connect', 'connecting'],
+        correctIndex: 0,
+        explanation: 'El sustantivo es "connection" (conexión).',
+      },
+    ],
   },
 ];
 
@@ -244,18 +484,48 @@ const health: LessonSpec[] = [
       { en: 'pharmacy', es: 'farmacia', image: img('hospital_3d.png') },
       { en: 'doctor', es: 'médico', image: img('stethoscope_3d.png') },
       { en: 'ambulance', es: 'ambulancia', image: img('ambulance_3d.png') },
+      { en: 'bandage', es: 'curita', image: img('adhesive_bandage_3d.png') },
+      { en: 'bed', es: 'cama', image: img('bed_3d.png') },
+      { en: 'water', es: 'agua', image: img('droplet_3d.png') },
+      { en: 'phone', es: 'teléfono', image: img('mobile_phone_3d.png') },
     ],
     phrases: [
       { en: 'I have a fever.', es: 'Tengo fiebre.' },
       { en: 'I need a prescription.', es: 'Necesito una receta médica.' },
       { en: 'Where is the pharmacy?', es: '¿Dónde está la farmacia?' },
+      { en: 'I have a sore throat.', es: 'Me duele la garganta.' },
+      { en: 'You should rest and drink water.', es: 'Deberías descansar y beber agua.' },
+      { en: 'Take this medicine twice a day.', es: 'Toma esta medicina dos veces al día.' },
     ],
-    reading: {
-      question: 'You feel sick. Who do you call?',
-      options: ['A doctor.', 'A waiter.', 'A driver.'],
-      correctIndex: 0,
-      explanation: 'Si te sientes mal, llamas a un médico.',
-    },
+    readings: [
+      {
+        question: 'You feel sick. Who do you call?',
+        options: ['A doctor.', 'A waiter.', 'A driver.'],
+        correctIndex: 0,
+        explanation: 'Si te sientes mal, llamas a un médico.',
+      },
+      {
+        question:
+          'You have a prescription from the doctor. Where do you take it?',
+        options: ['To the pharmacy.', 'To the cinema.', 'To the bank.'],
+        correctIndex: 0,
+        explanation: 'La receta médica se lleva a la farmacia.',
+      },
+    ],
+    clozes: [
+      {
+        question: 'I ___ a fever.',
+        options: ['have', 'has', 'having'],
+        correctIndex: 0,
+        explanation: 'Con "I" usamos "have": I have a fever.',
+      },
+      {
+        question: 'She needs a ___.',
+        options: ['prescription', 'prescribe', 'prescribing'],
+        correctIndex: 0,
+        explanation: 'El sustantivo es "prescription" (receta médica).',
+      },
+    ],
   },
   {
     slug: 'a2-health-l2-emergency',
@@ -271,18 +541,47 @@ const health: LessonSpec[] = [
       { en: 'injury', es: 'lesión', image: img('adhesive_bandage_3d.png') },
       { en: 'danger', es: 'peligro', image: img('no_entry_3d.png') },
       { en: 'safe', es: 'a salvo', image: img('check_mark_button_3d.png') },
+      { en: 'hospital', es: 'hospital', image: img('hospital_3d.png') },
+      { en: 'doctor', es: 'médico', image: img('stethoscope_3d.png') },
+      { en: 'phone', es: 'teléfono', image: img('mobile_phone_3d.png') },
+      { en: 'mask', es: 'mascarilla', image: img('face_with_medical_mask_3d.png') },
     ],
     phrases: [
       { en: 'Call an ambulance.', es: 'Llama a una ambulancia.' },
       { en: 'There was an accident.', es: 'Hubo un accidente.' },
       { en: 'Is everyone safe?', es: '¿Están todos a salvo?' },
+      { en: 'Call the police immediately.', es: 'Llama a la policía inmediatamente.' },
+      { en: 'Someone is injured.', es: 'Alguien está herido.' },
+      { en: 'Stay away from the danger.', es: 'Aléjate del peligro.' },
     ],
-    reading: {
-      question: 'There is an accident. What do you call?',
-      options: ['An ambulance.', 'A waiter.', 'A teacher.'],
-      correctIndex: 0,
-      explanation: 'En un accidente llamas a una ambulancia.',
-    },
+    readings: [
+      {
+        question: 'There is an accident. What do you call?',
+        options: ['An ambulance.', 'A waiter.', 'A teacher.'],
+        correctIndex: 0,
+        explanation: 'En un accidente llamas a una ambulancia.',
+      },
+      {
+        question: 'You see a fire in a building. Who do you call?',
+        options: ['The fire brigade.', 'The waiter.', 'The shop assistant.'],
+        correctIndex: 0,
+        explanation: 'Si hay un incendio llamas a los bomberos (the fire brigade).',
+      },
+    ],
+    clozes: [
+      {
+        question: 'There ___ an accident.',
+        options: ['was', 'were', 'are'],
+        correctIndex: 0,
+        explanation: 'Con "an accident" singular usamos "was".',
+      },
+      {
+        question: 'Is everyone ___?',
+        options: ['safe', 'safely', 'safety'],
+        correctIndex: 0,
+        explanation: 'Después de "is" usamos el adjetivo "safe".',
+      },
+    ],
   },
 ];
 
@@ -301,18 +600,48 @@ const work: LessonSpec[] = [
       { en: 'manager', es: 'gerente', image: img('necktie_3d.png') },
       { en: 'salary', es: 'salario', image: img('money_bag_3d.png') },
       { en: 'holiday', es: 'vacaciones', image: img('beach_with_umbrella_3d.png') },
+      { en: 'office', es: 'oficina', image: img('office_building_3d.png') },
+      { en: 'email', es: 'correo electrónico', image: img('e-mail_3d.png') },
+      { en: 'printer', es: 'impresora', image: img('printer_3d.png') },
+      { en: 'laptop', es: 'portátil', image: img('laptop_3d.png') },
     ],
     phrases: [
       { en: 'The deadline is Friday.', es: 'La fecha límite es el viernes.' },
       { en: 'I have a meeting at nine.', es: 'Tengo una reunión a las nueve.' },
       { en: 'I am on holiday next week.', es: 'Estoy de vacaciones la próxima semana.' },
+      { en: 'I am working on the report.', es: 'Estoy trabajando en el informe.' },
+      { en: 'Can we reschedule the meeting?', es: '¿Podemos cambiar la reunión de hora?' },
+      { en: 'The client is waiting.', es: 'El cliente está esperando.' },
     ],
-    reading: {
-      question: 'You must finish a report by Friday. What is Friday?',
-      options: ['The deadline.', 'The salary.', 'The holiday.'],
-      correctIndex: 0,
-      explanation: 'La fecha límite para terminar el informe es el viernes.',
-    },
+    readings: [
+      {
+        question: 'You must finish a report by Friday. What is Friday?',
+        options: ['The deadline.', 'The salary.', 'The holiday.'],
+        correctIndex: 0,
+        explanation: 'La fecha límite para terminar el informe es el viernes.',
+      },
+      {
+        question:
+          'You must send a document to your client before Friday. What is Friday?',
+        options: ['The deadline.', 'The salary.', 'The holiday.'],
+        correctIndex: 0,
+        explanation: 'El viernes es la fecha límite (deadline).',
+      },
+    ],
+    clozes: [
+      {
+        question: 'The deadline ___ Friday.',
+        options: ['is', 'are', 'am'],
+        correctIndex: 0,
+        explanation: 'Con "the deadline" singular usamos "is".',
+      },
+      {
+        question: 'I have a meeting ___ nine.',
+        options: ['at', 'on', 'in'],
+        correctIndex: 0,
+        explanation: 'Con horas usamos "at": at nine.',
+      },
+    ],
   },
   {
     slug: 'a2-work-l2-job-interview',
@@ -328,18 +657,49 @@ const work: LessonSpec[] = [
       { en: 'part-time', es: 'medio tiempo', image: img('alarm_clock_3d.png') },
       { en: 'full-time', es: 'tiempo completo', image: img('calendar_3d.png') },
       { en: 'training', es: 'formación', image: img('school_3d.png') },
+      { en: 'salary', es: 'salario', image: img('money_bag_3d.png') },
+      { en: 'manager', es: 'gerente', image: img('necktie_3d.png') },
+      { en: 'office', es: 'oficina', image: img('office_building_3d.png') },
+      { en: 'laptop', es: 'portátil', image: img('laptop_3d.png') },
     ],
     phrases: [
       { en: 'Tell me about yourself.', es: 'Háblame de ti.' },
       { en: 'I have two years of experience.', es: 'Tengo dos años de experiencia.' },
       { en: 'I am looking for a full-time job.', es: 'Busco un trabajo a tiempo completo.' },
+      { en: 'Why do you want this job?', es: '¿Por qué quieres este trabajo?' },
+      { en: 'I have good communication skills.', es: 'Tengo buenas habilidades de comunicación.' },
+      { en: 'When can you start?', es: '¿Cuándo puedes empezar?' },
     ],
-    reading: {
-      question: 'You want a new job. What do you send first?',
-      options: ['An application.', 'A menu.', 'A ticket.'],
-      correctIndex: 0,
-      explanation: 'Para un nuevo trabajo primero envías una solicitud.',
-    },
+    readings: [
+      {
+        question: 'You want a new job. What do you send first?',
+        options: ['An application.', 'A menu.', 'A ticket.'],
+        correctIndex: 0,
+        explanation: 'Para un nuevo trabajo primero envías una solicitud.',
+      },
+      {
+        question:
+          'The company invites you to talk about your experience. What is this meeting?',
+        options: ['A job interview.', 'A holiday.', 'A refund.'],
+        correctIndex: 0,
+        explanation:
+          'La reunión para hablar de tu experiencia es una entrevista de trabajo.',
+      },
+    ],
+    clozes: [
+      {
+        question: 'I am looking ___ a full-time job.',
+        options: ['for', 'to', 'at'],
+        correctIndex: 0,
+        explanation: 'La expresión es "look for" (buscar).',
+      },
+      {
+        question: 'She ___ two years of experience.',
+        options: ['has', 'have', 'having'],
+        correctIndex: 0,
+        explanation: 'Con she añadimos -s: she has.',
+      },
+    ],
   },
 ];
 
@@ -358,18 +718,47 @@ const sports: LessonSpec[] = [
       { en: 'healthy', es: 'saludable', image: img('green_salad_3d.png') },
       { en: 'swimming', es: 'natación', image: img('droplet_3d.png') },
       { en: 'running', es: 'correr', image: img('mans_shoe_3d.png') },
+      { en: 'gloves', es: 'guantes', image: img('gloves_3d.png') },
+      { en: 'heart', es: 'corazón', image: img('red_heart_3d.png') },
+      { en: 'apple', es: 'manzana', image: img('red_apple_3d.png') },
+      { en: 'shower', es: 'ducha', image: img('shower_3d.png') },
     ],
     phrases: [
       { en: 'I work out three times a week.', es: 'Entreno tres veces por semana.' },
       { en: 'I need a personal trainer.', es: 'Necesito un entrenador personal.' },
       { en: 'I want to get fit.', es: 'Quiero ponerme en forma.' },
+      { en: 'I go to the gym after work.', es: 'Voy al gimnasio después del trabajo.' },
+      { en: 'Drink water after exercise.', es: 'Bebe agua después del ejercicio.' },
+      { en: 'My trainer helps me with my workout.', es: 'Mi entrenador me ayuda con el entrenamiento.' },
     ],
-    reading: {
-      question: 'You want to get fit. Where do you go?',
-      options: ['To the gym.', 'To the pharmacy.', 'To the bank.'],
-      correctIndex: 0,
-      explanation: 'Para ponerte en forma vas al gimnasio.',
-    },
+    readings: [
+      {
+        question: 'You want to get fit. Where do you go?',
+        options: ['To the gym.', 'To the pharmacy.', 'To the bank.'],
+        correctIndex: 0,
+        explanation: 'Para ponerte en forma vas al gimnasio.',
+      },
+      {
+        question: 'You feel pain after training. What is it?',
+        options: ['An injury.', 'A menu.', 'A refund.'],
+        correctIndex: 0,
+        explanation: 'El dolor después de entrenar puede ser una lesión (injury).',
+      },
+    ],
+    clozes: [
+      {
+        question: 'I work ___ three times a week.',
+        options: ['out', 'on', 'in'],
+        correctIndex: 0,
+        explanation: 'La expresión es "work out" (entrenar).',
+      },
+      {
+        question: 'I want to ___ fit.',
+        options: ['get', 'gets', 'getting'],
+        correctIndex: 0,
+        explanation: 'Después de "want to" usamos la forma base "get".',
+      },
+    ],
   },
   {
     slug: 'a2-sports-l2-outdoor',
@@ -385,18 +774,47 @@ const sports: LessonSpec[] = [
       { en: 'beach', es: 'playa', image: img('beach_with_umbrella_3d.png') },
       { en: 'mountain', es: 'montaña', image: img('mountain_3d.png') },
       { en: 'tent', es: 'tienda de campaña', image: img('tent_3d.png') },
+      { en: 'map', es: 'mapa', image: img('world_map_3d.png') },
+      { en: 'camera', es: 'cámara', image: img('camera_3d.png') },
+      { en: 'sun', es: 'sol', image: img('sun_3d.png') },
+      { en: 'water', es: 'agua', image: img('droplet_3d.png') },
     ],
     phrases: [
       { en: "Let's go hiking this weekend.", es: 'Vamos de senderismo este fin de semana.' },
       { en: 'We need a tent.', es: 'Necesitamos una tienda de campaña.' },
       { en: 'The mountain is beautiful.', es: 'La montaña es hermosa.' },
+      { en: 'Bring a map and a bottle of water.', es: 'Lleva un mapa y una botella de agua.' },
+      { en: 'We are camping near the lake.', es: 'Estamos acampando cerca del lago.' },
+      { en: 'Take a photo of the mountain.', es: 'Haz una foto de la montaña.' },
     ],
-    reading: {
-      question: 'You want to sleep outdoors. What do you need?',
-      options: ['A tent.', 'A menu.', 'A ticket.'],
-      correctIndex: 0,
-      explanation: 'Para dormir al aire libre necesitas una tienda de campaña.',
-    },
+    readings: [
+      {
+        question: 'You want to sleep outdoors. What do you need?',
+        options: ['A tent.', 'A menu.', 'A ticket.'],
+        correctIndex: 0,
+        explanation: 'Para dormir al aire libre necesitas una tienda de campaña.',
+      },
+      {
+        question: 'You are going hiking in the mountains. What do you wear?',
+        options: ['Boots.', 'A swimsuit.', 'A suit.'],
+        correctIndex: 0,
+        explanation: 'Para el senderismo usas botas.',
+      },
+    ],
+    clozes: [
+      {
+        question: "Let's go ___ this weekend.",
+        options: ['hiking', 'hike', 'hiked'],
+        correctIndex: 0,
+        explanation: 'La expresión es "go hiking" (ir de senderismo).',
+      },
+      {
+        question: 'We ___ a tent for two people.',
+        options: ['need', 'needs', 'needing'],
+        correctIndex: 0,
+        explanation: 'Con "we" usamos la forma base "need".',
+      },
+    ],
   },
 ];
 
@@ -415,18 +833,48 @@ const family: LessonSpec[] = [
       { en: 'dinner', es: 'cena', image: img('fork_and_knife_with_plate_3d.png') },
       { en: 'photo', es: 'foto', image: img('camera_3d.png') },
       { en: 'love', es: 'amor', image: img('red_heart_3d.png') },
+      { en: 'cake', es: 'pastel', image: img('birthday_cake_3d.png') },
+      { en: 'party', es: 'fiesta', image: img('party_popper_3d.png') },
+      { en: 'music', es: 'música', image: img('musical_notes_3d.png') },
+      { en: 'invitation', es: 'invitación', image: img('label_3d.png') },
     ],
     phrases: [
       { en: 'This is my family.', es: 'Esta es mi familia.' },
       { en: 'They are married.', es: 'Están casados.' },
       { en: 'We have dinner together.', es: 'Cenamos juntos.' },
+      { en: 'We celebrate my birthday with a cake.', es: 'Celebramos mi cumpleaños con un pastel.' },
+      { en: 'My grandparents live in the same city.', es: 'Mis abuelos viven en la misma ciudad.' },
+      { en: 'We took a family photo.', es: 'Nos tomamos una foto familiar.' },
     ],
-    reading: {
-      question: 'Two people get married. What do they exchange?',
-      options: ['Rings.', 'Menus.', 'Tickets.'],
-      correctIndex: 0,
-      explanation: 'En una boda se intercambian anillos.',
-    },
+    readings: [
+      {
+        question: 'Two people get married. What do they exchange?',
+        options: ['Rings.', 'Menus.', 'Tickets.'],
+        correctIndex: 0,
+        explanation: 'En una boda se intercambian anillos.',
+      },
+      {
+        question:
+          "It is your parents' wedding anniversary. What do you celebrate?",
+        options: ['Their marriage.', 'A refund.', 'A flight.'],
+        correctIndex: 0,
+        explanation: 'El aniversario de boda celebra el matrimonio de tus padres.',
+      },
+    ],
+    clozes: [
+      {
+        question: 'They ___ married.',
+        options: ['are', 'is', 'am'],
+        correctIndex: 0,
+        explanation: 'Con they usamos "are".',
+      },
+      {
+        question: 'We have dinner ___.',
+        options: ['together', 'togethers', 'togetherly'],
+        correctIndex: 0,
+        explanation: 'El adverbio "together" significa juntos.',
+      },
+    ],
   },
   {
     slug: 'a2-family-l2-relationships',
@@ -442,18 +890,48 @@ const family: LessonSpec[] = [
       { en: 'trust', es: 'confianza', image: img('check_mark_button_3d.png') },
       { en: 'argument', es: 'discusión', image: img('speech_balloon_3d.png') },
       { en: 'love', es: 'amor', image: img('red_heart_3d.png') },
+      { en: 'baby', es: 'bebé', image: img('baby_bottle_3d.png') },
+      { en: 'home', es: 'hogar', image: img('house_3d.png') },
+      { en: 'photo', es: 'foto', image: img('camera_3d.png') },
+      { en: 'dinner', es: 'cena', image: img('fork_and_knife_with_plate_3d.png') },
     ],
     phrases: [
       { en: 'Are you married?', es: '¿Estás casado?' },
       { en: 'They are getting divorced.', es: 'Se están divorciando.' },
       { en: 'We had an argument.', es: 'Tuvimos una discusión.' },
+      { en: 'We are getting married next year.', es: 'Nos casamos el próximo año.' },
+      { en: 'They had a big argument.', es: 'Tuvieron una gran discusión.' },
+      { en: 'Trust is important in a friendship.', es: 'La confianza es importante en una amistad.' },
     ],
-    reading: {
-      question: 'Two people are not together anymore. What happened?',
-      options: ['They got divorced.', 'They got a refund.', 'They missed a flight.'],
-      correctIndex: 0,
-      explanation: 'Si ya no están juntos, se divorciaron.',
-    },
+    readings: [
+      {
+        question: 'Two people are not together anymore. What happened?',
+        options: ['They got divorced.', 'They got a refund.', 'They missed a flight.'],
+        correctIndex: 0,
+        explanation: 'Si ya no están juntos, se divorciaron.',
+      },
+      {
+        question:
+          'Two friends do not speak for a week after a fight. What did they have?',
+        options: ['An argument.', 'A wedding.', 'A refund.'],
+        correctIndex: 0,
+        explanation: 'Una pelea entre personas es una discusión (argument).',
+      },
+    ],
+    clozes: [
+      {
+        question: 'They ___ getting divorced.',
+        options: ['are', 'is', 'am'],
+        correctIndex: 0,
+        explanation: 'Con they usamos "are".',
+      },
+      {
+        question: 'We had ___ argument.',
+        options: ['an', 'a', 'the'],
+        correctIndex: 0,
+        explanation: 'Antes de sonido vocal usamos "an": an argument.',
+      },
+    ],
   },
 ];
 
@@ -472,18 +950,47 @@ const tech: LessonSpec[] = [
       { en: 'download', es: 'descargar', image: img('down_arrow_3d.png') },
       { en: 'upload', es: 'subir', image: img('up_arrow_3d.png') },
       { en: 'internet', es: 'internet', image: img('globe_with_meridians_3d.png') },
+      { en: 'laptop', es: 'portátil', image: img('laptop_3d.png') },
+      { en: 'keyboard', es: 'teclado', image: img('keyboard_3d.png') },
+      { en: 'screen', es: 'pantalla', image: img('desktop_computer_3d.png') },
+      { en: 'email', es: 'correo electrónico', image: img('e-mail_3d.png') },
     ],
     phrases: [
       { en: 'My battery is low.', es: 'Mi batería está baja.' },
       { en: 'What is the Wi-Fi password?', es: '¿Cuál es la contraseña del wifi?' },
       { en: 'I need to download the app.', es: 'Necesito descargar la aplicación.' },
+      { en: 'My phone is charging.', es: 'Mi teléfono se está cargando.' },
+      { en: 'I cannot connect to the internet.', es: 'No puedo conectarme a internet.' },
+      { en: 'Turn off your phone, please.', es: 'Apaga tu teléfono, por favor.' },
     ],
-    reading: {
-      question: 'Your phone has no power. What do you need?',
-      options: ['A charger.', 'A menu.', 'A ticket.'],
-      correctIndex: 0,
-      explanation: 'Si el teléfono no tiene batería, necesitas un cargador.',
-    },
+    readings: [
+      {
+        question: 'Your phone has no power. What do you need?',
+        options: ['A charger.', 'A menu.', 'A ticket.'],
+        correctIndex: 0,
+        explanation: 'Si el teléfono no tiene batería, necesitas un cargador.',
+      },
+      {
+        question: 'You want to download a new app. What do you need?',
+        options: ['Internet connection.', 'A menu.', 'A passport.'],
+        correctIndex: 0,
+        explanation: 'Para descargar una app necesitas conexión a internet.',
+      },
+    ],
+    clozes: [
+      {
+        question: 'My battery ___ low.',
+        options: ['is', 'are', 'am'],
+        correctIndex: 0,
+        explanation: 'Con "my battery" singular usamos "is".',
+      },
+      {
+        question: 'What ___ the Wi-Fi password?',
+        options: ['is', 'are', 'am'],
+        correctIndex: 0,
+        explanation: 'Con "the password" singular usamos "is".',
+      },
+    ],
   },
   {
     slug: 'a2-tech-l2-problems',
@@ -499,18 +1006,47 @@ const tech: LessonSpec[] = [
       { en: 'screen', es: 'pantalla', image: img('desktop_computer_3d.png') },
       { en: 'keyboard', es: 'teclado', image: img('keyboard_3d.png') },
       { en: 'headphones', es: 'auriculares', image: img('headphone_3d.png') },
+      { en: 'phone', es: 'teléfono', image: img('mobile_phone_3d.png') },
+      { en: 'charger', es: 'cargador', image: img('electric_plug_3d.png') },
+      { en: 'password', es: 'contraseña', image: img('key_3d.png') },
+      { en: 'internet', es: 'internet', image: img('globe_with_meridians_3d.png') },
     ],
     phrases: [
       { en: 'The app is not working.', es: 'La aplicación no funciona.' },
       { en: 'Try restarting your phone.', es: 'Intenta reiniciar tu teléfono.' },
       { en: 'I lost my files.', es: 'Perdí mis archivos.' },
+      { en: 'My screen is frozen.', es: 'Mi pantalla está congelada.' },
+      { en: 'Did you try restarting it?', es: '¿Intentaste reiniciarlo?' },
+      { en: 'Save a backup of your files.', es: 'Guarda una copia de seguridad de tus archivos.' },
     ],
-    reading: {
-      question: 'Your computer has a virus. What do you need?',
-      options: ['A backup.', 'A menu.', 'A ticket.'],
-      correctIndex: 0,
-      explanation: 'Si tu ordenador tiene un virus, necesitas una copia de seguridad.',
-    },
+    readings: [
+      {
+        question: 'Your computer has a virus. What do you need?',
+        options: ['A backup.', 'A menu.', 'A ticket.'],
+        correctIndex: 0,
+        explanation: 'Si tu ordenador tiene un virus, necesitas una copia de seguridad.',
+      },
+      {
+        question: 'Your phone is frozen and nothing works. What can you do?',
+        options: ['Restart it.', 'Buy a ticket.', 'Cook dinner.'],
+        correctIndex: 0,
+        explanation: 'Si el teléfono se congela, puedes reiniciarlo.',
+      },
+    ],
+    clozes: [
+      {
+        question: 'The app is not ___ .',
+        options: ['working', 'work', 'works'],
+        correctIndex: 0,
+        explanation: 'Después de "is not" usamos el gerundio "working" para la acción en curso.',
+      },
+      {
+        question: 'Try ___ your phone.',
+        options: ['restarting', 'restart', 'restarts'],
+        correctIndex: 0,
+        explanation: 'Después de "try" aquí usamos el gerundio "restarting".',
+      },
+    ],
   },
 ];
 
@@ -529,18 +1065,47 @@ const leisure: LessonSpec[] = [
       { en: 'show', es: 'espectáculo', image: img('microphone_3d.png') },
       { en: 'audience', es: 'público', image: img('people_hugging_3d.png') },
       { en: 'stage', es: 'escenario', image: img('clapper_board_3d.png') },
+      { en: 'music', es: 'música', image: img('musical_notes_3d.png') },
+      { en: 'camera', es: 'cámara', image: img('camera_3d.png') },
+      { en: 'headphones', es: 'auriculares', image: img('headphone_3d.png') },
+      { en: 'party', es: 'fiesta', image: img('party_popper_3d.png') },
     ],
     phrases: [
       { en: "What's on at the cinema?", es: '¿Qué hay en el cine?' },
       { en: 'I bought two tickets.', es: 'Compré dos entradas.' },
       { en: 'The show starts at eight.', es: 'El espectáculo empieza a las ocho.' },
+      { en: 'The museum is closed on Mondays.', es: 'El museo está cerrado los lunes.' },
+      { en: 'I love live music.', es: 'Me encanta la música en vivo.' },
+      { en: 'Can I see the stage from here?', es: '¿Puedo ver el escenario desde aquí?' },
     ],
-    reading: {
-      question: 'You want to see a film. Where do you go?',
-      options: ['To the cinema.', 'To the museum.', 'To the gym.'],
-      correctIndex: 0,
-      explanation: 'Para ver una película vas al cine.',
-    },
+    readings: [
+      {
+        question: 'You want to see a film. Where do you go?',
+        options: ['To the cinema.', 'To the museum.', 'To the gym.'],
+        correctIndex: 0,
+        explanation: 'Para ver una película vas al cine.',
+      },
+      {
+        question: 'You want to see actors on stage. Where do you go?',
+        options: ['To the theatre.', 'To the gym.', 'To the bank.'],
+        correctIndex: 0,
+        explanation: 'Para ver actores en un escenario vas al teatro.',
+      },
+    ],
+    clozes: [
+      {
+        question: 'What ___ on at the cinema?',
+        options: ['is', 'are', 'am'],
+        correctIndex: 0,
+        explanation: 'Con "what" singular usamos "is".',
+      },
+      {
+        question: 'The show ___ at eight.',
+        options: ['starts', 'start', 'starting'],
+        correctIndex: 0,
+        explanation: 'Con "the show" (it) añadimos -s: starts.',
+      },
+    ],
   },
   {
     slug: 'a2-leisure-l2-plans',
@@ -556,18 +1121,48 @@ const leisure: LessonSpec[] = [
       { en: 'suggest', es: 'sugerir', image: img('speech_balloon_3d.png') },
       { en: 'agree', es: 'estar de acuerdo', image: img('handshake_3d.png') },
       { en: 'cancel', es: 'cancelar', image: img('no_entry_3d.png') },
+      { en: 'restaurant', es: 'restaurante', image: img('fork_and_knife_with_plate_3d.png') },
+      { en: 'party', es: 'fiesta', image: img('party_popper_3d.png') },
+      { en: 'movie', es: 'película', image: img('movie_camera_3d.png') },
+      { en: 'park', es: 'parque', image: img('deciduous_tree_3d.png') },
     ],
     phrases: [
       { en: 'Do you want to join us?', es: '¿Quieres acompañarnos?' },
       { en: "I'm busy on Friday.", es: 'Estoy ocupado el viernes.' },
       { en: "Let's meet at seven.", es: 'Quedemos a las siete.' },
+      { en: 'Are you free this evening?', es: '¿Estás libre esta tarde?' },
+      { en: 'I would love to come.', es: 'Me encantaría venir.' },
+      { en: 'I have to cancel our plan.', es: 'Tengo que cancelar nuestro plan.' },
     ],
-    reading: {
-      question: 'A friend invites you to a party. You cannot go. What do you do?',
-      options: ['Decline the invitation.', 'Accept the invitation.', 'Buy a ticket.'],
-      correctIndex: 0,
-      explanation: 'Si no puedes ir, rechazas la invitación.',
-    },
+    readings: [
+      {
+        question: 'A friend invites you to a party. You cannot go. What do you do?',
+        options: ['Decline the invitation.', 'Accept the invitation.', 'Buy a ticket.'],
+        correctIndex: 0,
+        explanation: 'Si no puedes ir, rechazas la invitación.',
+      },
+      {
+        question:
+          'Your friend suggests going to the cinema, and you say yes. What do you do?',
+        options: ['Accept the plan.', 'Decline the plan.', 'Cancel the plan.'],
+        correctIndex: 0,
+        explanation: 'Si dices que sí, aceptas el plan.',
+      },
+    ],
+    clozes: [
+      {
+        question: "I'm busy ___ Friday.",
+        options: ['on', 'in', 'at'],
+        correctIndex: 0,
+        explanation: 'Con días usamos "on": on Friday.',
+      },
+      {
+        question: "Let's ___ at seven.",
+        options: ['meet', 'meets', 'meeting'],
+        correctIndex: 0,
+        explanation: "Después de \"Let's\" usamos la forma base \"meet\".",
+      },
+    ],
   },
 ];
 
@@ -586,18 +1181,47 @@ const weather: LessonSpec[] = [
       { en: 'storm', es: 'tormenta', image: img('cloud_with_lightning_3d.png') },
       { en: 'temperature', es: 'temperatura', image: img('face_with_thermometer_3d.png') },
       { en: 'forecast', es: 'pronóstico', image: img('newspaper_3d.png') },
+      { en: 'umbrella', es: 'paraguas', image: img('closed_umbrella_3d.png') },
+      { en: 'coat', es: 'abrigo', image: img('coat_3d.png') },
+      { en: 'gloves', es: 'guantes', image: img('gloves_3d.png') },
+      { en: 'water', es: 'agua', image: img('droplet_3d.png') },
     ],
     phrases: [
       { en: "What's the weather like?", es: '¿Qué tiempo hace?' },
       { en: "It's going to rain.", es: 'Va a llover.' },
       { en: 'Take an umbrella.', es: 'Lleva un paraguas.' },
+      { en: 'It is very cold today.', es: 'Hoy hace mucho frío.' },
+      { en: 'The forecast says it will be sunny.', es: 'El pronóstico dice que hará sol.' },
+      { en: 'There is a storm tonight.', es: 'Esta noche hay tormenta.' },
     ],
-    reading: {
-      question: 'It is raining. What do you take?',
-      options: ['An umbrella.', 'A menu.', 'A ticket.'],
-      correctIndex: 0,
-      explanation: 'Si llueve, llevas un paraguas.',
-    },
+    readings: [
+      {
+        question: 'It is raining. What do you take?',
+        options: ['An umbrella.', 'A menu.', 'A ticket.'],
+        correctIndex: 0,
+        explanation: 'Si llueve, llevas un paraguas.',
+      },
+      {
+        question: 'The forecast says rain tomorrow. What do you take?',
+        options: ['An umbrella.', 'A swimsuit.', 'A ticket.'],
+        correctIndex: 0,
+        explanation: 'Si va a llover, lleva un paraguas.',
+      },
+    ],
+    clozes: [
+      {
+        question: "What's the weather ___?",
+        options: ['like', 'likes', 'liking'],
+        correctIndex: 0,
+        explanation: 'La expresión es "What\'s the weather like?".',
+      },
+      {
+        question: "It's going to ___.",
+        options: ['rain', 'rains', 'raining'],
+        correctIndex: 0,
+        explanation: 'Después de "going to" usamos la forma base "rain".',
+      },
+    ],
   },
   {
     slug: 'a2-weather-l2-clothes',
@@ -613,18 +1237,47 @@ const weather: LessonSpec[] = [
       { en: 'swimsuit', es: 'traje de baño', image: img('one-piece_swimsuit_3d.png') },
       { en: 't-shirt', es: 'camiseta', image: img('t-shirt_3d.png') },
       { en: 'jeans', es: 'vaqueros', image: img('jeans_3d.png') },
+      { en: 'shoes', es: 'zapatos', image: img('mans_shoe_3d.png') },
+      { en: 'dress', es: 'vestido', image: img('dress_3d.png') },
+      { en: 'snow', es: 'nieve', image: img('cloud_with_snow_3d.png') },
+      { en: 'sun', es: 'sol', image: img('sun_3d.png') },
     ],
     phrases: [
       { en: "It's cold. Wear a coat.", es: 'Hace frío. Lleva un abrigo.' },
       { en: 'I need an umbrella.', es: 'Necesito un paraguas.' },
       { en: 'Summer is my favorite season.', es: 'El verano es mi estación favorita.' },
+      { en: 'Wear gloves when it is cold.', es: 'Lleva guantes cuando haga frío.' },
+      { en: 'It is hot, so I wear a t-shirt.', es: 'Hace calor, así que llevo una camiseta.' },
+      { en: 'Winter is my favorite season.', es: 'El invierno es mi estación favorita.' },
     ],
-    reading: {
-      question: 'It is cold and snowy. What do you wear?',
-      options: ['A coat.', 'A swimsuit.', 'A t-shirt.'],
-      correctIndex: 0,
-      explanation: 'Con frío y nieve llevas un abrigo.',
-    },
+    readings: [
+      {
+        question: 'It is cold and snowy. What do you wear?',
+        options: ['A coat.', 'A swimsuit.', 'A t-shirt.'],
+        correctIndex: 0,
+        explanation: 'Con frío y nieve llevas un abrigo.',
+      },
+      {
+        question: 'It is very sunny and hot at the beach. What do you wear?',
+        options: ['A swimsuit.', 'A coat.', 'Gloves.'],
+        correctIndex: 0,
+        explanation: 'Con calor en la playa usas traje de baño.',
+      },
+    ],
+    clozes: [
+      {
+        question: "It's cold. ___ a coat.",
+        options: ['Wear', 'Wears', 'Wearing'],
+        correctIndex: 0,
+        explanation: 'En imperativo usamos la forma base "Wear".',
+      },
+      {
+        question: 'I need ___ umbrella.',
+        options: ['an', 'a', 'the'],
+        correctIndex: 0,
+        explanation: 'Antes de sonido vocal usamos "an": an umbrella.',
+      },
+    ],
   },
 ];
 
@@ -643,18 +1296,47 @@ const home: LessonSpec[] = [
       { en: 'furniture', es: 'muebles', image: img('chair_3d.png') },
       { en: 'electricity', es: 'electricidad', image: img('light_bulb_3d.png') },
       { en: 'water', es: 'agua', image: img('droplet_3d.png') },
+      { en: 'key', es: 'llave', image: img('key_3d.png') },
+      { en: 'door', es: 'puerta', image: img('door_3d.png') },
+      { en: 'bed', es: 'cama', image: img('bed_3d.png') },
+      { en: 'window', es: 'ventana', image: img('window_3d.png') },
     ],
     phrases: [
       { en: 'I am looking for an apartment.', es: 'Estoy buscando un apartamento.' },
       { en: 'How much is the rent?', es: '¿Cuánto es el alquiler?' },
       { en: 'Is electricity included?', es: '¿Está incluida la electricidad?' },
+      { en: 'I want to sign the contract.', es: 'Quiero firmar el contrato.' },
+      { en: "The deposit is one month's rent.", es: 'El depósito es de un mes de alquiler.' },
+      { en: 'The apartment has two bedrooms.', es: 'El apartamento tiene dos habitaciones.' },
     ],
-    reading: {
-      question: 'You want to rent a flat. What do you sign?',
-      options: ['A contract.', 'A menu.', 'A ticket.'],
-      correctIndex: 0,
-      explanation: 'Para alquilar una vivienda firmas un contrato.',
-    },
+    readings: [
+      {
+        question: 'You want to rent a flat. What do you sign?',
+        options: ['A contract.', 'A menu.', 'A ticket.'],
+        correctIndex: 0,
+        explanation: 'Para alquilar una vivienda firmas un contrato.',
+      },
+      {
+        question: 'You pay one month of rent before moving in. What is it?',
+        options: ['A deposit.', 'A receipt.', 'A menu.'],
+        correctIndex: 0,
+        explanation: 'El pago inicial que asegura el alquiler es el depósito.',
+      },
+    ],
+    clozes: [
+      {
+        question: 'I am looking ___ an apartment.',
+        options: ['for', 'to', 'at'],
+        correctIndex: 0,
+        explanation: 'La expresión es "look for" (buscar).',
+      },
+      {
+        question: 'How much ___ the rent?',
+        options: ['is', 'are', 'am'],
+        correctIndex: 0,
+        explanation: 'Con "the rent" singular usamos "is".',
+      },
+    ],
   },
   {
     slug: 'a2-home-l2-problems',
@@ -670,20 +1352,59 @@ const home: LessonSpec[] = [
       { en: 'noise', es: 'ruido', image: img('speech_balloon_3d.png') },
       { en: 'repair', es: 'reparación', image: img('hammer_and_wrench_3d.png') },
       { en: 'landlord', es: 'casero', image: img('necktie_3d.png') },
+      { en: 'key', es: 'llave', image: img('key_3d.png') },
+      { en: 'door', es: 'puerta', image: img('door_3d.png') },
+      { en: 'house', es: 'casa', image: img('house_3d.png') },
+      { en: 'phone', es: 'teléfono', image: img('mobile_phone_3d.png') },
     ],
     phrases: [
       { en: 'The sink is leaking.', es: 'El fregadero tiene una fuga.' },
       { en: 'The heating is broken.', es: 'La calefacción está rota.' },
       { en: 'Can you call the landlord?', es: '¿Puedes llamar al casero?' },
+      { en: 'There is no hot water.', es: 'No hay agua caliente.' },
+      { en: 'The neighbour is making a lot of noise.', es: 'El vecino está haciendo mucho ruido.' },
+      { en: 'The landlord will send a repair person.', es: 'El casero enviará a un técnico.' },
     ],
-    reading: {
-      question: 'Water is coming from the sink. What is it?',
-      options: ['A leak.', 'A menu.', 'A ticket.'],
-      correctIndex: 0,
-      explanation: 'Si sale agua del fregadero, hay una fuga.',
-    },
+    readings: [
+      {
+        question: 'Water is coming from the sink. What is it?',
+        options: ['A leak.', 'A menu.', 'A ticket.'],
+        correctIndex: 0,
+        explanation: 'Si sale agua del fregadero, hay una fuga.',
+      },
+      {
+        question: 'The heating is not working in winter. Who do you call?',
+        options: ['The landlord.', 'The waiter.', 'The taxi driver.'],
+        correctIndex: 0,
+        explanation: 'Si la calefacción falla, llamas al casero (landlord).',
+      },
+    ],
+    clozes: [
+      {
+        question: 'The sink ___ leaking.',
+        options: ['is', 'are', 'am'],
+        correctIndex: 0,
+        explanation: 'Con "the sink" singular usamos "is".',
+      },
+      {
+        question: 'Can you call the ___?',
+        options: ['landlord', 'landlords', 'landlording'],
+        correctIndex: 0,
+        explanation: 'El sustantivo es "landlord" (casero).',
+      },
+    ],
   },
 ];
+
+const shoppingUnit = buildUnit(
+  'a2-u3-shopping',
+  'Compras y dinero',
+  'Prueba ropa, paga y resuelve devoluciones.',
+  'shopping',
+  'ShoppingBag',
+  [...shopping],
+);
+shoppingUnit.lessons.push(a2ShoppingLesson);
 
 export const a2CategoryUnits: UnitSeed[] = [
   buildUnit(
@@ -694,14 +1415,7 @@ export const a2CategoryUnits: UnitSeed[] = [
     'UtensilsCrossed',
     [...eatingOut],
   ),
-  buildUnit(
-    'a2-u3-shopping',
-    'Compras y dinero',
-    'Prueba ropa, paga y resuelve devoluciones.',
-    'shopping',
-    'ShoppingBag',
-    [...shopping],
-  ),
+  shoppingUnit,
   buildUnit(
     'a2-u4-transport',
     'Transporte y ciudad',

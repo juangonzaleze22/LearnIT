@@ -16,18 +16,48 @@ const business: LessonSpec[] = [
       { en: 'responsibility', es: 'responsabilidad', image: img('warning_3d.png') },
       { en: 'vision', es: 'visión', image: img('globe_with_meridians_3d.png') },
       { en: 'feedback', es: 'comentarios', image: img('speech_balloon_3d.png') },
+      { en: 'calendar', es: 'calendario', image: img('calendar_3d.png') },
+      { en: 'handshake', es: 'apretón de manos', image: img('handshake_3d.png') },
+      { en: 'briefcase', es: 'maletín', image: img('briefcase_3d.png') },
+      { en: 'idea', es: 'idea', image: img('light_bulb_3d.png') },
     ],
     phrases: [
       { en: 'A good leader listens to the team.', es: 'Un buen líder escucha al equipo.' },
       { en: 'We need a clear strategy.', es: 'Necesitamos una estrategia clara.' },
       { en: 'She takes responsibility for her decisions.', es: 'Ella asume la responsabilidad de sus decisiones.' },
+      { en: 'A good leader listens to every voice.', es: 'Un buen líder escucha cada voz.' },
+      { en: 'We need to make a difficult decision.', es: 'Necesitamos tomar una decisión difícil.' },
+      { en: 'She gives constructive feedback to the team.', es: 'Ella da comentarios constructivos al equipo.' },
     ],
-    reading: {
-      question: 'A leader wants to motivate the team. What should they do?',
-      options: ['Give feedback.', 'Buy a ticket.', 'Open an account.'],
-      correctIndex: 0,
-      explanation: 'Dar comentarios útiles ayuda a motivar al equipo.',
-    },
+    readings: [
+      {
+        question: 'A leader wants to motivate the team. What should they do?',
+        options: ['Give feedback.', 'Buy a ticket.', 'Open an account.'],
+        correctIndex: 0,
+        explanation: 'Dar comentarios útiles ayuda a motivar al equipo.',
+      },
+      {
+        question:
+          'A manager invites everyone to share ideas before deciding. What is this?',
+        options: ['Participative leadership.', 'A refund.', 'A menu.'],
+        correctIndex: 0,
+        explanation: 'Escuchar al equipo antes de decidir es liderazgo participativo.',
+      },
+    ],
+    clozes: [
+      {
+        question: 'She takes responsibility ___ her decisions.',
+        options: ['for', 'of', 'at'],
+        correctIndex: 0,
+        explanation: 'La expresión es "take responsibility for".',
+      },
+      {
+        question: 'We need a clear ___.',
+        options: ['strategy', 'strategies', 'strategic'],
+        correctIndex: 0,
+        explanation: 'Con "a clear" usamos el sustantivo singular "strategy".',
+      },
+    ],
   },
   {
     slug: 'b2-business-l2-negotiation',
@@ -43,18 +73,47 @@ const business: LessonSpec[] = [
       { en: 'contract', es: 'contrato', image: img('briefcase_3d.png') },
       { en: 'stakeholder', es: 'parte interesada', image: img('people_hugging_3d.png') },
       { en: 'risk', es: 'riesgo', image: img('warning_3d.png') },
+      { en: 'calendar', es: 'calendario', image: img('calendar_3d.png') },
+      { en: 'email', es: 'correo electrónico', image: img('e-mail_3d.png') },
+      { en: 'coin', es: 'moneda', image: img('coin_3d.png') },
+      { en: 'laptop', es: 'portátil', image: img('laptop_3d.png') },
     ],
     phrases: [
       { en: 'We are willing to reach a compromise.', es: 'Estamos dispuestos a llegar a un acuerdo.' },
       { en: 'The proposal is within our budget.', es: 'La propuesta está dentro de nuestro presupuesto.' },
       { en: "Let's discuss the terms of the contract.", es: 'Hablemos de los términos del contrato.' },
+      { en: 'We cannot accept those terms.', es: 'No podemos aceptar esas condiciones.' },
+      { en: "Let's find a fair compromise.", es: 'Busquemos un acuerdo justo.' },
+      { en: 'The contract must be signed by Friday.', es: 'El contrato debe firmarse antes del viernes.' },
     ],
-    reading: {
-      question: 'Both sides want an agreement. What do they reach?',
-      options: ['A compromise.', 'A prescription.', 'A refund.'],
-      correctIndex: 0,
-      explanation: 'Cuando ambas partes ceden, llegan a un acuerdo intermedio.',
-    },
+    readings: [
+      {
+        question: 'Both sides want an agreement. What do they reach?',
+        options: ['A compromise.', 'A prescription.', 'A refund.'],
+        correctIndex: 0,
+        explanation: 'Cuando ambas partes ceden, llegan a un acuerdo intermedio.',
+      },
+      {
+        question: 'You want to reduce possible losses in a deal. What do you assess?',
+        options: ['The risk.', 'The menu.', 'The ticket.'],
+        correctIndex: 0,
+        explanation: 'Evaluar posibles pérdidas es evaluar el riesgo (risk).',
+      },
+    ],
+    clozes: [
+      {
+        question: 'The proposal is ___ our budget.',
+        options: ['within', 'inside', 'into'],
+        correctIndex: 0,
+        explanation: 'La expresión es "within our budget".',
+      },
+      {
+        question: 'We are willing to reach ___ compromise.',
+        options: ['a', 'an', 'the'],
+        correctIndex: 0,
+        explanation: 'La colocación es "reach a compromise".',
+      },
+    ],
   },
 ];
 
@@ -73,18 +132,48 @@ const society: LessonSpec[] = [
       { en: 'migration', es: 'migración', image: img('airplane_3d.png') },
       { en: 'community', es: 'comunidad', image: img('people_hugging_3d.png') },
       { en: 'policy', es: 'política', image: img('page_facing_up_3d.png') },
+      { en: 'hospital', es: 'hospital', image: img('hospital_3d.png') },
+      { en: 'money', es: 'dinero', image: img('money_bag_3d.png') },
+      { en: 'newspaper', es: 'periódico', image: img('newspaper_3d.png') },
+      { en: 'globe', es: 'mundo', image: img('globe_with_meridians_3d.png') },
     ],
     phrases: [
       { en: 'Education is a basic right.', es: 'La educación es un derecho básico.' },
       { en: 'The government announced a new policy.', es: 'El gobierno anunció una nueva política.' },
       { en: 'Housing prices are rising.', es: 'Los precios de la vivienda están subiendo.' },
+      { en: 'Access to healthcare should be universal.', es: 'El acceso a la sanidad debería ser universal.' },
+      { en: 'Many families struggle to pay the rent.', es: 'Muchas familias tienen dificultades para pagar el alquiler.' },
+      { en: 'The government must invest in public education.', es: 'El gobierno debe invertir en educación pública.' },
     ],
-    reading: {
-      question: 'A government creates a new rule. What is it?',
-      options: ['A policy.', 'A menu.', 'A ticket.'],
-      correctIndex: 0,
-      explanation: 'Una regla nueva del gobierno es una política.',
-    },
+    readings: [
+      {
+        question: 'A government creates a new rule. What is it?',
+        options: ['A policy.', 'A menu.', 'A ticket.'],
+        correctIndex: 0,
+        explanation: 'Una regla nueva del gobierno es una política.',
+      },
+      {
+        question:
+          'Some people have much more money and opportunities than others. What is this?',
+        options: ['Inequality.', 'A menu.', 'A ticket.'],
+        correctIndex: 0,
+        explanation: 'La diferencia grande de oportunidades es desigualdad (inequality).',
+      },
+    ],
+    clozes: [
+      {
+        question: 'Education is ___ basic right.',
+        options: ['a', 'an', 'the'],
+        correctIndex: 0,
+        explanation: 'Usamos "a" antes de "basic".',
+      },
+      {
+        question: 'Housing prices ___ rising.',
+        options: ['are', 'is', 'am'],
+        correctIndex: 0,
+        explanation: 'Con "prices" en plural usamos "are".',
+      },
+    ],
   },
   {
     slug: 'b2-society-l2-media',
@@ -100,18 +189,48 @@ const society: LessonSpec[] = [
       { en: 'censorship', es: 'censura', image: img('no_entry_3d.png') },
       { en: 'audience', es: 'público', image: img('people_hugging_3d.png') },
       { en: 'credibility', es: 'credibilidad', image: img('check_mark_button_3d.png') },
+      { en: 'camera', es: 'cámara', image: img('camera_3d.png') },
+      { en: 'phone', es: 'teléfono', image: img('mobile_phone_3d.png') },
+      { en: 'globe', es: 'mundo', image: img('globe_with_meridians_3d.png') },
+      { en: 'laptop', es: 'portátil', image: img('laptop_3d.png') },
     ],
     phrases: [
       { en: 'Always check your sources.', es: 'Comprueba siempre tus fuentes.' },
       { en: 'The media can influence public opinion.', es: 'Los medios pueden influir en la opinión pública.' },
       { en: 'The article showed a clear bias.', es: 'El artículo mostraba un sesgo claro.' },
+      { en: 'Check more than one source before sharing.', es: 'Comprueba más de una fuente antes de compartir.' },
+      { en: 'The headline was deliberately misleading.', es: 'El titular era deliberadamente engañoso.' },
+      { en: 'Independent journalism protects democracy.', es: 'El periodismo independiente protege la democracia.' },
     ],
-    reading: {
-      question: 'You want to trust a news article. What should you check?',
-      options: ['The source.', 'The menu.', 'The ticket.'],
-      correctIndex: 0,
-      explanation: 'La fuente indica de dónde viene la información.',
-    },
+    readings: [
+      {
+        question: 'You want to trust a news article. What should you check?',
+        options: ['The source.', 'The menu.', 'The ticket.'],
+        correctIndex: 0,
+        explanation: 'La fuente indica de dónde viene la información.',
+      },
+      {
+        question:
+          'A news channel always favours one political party. What does it show?',
+        options: ['Bias.', 'A menu.', 'A refund.'],
+        correctIndex: 0,
+        explanation: 'Favorecer siempre a una parte muestra sesgo (bias).',
+      },
+    ],
+    clozes: [
+      {
+        question: 'The article showed a clear ___.',
+        options: ['bias', 'biases', 'biased'],
+        correctIndex: 0,
+        explanation: 'El sustantivo es "bias" (sesgo).',
+      },
+      {
+        question: 'Always check your ___.',
+        options: ['sources', 'source', 'sourcing'],
+        correctIndex: 0,
+        explanation: 'Con "your" y sentido plural usamos "sources".',
+      },
+    ],
   },
 ];
 
@@ -130,18 +249,47 @@ const environment: LessonSpec[] = [
       { en: 'biodiversity', es: 'biodiversidad', image: img('deciduous_tree_3d.png') },
       { en: 'drought', es: 'sequía', image: img('droplet_3d.png') },
       { en: 'policy', es: 'política', image: img('page_facing_up_3d.png') },
+      { en: 'planet', es: 'planeta', image: img('globe_with_meridians_3d.png') },
+      { en: 'rain', es: 'lluvia', image: img('cloud_with_rain_3d.png') },
+      { en: 'bicycle', es: 'bicicleta', image: img('bicycle_3d.png') },
+      { en: 'light', es: 'luz', image: img('light_bulb_3d.png') },
     ],
     phrases: [
       { en: 'We must reduce carbon emissions.', es: 'Debemos reducir las emisiones de carbono.' },
       { en: 'Renewable energy is the future.', es: 'La energía renovable es el futuro.' },
       { en: 'Climate change affects biodiversity.', es: 'El cambio climático afecta a la biodiversidad.' },
+      { en: 'Governments must cut carbon emissions.', es: 'Los gobiernos deben reducir las emisiones de carbono.' },
+      { en: 'Solar and wind energy are renewable.', es: 'La energía solar y eólica son renovables.' },
+      { en: 'Drought affects agriculture and water supply.', es: 'La sequía afecta la agricultura y el agua.' },
     ],
-    reading: {
-      question: 'You want clean energy from the sun. What is it?',
-      options: ['Renewable energy.', 'A menu.', 'A ticket.'],
-      correctIndex: 0,
-      explanation: 'La energía solar es una energía renovable.',
-    },
+    readings: [
+      {
+        question: 'You want clean energy from the sun. What is it?',
+        options: ['Renewable energy.', 'A menu.', 'A ticket.'],
+        correctIndex: 0,
+        explanation: 'La energía solar es una energía renovable.',
+      },
+      {
+        question: 'A long period with very little rain causes what?',
+        options: ['A drought.', 'A menu.', 'A ticket.'],
+        correctIndex: 0,
+        explanation: 'Una sequía es un periodo largo con poca lluvia.',
+      },
+    ],
+    clozes: [
+      {
+        question: 'We must reduce carbon ___.',
+        options: ['emissions', 'emission', 'emitting'],
+        correctIndex: 0,
+        explanation: 'En plural usamos "emissions".',
+      },
+      {
+        question: 'Renewable energy ___ the future.',
+        options: ['is', 'are', 'am'],
+        correctIndex: 0,
+        explanation: 'Con "energy" incontable usamos "is".',
+      },
+    ],
   },
   {
     slug: 'b2-environment-l2-research',
@@ -157,18 +305,48 @@ const environment: LessonSpec[] = [
       { en: 'discovery', es: 'descubrimiento', image: img('light_bulb_3d.png') },
       { en: 'technology', es: 'tecnología', image: img('desktop_computer_3d.png') },
       { en: 'innovation', es: 'innovación', image: img('globe_with_meridians_3d.png') },
+      { en: 'laptop', es: 'portátil', image: img('laptop_3d.png') },
+      { en: 'newspaper', es: 'periódico', image: img('newspaper_3d.png') },
+      { en: 'keyboard', es: 'teclado', image: img('keyboard_3d.png') },
+      { en: 'electricity', es: 'electricidad', image: img('electric_plug_3d.png') },
     ],
     phrases: [
       { en: 'The research provides strong evidence.', es: 'La investigación aporta pruebas sólidas.' },
       { en: 'We need more data.', es: 'Necesitamos más datos.' },
       { en: 'Technology drives innovation.', es: 'La tecnología impulsa la innovación.' },
+      { en: 'We tested the hypothesis with a new experiment.', es: 'Probamos la hipótesis con un nuevo experimento.' },
+      { en: 'The results support our hypothesis.', es: 'Los resultados respaldan nuestra hipótesis.' },
+      { en: 'Further research is needed.', es: 'Se necesita más investigación.' },
     ],
-    reading: {
-      question: 'A scientist tests an idea. What is the idea called?',
-      options: ['A hypothesis.', 'A menu.', 'A ticket.'],
-      correctIndex: 0,
-      explanation: 'Una idea que se pone a prueba es una hipótesis.',
-    },
+    readings: [
+      {
+        question: 'A scientist tests an idea. What is the idea called?',
+        options: ['A hypothesis.', 'A menu.', 'A ticket.'],
+        correctIndex: 0,
+        explanation: 'Una idea que se pone a prueba es una hipótesis.',
+      },
+      {
+        question:
+          'A researcher collects numbers and facts. What is that information called?',
+        options: ['Data.', 'A menu.', 'A ticket.'],
+        correctIndex: 0,
+        explanation: 'Los números y hechos que se recogen son datos (data).',
+      },
+    ],
+    clozes: [
+      {
+        question: 'The research provides strong ___.',
+        options: ['evidence', 'evidences', 'evident'],
+        correctIndex: 0,
+        explanation: '"Evidence" es incontable y no lleva -s.',
+      },
+      {
+        question: 'We need more ___.',
+        options: ['data', 'datas', 'datum'],
+        correctIndex: 0,
+        explanation: 'En inglés moderno "data" se usa sin -s.',
+      },
+    ],
   },
 ];
 
@@ -187,18 +365,47 @@ const culture: LessonSpec[] = [
       { en: 'review', es: 'reseña', image: img('newspaper_3d.png') },
       { en: 'genre', es: 'género', image: img('books_3d.png') },
       { en: 'inspiration', es: 'inspiración', image: img('light_bulb_3d.png') },
+      { en: 'camera', es: 'cámara', image: img('camera_3d.png') },
+      { en: 'cinema', es: 'cine', image: img('movie_camera_3d.png') },
+      { en: 'headphones', es: 'auriculares', image: img('headphone_3d.png') },
+      { en: 'music', es: 'música', image: img('guitar_3d.png') },
     ],
     phrases: [
       { en: 'The painting is considered a masterpiece.', es: 'La pintura se considera una obra maestra.' },
       { en: 'The critic wrote a positive review.', es: 'El crítico escribió una reseña positiva.' },
       { en: 'The artist found inspiration in nature.', es: 'El artista encontró inspiración en la naturaleza.' },
+      { en: 'The film is a classic of the science-fiction genre.', es: 'La película es un clásico del género de ciencia ficción.' },
+      { en: "Critics praised the artist's originality.", es: 'Los críticos elogiaron la originalidad del artista.' },
+      { en: 'The museum displays works from many cultures.', es: 'El museo exhibe obras de muchas culturas.' },
     ],
-    reading: {
-      question: 'An artist creates an excellent work. What is it?',
-      options: ['A masterpiece.', 'A menu.', 'A ticket.'],
-      correctIndex: 0,
-      explanation: 'Una obra excepcional es una obra maestra.',
-    },
+    readings: [
+      {
+        question: 'An artist creates an excellent work. What is it?',
+        options: ['A masterpiece.', 'A menu.', 'A ticket.'],
+        correctIndex: 0,
+        explanation: 'Una obra excepcional es una obra maestra.',
+      },
+      {
+        question: 'An artist creates something completely new. What does it show?',
+        options: ['Originality.', 'A refund.', 'A ticket.'],
+        correctIndex: 0,
+        explanation: 'Crear algo nuevo muestra originalidad.',
+      },
+    ],
+    clozes: [
+      {
+        question: 'The painting is considered ___ masterpiece.',
+        options: ['a', 'an', 'the'],
+        correctIndex: 0,
+        explanation: 'Usamos "a" antes de "masterpiece".',
+      },
+      {
+        question: 'The critic wrote a positive ___ of the film.',
+        options: ['review', 'reviews', 'reviewing'],
+        correctIndex: 0,
+        explanation: 'El sustantivo es "review" (reseña).',
+      },
+    ],
   },
   {
     slug: 'b2-culture-l2-storytelling',
@@ -214,18 +421,48 @@ const culture: LessonSpec[] = [
       { en: 'streaming', es: 'streaming', image: img('desktop_computer_3d.png') },
       { en: 'documentary', es: 'documental', image: img('newspaper_3d.png') },
       { en: 'influence', es: 'influencia', image: img('warning_3d.png') },
+      { en: 'camera', es: 'cámara', image: img('camera_3d.png') },
+      { en: 'microphone', es: 'micrófono', image: img('studio_microphone_3d.png') },
+      { en: 'headphones', es: 'auriculares', image: img('headphone_3d.png') },
+      { en: 'ticket', es: 'entrada', image: img('admission_tickets_3d.png') },
     ],
     phrases: [
       { en: 'The narrative is easy to follow.', es: 'La narrativa es fácil de seguir.' },
       { en: 'The character is very believable.', es: 'El personaje es muy creíble.' },
       { en: 'The film is an adaptation of a novel.', es: 'La película es una adaptación de una novela.' },
+      { en: 'The story is told from two perspectives.', es: 'La historia se cuenta desde dos perspectivas.' },
+      { en: 'The ending surprised the audience.', es: 'El final sorprendió al público.' },
+      { en: 'The novel was adapted into a film.', es: 'La novela fue adaptada al cine.' },
     ],
-    reading: {
-      question: 'A film is based on a book. What is it?',
-      options: ['An adaptation.', 'A prescription.', 'A refund.'],
-      correctIndex: 0,
-      explanation: 'Una película basada en un libro es una adaptación.',
-    },
+    readings: [
+      {
+        question: 'A film is based on a book. What is it?',
+        options: ['An adaptation.', 'A prescription.', 'A refund.'],
+        correctIndex: 0,
+        explanation: 'Una película basada en un libro es una adaptación.',
+      },
+      {
+        question:
+          'A film tells the story of real events using interviews and facts. What is it?',
+        options: ['A documentary.', 'A menu.', 'A ticket.'],
+        correctIndex: 0,
+        explanation: 'Un documental usa entrevistas y hechos reales para contar una historia.',
+      },
+    ],
+    clozes: [
+      {
+        question: 'The film is an adaptation ___ a novel.',
+        options: ['of', 'for', 'to'],
+        correctIndex: 0,
+        explanation: 'La expresión es "adaptation of a novel".',
+      },
+      {
+        question: 'The narrative ___ easy to follow.',
+        options: ['is', 'are', 'am'],
+        correctIndex: 0,
+        explanation: 'Con "the narrative" singular usamos "is".',
+      },
+    ],
   },
 ];
 

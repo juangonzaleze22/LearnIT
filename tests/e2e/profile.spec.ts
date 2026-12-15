@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { dismissOnboarding } from './onboarding';
+
 const PASSWORD = 'correct-horse-battery';
 
 function uniqueEmail(projectName: string, suffix: string): string {
@@ -20,6 +22,7 @@ async function register(
   await page.getByLabel('Repite la contraseña').fill(password);
   await page.getByRole('button', { name: 'Crear mi cuenta' }).click();
   await expect(page).toHaveURL(/\/app$/);
+  await dismissOnboarding(page);
 }
 
 async function openProfile(page: Page): Promise<void> {
@@ -43,9 +46,7 @@ test.describe('Profile settings', () => {
     await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
     await page.getByLabel('Contraseña actual', { exact: true }).fill('not-the-password');
     await page.getByLabel('Nueva contraseña', { exact: true }).fill(newPassword);
-    await page
-      .getByLabel('Repite la nueva contraseña', { exact: true })
-      .fill(newPassword);
+    await page.getByLabel('Repite la nueva contraseña', { exact: true }).fill(newPassword);
     await page.getByRole('button', { name: 'Guardar contraseña' }).click();
     await expect(page.getByText('La contraseña actual no es correcta.')).toBeVisible();
 

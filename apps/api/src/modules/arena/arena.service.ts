@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  ArenaGameMode as PrismaArenaGameMode,
   ArenaMatchStatus as PrismaArenaMatchStatus,
   ArenaRoomStatus as PrismaArenaRoomStatus,
   type CefrLevel,
@@ -196,7 +197,11 @@ export class ArenaService implements OnModuleInit, OnModuleDestroy {
     }
 
     await this.prisma.arenaRoom.updateMany({
-      where: { hostId: userId, status: PrismaArenaRoomStatus.WAITING },
+      where: {
+        hostId: userId,
+        mode: PrismaArenaGameMode.QUIZ,
+        status: PrismaArenaRoomStatus.WAITING,
+      },
       data: { status: PrismaArenaRoomStatus.CLOSED, closedAt: new Date() },
     });
 
@@ -218,6 +223,7 @@ export class ArenaService implements OnModuleInit, OnModuleDestroy {
         code,
         hostId: userId,
         level: input.level,
+        mode: PrismaArenaGameMode.QUIZ,
         isPublic: input.isPublic ?? true,
         maxPlayers,
         roundCount,
@@ -286,6 +292,7 @@ export class ArenaService implements OnModuleInit, OnModuleDestroy {
 
     const saved = await this.prisma.arenaRoom.findMany({
       where: {
+        mode: PrismaArenaGameMode.QUIZ,
         isPublic: true,
         status: PrismaArenaRoomStatus.WAITING,
         createdAt: { gt: new Date(Date.now() - this.ttlMs) },
@@ -304,6 +311,7 @@ export class ArenaService implements OnModuleInit, OnModuleDestroy {
         code: room.code,
         hostName: room.host.displayName,
         level: room.level,
+        mode: 'QUIZ',
         isPublic: room.isPublic,
         maxPlayers: room.maxPlayers,
         roundCount: room.roundCount,
@@ -474,10 +482,6 @@ export class ArenaService implements OnModuleInit, OnModuleDestroy {
       throw new ArenaException('NOT_IN_ROOM', 'No estás en esta partida.');
     }
 
-    if (room.answers.has(userId)) {
-      throw new ArenaException('ALREADY_ANSWERED', 'Ya enviaste tu respuesta.');
-    }
-
     const now = Date.now();
 
     if (now >= room.roundEndsAt) {
@@ -490,14 +494,17 @@ export class ArenaService implements OnModuleInit, OnModuleDestroy {
       throw new ArenaException('INVALID_ANSWER', 'Respuesta inválida.');
     }
 
+    const previous = room.answers.get(userId);
     const correct = isCorrectAnswer(round.format, answer, round.correctAnswer);
     const responseMs = clamp(now - room.roundStartedAt, 0, round.durationMs);
+    const streakBefore = previous?.streakBefore ?? player.streak;
+    const bestStreakBefore = previous?.bestStreakBefore ?? player.bestStreak;
     const score = scoreRound({
       format: round.format,
       correct,
       remainingMs: room.roundEndsAt - now,
       durationMs: round.durationMs,
-      streakBefore: player.streak,
+      streakBefore,
     });
 
     const record: RoundAnswerRecord = {
@@ -509,14 +516,18 @@ export class ArenaService implements OnModuleInit, OnModuleDestroy {
       points: score.points,
       speedBonus: score.speedBonus,
       streakBonus: score.streakBonus,
+      streakBefore,
+      bestStreakBefore,
     };
     room.answers.set(userId, record);
 
-    player.score += score.points;
-    player.correctAnswers += correct ? 1 : 0;
+    player.score += score.points - (previous?.points ?? 0);
+    player.correctAnswers +=
+      (correct ? 1 : 0) - (previous?.correct ? 1 : 0);
     player.streak = score.streakAfter;
-    player.bestStreak = Math.max(player.bestStreak, score.streakAfter);
-    player.totalResponseMs += correct ? responseMs : 0;
+    player.bestStreak = Math.max(bestStreakBefore, score.streakAfter);
+    player.totalResponseMs +=
+      (correct ? responseMs : 0) - (previous?.correct ? previous.responseMs : 0);
     room.updatedAt = now;
 
     const connected = this.connectedPlayers(room);
@@ -1302,7 +1313,11 @@ export class ArenaService implements OnModuleInit, OnModuleDestroy {
       include: { host: { select: { displayName: true } } },
     });
 
-    if (!saved || saved.status === PrismaArenaRoomStatus.CLOSED) {
+    if (
+      !saved ||
+      saved.mode !== PrismaArenaGameMode.QUIZ ||
+      saved.status === PrismaArenaRoomStatus.CLOSED
+    ) {
       return null;
     }
 
@@ -1414,6 +1429,7 @@ export class ArenaService implements OnModuleInit, OnModuleDestroy {
       hostId: room.hostId,
       hostName: room.hostName,
       level: room.level,
+      mode: 'QUIZ',
       isPublic: room.isPublic,
       maxPlayers: room.maxPlayers,
       roundCount: room.roundCount,
@@ -1429,6 +1445,7 @@ export class ArenaService implements OnModuleInit, OnModuleDestroy {
       code: room.code,
       hostName: room.hostName,
       level: room.level,
+      mode: 'QUIZ',
       isPublic: room.isPublic,
       maxPlayers: room.maxPlayers,
       roundCount: room.roundCount,

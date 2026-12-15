@@ -10,6 +10,12 @@ export default defineConfig(({ mode }) => {
     throw new Error('VITE_API_URL is required for an Android build');
   }
 
+  if (mode === 'android' && !env.VITE_PUBLIC_APP_URL?.trim()) {
+    throw new Error(
+      'VITE_PUBLIC_APP_URL is required for an Android build (public web URL for shared links)',
+    );
+  }
+
   return {
     plugins: [react(), tailwindcss()],
     resolve: {

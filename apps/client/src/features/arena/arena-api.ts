@@ -29,18 +29,20 @@ export function useArenaRoomPreview(code: string | undefined) {
   });
 }
 
-export function useArenaLeaderboard(scope: 'all' | 'week') {
+export function useArenaLeaderboard(scope: 'all' | 'week', enabled = true) {
   return useQuery({
     queryKey: [...arenaKey, 'leaderboard', scope],
     queryFn: () =>
       authorizedRequest<LeaderboardResult>(`/arena/leaderboard?scope=${scope}`),
+    enabled,
   });
 }
 
-export function useArenaHistory() {
+export function useArenaHistory(enabled = true) {
   return useQuery({
     queryKey: [...arenaKey, 'history'],
     queryFn: () => authorizedRequest<ArenaHistoryEntry[]>('/arena/history'),
+    enabled,
   });
 }
 
@@ -60,6 +62,56 @@ export function useCreateArenaRoom() {
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: [...arenaKey, 'rooms'] });
+    },
+  });
+}
+
+export function useOpenSpeakingRooms() {
+  return useQuery({
+    queryKey: [...arenaKey, 'speaking', 'rooms'],
+    queryFn: () => authorizedRequest<RoomSummary[]>('/arena/speaking/rooms'),
+    refetchInterval: 8_000,
+  });
+}
+
+export function useSpeakingLeaderboard(scope: 'all' | 'week', enabled = true) {
+  return useQuery({
+    queryKey: [...arenaKey, 'speaking', 'leaderboard', scope],
+    queryFn: () =>
+      authorizedRequest<LeaderboardResult>(
+        `/arena/speaking/leaderboard?scope=${scope}`,
+      ),
+    enabled,
+  });
+}
+
+export function useSpeakingHistory(enabled = true) {
+  return useQuery({
+    queryKey: [...arenaKey, 'speaking', 'history'],
+    queryFn: () => authorizedRequest<ArenaHistoryEntry[]>('/arena/speaking/history'),
+    enabled,
+  });
+}
+
+export function useCreateSpeakingRoom() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: {
+      level: string;
+      isPublic: boolean;
+      maxPlayers: number;
+      roundCount: number;
+    }) =>
+      authorizedRequest<CreateRoomResult>('/arena/speaking/rooms', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: [...arenaKey, 'rooms'] });
+      await queryClient.invalidateQueries({
+        queryKey: [...arenaKey, 'speaking', 'rooms'],
+      });
     },
   });
 }

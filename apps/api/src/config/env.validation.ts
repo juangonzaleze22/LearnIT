@@ -142,6 +142,16 @@ class EnvironmentVariables {
   @Min(2)
   @Max(8)
   ARENA_MAX_PLAYERS = 8;
+
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(2)
+  @Max(4)
+  SPEAKING_ARENA_MAX_PLAYERS = 4;
+
+  @IsOptional()
+  @IsString()
+  SPEAKING_AUDIO_DIR?: string;
 }
 
 export function validateEnvironment(config: Record<string, unknown>) {

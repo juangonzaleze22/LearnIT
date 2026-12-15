@@ -15,6 +15,7 @@ import { LearningPathPage } from '@/pages/learning-path-page';
 import { LessonPage } from '@/pages/lesson-page';
 import { LibraryPage } from '@/pages/library-page';
 import { LibraryTopicPage } from '@/pages/library-topic-page';
+import { NotFoundPage } from '@/pages/not-found-page';
 import { PlacementPage } from '@/pages/placement-page';
 import { ProfilePage } from '@/pages/profile-page';
 import { ReviewPage } from '@/pages/review-page';
@@ -104,12 +105,21 @@ export function App() {
                   path="/app/arena/room/:code"
                   element={<LazyPage><ArenaRoomPage /></LazyPage>}
                 />
+                <Route
+                  path="/app/arena/speaking"
+                  element={<Navigate to="/app/arena" replace />}
+                />
+                <Route
+                  path="/app/arena/speaking/ranking"
+                  element={<Navigate to="/app/arena/ranking?mode=speaking" replace />}
+                />
                   <Route path="/app/review" element={<ReviewPage />} />
                   <Route path="/app/profile" element={<ProfilePage />} />
+                  <Route path="/app/*" element={<NotFoundPage variant="app" />} />
                 </Route>
               </Route>
 
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </BrowserRouter>
         </AuthProvider>

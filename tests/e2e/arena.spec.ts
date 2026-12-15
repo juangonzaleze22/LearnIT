@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { dismissOnboarding } from './onboarding';
+
 function uniqueEmail(projectName: string, suffix: string): string {
   const random = Math.random().toString(36).slice(2, 10);
   return `${suffix}.${projectName}.${Date.now()}.${random}@learnit.test`;
@@ -12,8 +14,9 @@ async function register(page: Page, name: string, email: string) {
   await page.getByLabel('Contraseña', { exact: true }).fill('correct-horse-battery');
   await page.getByLabel('Repite la contraseña').fill('correct-horse-battery');
   await page.getByRole('button', { name: 'Crear mi cuenta' }).click();
-  await expect(page.getByRole('heading', { name: `Hola, ${name}.` })).toBeVisible();
   await expect(page).toHaveURL(/\/app$/);
+  await dismissOnboarding(page);
+  await expect(page.getByRole('heading', { name: `Hola, ${name}.` })).toBeVisible();
 }
 
 async function createRoom(page: Page, level: string): Promise<string> {

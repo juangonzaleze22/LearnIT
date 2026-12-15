@@ -5,12 +5,14 @@ import {
   Clock3,
   Languages,
   MessageCircle,
+  RotateCcw,
   Sparkles,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { ErrorState } from '@/components/error-state';
+import { MobileBackButton } from '@/components/mobile-back-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -104,14 +106,28 @@ export function SceneDetailPage() {
 
   if (scene.isError) {
     return (
-      <Alert variant="destructive">
-        <AlertTitle>No pudimos abrir esta escena</AlertTitle>
-        <AlertDescription>
-          {scene.error instanceof ApiError
+      <ErrorState
+        title="No pudimos abrir esta escena"
+        description={
+          scene.error instanceof ApiError
             ? scene.error.message
-            : 'Puede que ya no esté disponible.'}
-        </AlertDescription>
-      </Alert>
+            : 'Revisa tu conexión o vuelve a la lista de escenas.'
+        }
+        action={
+          <Button type="button" onClick={() => void scene.refetch()}>
+            <RotateCcw aria-hidden="true" />
+            Reintentar
+          </Button>
+        }
+        secondaryAction={
+          <Button asChild variant="outline">
+            <Link to="/app/scenes">
+              <ArrowLeft aria-hidden="true" />
+              Volver a escenas
+            </Link>
+          </Button>
+        }
+      />
     );
   }
 
@@ -125,10 +141,11 @@ export function SceneDetailPage() {
 
   return (
     <div className="space-y-6">
+      <MobileBackButton to="/app/scenes" label="Volver a todas las escenas" />
       <div>
         <Link
           to="/app/scenes"
-          className="inline-flex items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
+          className="hidden items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           Todas las escenas

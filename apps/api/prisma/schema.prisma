@@ -68,6 +68,11 @@ enum ArenaRoomStatus {
   CLOSED
 }
 
+enum ArenaGameMode {
+  QUIZ
+  SPEAK_REPEAT
+}
+
 enum ArenaMatchStatus {
   LIVE
   FINISHED
@@ -107,6 +112,7 @@ model User {
   arenaRooms        ArenaRoom[]            @relation("ArenaRoomHost")
   arenaMatches      ArenaParticipant[]
   arenaStat         ArenaStat?
+  speakingArenaStat SpeakingArenaStat?
 
   @@map("users")
 }
@@ -505,6 +511,7 @@ model ArenaRoom {
   code       String          @unique @db.VarChar(8)
   hostId     String          @map("host_id") @db.Uuid
   level      CefrLevel
+  mode       ArenaGameMode   @default(QUIZ)
   isPublic   Boolean         @default(true) @map("is_public")
   maxPlayers Int             @default(8) @map("max_players")
   roundCount Int             @default(10) @map("round_count")
@@ -516,6 +523,7 @@ model ArenaRoom {
   matches    ArenaMatch[]
 
   @@index([status, isPublic])
+  @@index([mode, status, isPublic])
   @@index([createdAt])
   @@map("arena_rooms")
 }
@@ -585,4 +593,38 @@ model GameQuestion {
   @@index([cefrLevel, format, isActive])
   @@index([format, isActive])
   @@map("game_questions")
+}
+
+model SpeakingPrompt {
+  id             String   @id @default(uuid()) @db.Uuid
+  code           String   @unique @db.VarChar(120)
+  cefrLevel      CefrLevel @map("cefr_level")
+  difficulty     Float    @default(1)
+  topic          String   @db.VarChar(120)
+  topicEs        String   @map("topic_es") @db.VarChar(160)
+  contextSpeaker String   @map("context_speaker") @db.VarChar(80)
+  contextEn      String   @map("context_en") @db.Text
+  contextEs      String   @map("context_es") @db.Text
+  speaker        String   @db.VarChar(80)
+  targetEn       String   @map("target_en") @db.Text
+  translationEs  String   @map("translation_es") @db.Text
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([cefrLevel, isActive])
+  @@map("speaking_prompts")
+}
+
+model SpeakingArenaStat {
+  userId      String   @id @map("user_id") @db.Uuid
+  totalPoints Int      @default(0) @map("total_points")
+  gamesPlayed Int      @default(0) @map("games_played")
+  wins        Int      @default(0)
+  podiums     Int      @default(0)
+  bestScore   Int      @default(0) @map("best_score")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([totalPoints(sort: Desc)])
+  @@map("speaking_arena_stats")
 }

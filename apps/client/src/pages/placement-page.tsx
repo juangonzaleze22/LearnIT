@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  RotateCcw,
   Sparkles,
   Target,
   X,
@@ -13,6 +14,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
+import { ErrorState } from '@/components/error-state';
+import { MobileBackButton } from '@/components/mobile-back-button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -117,9 +120,10 @@ export function PlacementPage() {
   if (stage === 'intro' || stage === 'loading') {
     return (
       <div className="mx-auto max-w-2xl">
+        <MobileBackButton to="/app" label="Volver a tu espacio" />
         <Link
           to="/app"
-          className="inline-flex items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
+          className="hidden items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           Volver a tu espacio
@@ -184,9 +188,10 @@ export function PlacementPage() {
   if (stage === 'result' && result) {
     return (
       <div className="mx-auto max-w-2xl">
+        <MobileBackButton to="/app" label="Volver a tu espacio" />
         <Link
           to="/app"
-          className="inline-flex items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
+          className="hidden items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           Volver a tu espacio
@@ -233,10 +238,21 @@ export function PlacementPage() {
   if (!item) {
     return (
       <div className="mx-auto max-w-lg">
-        <Alert variant="destructive">
-          <AlertTitle>No pudimos cargar la pregunta</AlertTitle>
-          <AlertDescription>Vuelve a iniciar el diagnóstico.</AlertDescription>
-        </Alert>
+        <ErrorState
+          title="No pudimos cargar la pregunta"
+          description="Revisa tu conexión o vuelve a iniciar el diagnóstico."
+          action={
+            <Button type="button" onClick={() => void handleStart()}>
+              <RotateCcw aria-hidden="true" />
+              Repetir diagnóstico
+            </Button>
+          }
+          secondaryAction={
+            <Button asChild variant="outline">
+              <Link to="/app">Volver a mi espacio</Link>
+            </Button>
+          }
+        />
       </div>
     );
   }
@@ -245,6 +261,7 @@ export function PlacementPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
+      <MobileBackButton to="/app" label="Salir del diagnóstico" />
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="secondary">
@@ -253,7 +270,12 @@ export function PlacementPage() {
           </Badge>
           <span className="text-xs font-semibold text-muted-foreground">{item.skill}</span>
         </div>
-        <Button asChild variant="ghost" size="icon" className="rounded-full">
+        <Button
+          asChild
+          variant="ghost"
+          size="icon"
+          className="hidden rounded-full sm:inline-flex"
+        >
           <Link to="/app" aria-label="Salir del diagnóstico">
             <X aria-hidden="true" />
           </Link>

@@ -4,6 +4,7 @@ import {
   Image as ImageIcon,
   ListOrdered,
   ListChecks,
+  Mic,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -52,5 +53,11 @@ export const FORMAT_META: Record<GameFormat, FormatMeta> = {
     shortLabel: 'Parejas',
     icon: ListChecks,
     chipClass: 'bg-violet-100 text-violet-700',
+  },
+  SPEAK_REPEAT: {
+    label: 'Escucha y repite',
+    shortLabel: 'Speaking',
+    icon: Mic,
+    chipClass: 'bg-fuchsia-100 text-fuchsia-700',
   },
 };
