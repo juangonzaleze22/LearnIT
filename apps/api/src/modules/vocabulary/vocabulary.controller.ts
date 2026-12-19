@@ -17,10 +17,10 @@ export class VocabularyController {
   constructor(private readonly vocabularyService: VocabularyService) {}
 
   @Post('lookup')
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @ApiOperation({ summary: 'Traduce y explica una palabra en contexto' })
-  lookup(@Body() dto: LookupWordDto) {
-    return this.vocabularyService.lookup(dto);
+  lookup(@CurrentUser() user: AuthenticatedPrincipal, @Body() dto: LookupWordDto) {
+    return this.vocabularyService.lookup(user.id, dto);
   }
 
   @Get('saved')
@@ -30,6 +30,7 @@ export class VocabularyController {
   }
 
   @Post('saved')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @ApiOperation({ summary: 'Guarda una palabra para estudiarla después' })
   save(@CurrentUser() user: AuthenticatedPrincipal, @Body() dto: SaveWordDto) {
     return this.vocabularyService.save(user.id, dto);

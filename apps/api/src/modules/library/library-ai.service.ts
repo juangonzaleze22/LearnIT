@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { ActivityFormat, ActivityType } from '@prisma/client';
 import type { Prisma } from '@prisma/client';
 
+import { UsageQuotaService } from '../../common/usage/usage-quota.service';
 import {
   buildChoiceReviewContent,
   gradeExercise,
@@ -39,6 +40,7 @@ export class LibraryAiService {
     private readonly streak: StreakService,
     private readonly gemini: GeminiService,
     private readonly config: ConfigService,
+    private readonly usage: UsageQuotaService,
   ) {}
 
   async askTutor(userId: string, slug: string, question: string) {
@@ -51,10 +53,12 @@ export class LibraryAiService {
 
     if (this.isMockMode()) {
       return {
-        answerEs: `En el tema «${topic.title}»: ${topic.summary} Revisa los ejemplos y vuelve a preguntar si algo no queda claro.`,
+        answerEs: `En el tema “${topic.title}”: ${topic.summary} Revisa los ejemplos y vuelve a preguntar si algo no queda claro.`,
         examples,
       };
     }
+
+    this.usage.consume(userId, { aiCalls: 1 });
 
     const response = await this.gemini.explainLibraryTopic({
       ...this.topicContext(topic, content),
@@ -75,6 +79,10 @@ export class LibraryAiService {
     await this.prisma.libraryAiQuiz.deleteMany({
       where: { userId, expiresAt: { lt: now } },
     });
+
+    if (!this.isMockMode()) {
+      this.usage.consume(userId, { aiCalls: 1 });
+    }
 
     const questions = this.isMockMode()
       ? this.mockQuizQuestions(topic.questions, topic.category)

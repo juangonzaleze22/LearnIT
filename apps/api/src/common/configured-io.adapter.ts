@@ -17,7 +17,7 @@ export class ConfiguredIoAdapter extends IoAdapter {
         origin: this.allowedOrigins,
         credentials: true,
       },
-      maxHttpBufferSize: 1_000_000,
+      maxHttpBufferSize: 2_100_000,
     }) as Server;
   }
 }

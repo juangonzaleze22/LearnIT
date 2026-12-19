@@ -152,6 +152,55 @@ class EnvironmentVariables {
   @IsOptional()
   @IsString()
   SPEAKING_AUDIO_DIR?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(0)
+  @Max(5)
+  TRUST_PROXY?: number;
+
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(1)
+  @Max(5000)
+  THROTTLE_DEFAULT_LIMIT = 180;
+
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  THROTTLE_LIMIT_MULTIPLIER = 1;
+
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(0)
+  @Max(120)
+  LOGIN_MAX_FAILURES = 5;
+
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(1)
+  @Max(120)
+  LOGIN_LOCK_MINUTES = 15;
+
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(1)
+  @Max(10000)
+  AI_DAILY_CALL_LIMIT = 150;
+
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(1)
+  @Max(10000000)
+  TTS_DAILY_CHAR_LIMIT = 30000;
+
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(1)
+  @Max(86400)
+  TRANSCRIBE_DAILY_SECONDS = 1800;
 }
 
 export function validateEnvironment(config: Record<string, unknown>) {

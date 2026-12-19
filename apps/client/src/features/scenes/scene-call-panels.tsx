@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 
 import { formatElapsed, type CallState } from './scene-call-helpers';
 import { AgentSubtitles, WordButtons } from './scene-call-messages';
+import { SCENARIO_CATEGORY_LABELS } from './scenario-categories';
 import type {
   SceneSessionStart,
   SceneTurn,
@@ -89,7 +90,7 @@ export function CallHeader({
             {session.agentName}
           </p>
           <p className="truncate text-xs font-semibold text-muted-foreground">
-            {session.seriesTitle} · {session.agentRole}
+            {SCENARIO_CATEGORY_LABELS[session.category]} · {session.agentRole}
           </p>
         </div>
         <Badge

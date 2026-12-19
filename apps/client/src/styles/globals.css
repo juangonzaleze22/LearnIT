@@ -326,7 +326,8 @@
     padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   }
 
-  .library-sheet {
+  .library-sheet,
+  .scenes-sheet {
     --background: #fff8f0;
     --color: #241e4e;
     --border-radius: 1.5rem 1.5rem 0 0;
@@ -337,17 +338,20 @@
     font-family: var(--font-sans);
   }
 
-  .dark .library-sheet {
+  .dark .library-sheet,
+  .dark .scenes-sheet {
     --background: #151129;
     --color: #f5f0ff;
   }
 
-  .library-sheet-content {
+  .library-sheet-content,
+  .scenes-sheet-content {
     --background: #fff8f0;
     --color: #241e4e;
   }
 
-  .dark .library-sheet-content {
+  .dark .library-sheet-content,
+  .dark .scenes-sheet-content {
     --background: #151129;
     --color: #f5f0ff;
   }

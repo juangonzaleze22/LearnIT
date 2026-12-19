@@ -11,9 +11,16 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import type { Server, Socket } from 'socket.io';
 
+import { WsRateLimitService } from '../../common/websocket/ws-rate-limit.service';
 import type { AccessTokenPayload, AuthenticatedPrincipal } from '../auth/auth.types';
 import { ArenaException, type ArenaErrorPayload } from '../arena/arena.types';
 import { SpeakingArenaService } from './speaking-arena.service';
+
+const MAX_CONNECTIONS_PER_USER = 3;
+const EVENT_LIMIT = 30;
+const EVENT_WINDOW_MS = 10_000;
+const SUBMIT_LIMIT = 10;
+const SUBMIT_WINDOW_MS = 60_000;
 
 interface SpeakingSocketData {
   user?: AuthenticatedPrincipal;
@@ -31,6 +38,7 @@ export class SpeakingArenaGateway
   constructor(
     private readonly jwtService: JwtService,
     private readonly speakingArenaService: SpeakingArenaService,
+    private readonly wsLimits: WsRateLimitService,
   ) {}
 
   afterInit(): void {
@@ -70,6 +78,21 @@ export class SpeakingArenaGateway
         throw new Error('invalid token');
       }
 
+      if (
+        !this.wsLimits.registerConnection(
+          payload.sub,
+          client.id,
+          MAX_CONNECTIONS_PER_USER,
+        )
+      ) {
+        client.emit('arena:error', {
+          code: 'TOO_MANY_CONNECTIONS',
+          message: 'Tienes demasiadas conexiones abiertas. Cierra otra pestaña.',
+        } satisfies ArenaErrorPayload);
+        client.disconnect(true);
+        return;
+      }
+
       client.data.user = { id: payload.sub, email: payload.email };
       await client.join(`user:${payload.sub}`);
     } catch {
@@ -82,6 +105,12 @@ export class SpeakingArenaGateway
   }
 
   async handleDisconnect(client: SpeakingSocket): Promise<void> {
+    const user = client.data.user;
+
+    if (user) {
+      this.wsLimits.unregisterConnection(user.id, client.id);
+    }
+
     await this.speakingArenaService.disconnect(client.id);
   }
 
@@ -92,6 +121,7 @@ export class SpeakingArenaGateway
   ): Promise<{ ok: true; snapshot: unknown } | { ok: false; code: string; message: string }> {
     try {
       const user = this.requireUser(client);
+      this.assertRate(user.id);
       const code = this.requireCode(body?.code);
       const snapshot = await this.speakingArenaService.join(code, user.id, client.id);
       await client.join(`arena:${code}`);
@@ -109,6 +139,7 @@ export class SpeakingArenaGateway
   ): Promise<{ ok: true; snapshot: unknown } | { ok: false; code: string; message: string }> {
     try {
       const user = this.requireUser(client);
+      this.assertRate(user.id);
       const code = this.requireCode(body?.code);
       const snapshot = await this.speakingArenaService.setReady(
         code,
@@ -128,6 +159,7 @@ export class SpeakingArenaGateway
   ): Promise<{ ok: true; snapshot: unknown } | { ok: false; code: string; message: string }> {
     try {
       const user = this.requireUser(client);
+      this.assertRate(user.id);
       const code = this.requireCode(body?.code);
       const snapshot = await this.speakingArenaService.start(user.id, code);
       return { ok: true, snapshot };
@@ -143,6 +175,7 @@ export class SpeakingArenaGateway
   ): Promise<{ ok: true } | { ok: false; code: string; message: string }> {
     try {
       const user = this.requireUser(client);
+      this.assertRate(user.id);
       const code = this.requireCode(body?.code);
       await this.speakingArenaService.leave(code, user.id);
       await client.leave(`arena:${code}`);
@@ -159,6 +192,7 @@ export class SpeakingArenaGateway
   ): Promise<{ ok: true } | { ok: false; code: string; message: string }> {
     try {
       const user = this.requireUser(client);
+      this.assertRate(user.id);
       const code = this.requireCode(body?.code);
       const targetUserId =
         typeof body?.userId === 'string' ? body.userId.trim() : '';
@@ -181,6 +215,7 @@ export class SpeakingArenaGateway
   ): Promise<{ ok: true; snapshot: unknown } | { ok: false; code: string; message: string }> {
     try {
       const user = this.requireUser(client);
+      this.assertRate(user.id);
       const code = this.requireCode(body?.code);
       const snapshot = await this.speakingArenaService.rematch(user.id, code);
       return { ok: true, snapshot };
@@ -204,6 +239,8 @@ export class SpeakingArenaGateway
   > {
     try {
       const user = this.requireUser(client);
+      this.assertRate(user.id);
+      this.assertSubmitRate(user.id);
       const roundId =
         typeof body?.roundId === 'string' ? body.roundId.trim() : '';
 
@@ -221,6 +258,36 @@ export class SpeakingArenaGateway
       return { ok: true, responseMs: result.responseMs };
     } catch (error) {
       return this.fail(client, error);
+    }
+  }
+
+  private assertRate(userId: string): void {
+    const decision = this.wsLimits.consume(
+      `speaking-arena:event:${userId}`,
+      EVENT_LIMIT,
+      EVENT_WINDOW_MS,
+    );
+
+    if (!decision.allowed) {
+      throw new ArenaException(
+        'RATE_LIMITED',
+        'Demasiadas acciones seguidas. Espera un momento.',
+      );
+    }
+  }
+
+  private assertSubmitRate(userId: string): void {
+    const decision = this.wsLimits.consume(
+      `speaking-arena:submit:${userId}`,
+      SUBMIT_LIMIT,
+      SUBMIT_WINDOW_MS,
+    );
+
+    if (!decision.allowed) {
+      throw new ArenaException(
+        'RATE_LIMITED',
+        'Demasiados envíos seguidos. Espera un momento.',
+      );
     }
   }
 

@@ -1,8 +1,11 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 
+import { AppThrottlerGuard } from './common/security/app-throttler.guard';
+import { UsageModule } from './common/usage/usage.module';
+import { WsRateLimitModule } from './common/websocket/ws-rate-limit.module';
 import { validateEnvironment } from './config/env.validation';
 import { ArenaModule } from './modules/arena/arena.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -27,13 +30,23 @@ import { PrismaModule } from './prisma/prisma.module';
       envFilePath: ['.env'],
       validate: validateEnvironment,
     }),
-    ThrottlerModule.forRoot([
-      {
-        name: 'default',
-        ttl: 60_000,
-        limit: 120,
-      },
-    ]),
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => [
+        {
+          name: 'default',
+          ttl: 60_000,
+          limit: config.get<number>('THROTTLE_DEFAULT_LIMIT', 180),
+        },
+        {
+          name: 'hourly',
+          ttl: 60 * 60 * 1000,
+          limit: 100_000,
+        },
+      ],
+    }),
+    UsageModule,
+    WsRateLimitModule,
     PrismaModule,
     SecurityModule,
     UsersModule,
@@ -52,7 +65,7 @@ import { PrismaModule } from './prisma/prisma.module';
   providers: [
     {
       provide: APP_GUARD,
-      useClass: ThrottlerGuard,
+      useClass: AppThrottlerGuard,
     },
   ],
 })

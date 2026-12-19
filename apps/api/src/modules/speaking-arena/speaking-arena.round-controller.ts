@@ -170,6 +170,7 @@ export class SpeakingArenaRoundController {
         audio,
         mimeType,
         round.content.targetEn,
+        userId,
       );
       assessment = assessSpeaking(round.content.targetEn, transcript);
     } catch (error) {

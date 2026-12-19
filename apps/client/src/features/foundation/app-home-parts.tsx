@@ -232,9 +232,9 @@ export function ModulesSection({ state }: { state: AppHomeState }) {
         />
         <ModuleCard
           to="/app/scenes"
-          title="Escenas"
+          title="Escenarios"
           subtitle="Habla sin miedo"
-          meta="Conversación con voz"
+          meta="Llamadas por nivel"
           tone="mint"
           art="/art/hero/scenes.png"
         />

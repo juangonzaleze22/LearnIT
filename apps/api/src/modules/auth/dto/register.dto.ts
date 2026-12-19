@@ -18,9 +18,9 @@ export class RegisterDto {
   @MaxLength(80)
   displayName!: string;
 
-  @ApiProperty({ minLength: 6, maxLength: 128 })
+  @ApiProperty({ minLength: 8, maxLength: 128 })
   @IsString()
-  @MinLength(6)
+  @MinLength(8)
   @MaxLength(128)
   password!: string;
 }

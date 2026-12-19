@@ -61,7 +61,7 @@ describe('HomePage', () => {
 
     for (const heading of [
       'De entender inglés a hablarlo, sin saltarte pasos.',
-      'Mira una escena. Después, háblala.',
+      'Elige una situación. Después, háblala.',
       'Tu guía de inglés, tema por tema.',
       'Aprende compitiendo. Sube en la liga.',
       'Todo lo que avanzas, a la vista.',

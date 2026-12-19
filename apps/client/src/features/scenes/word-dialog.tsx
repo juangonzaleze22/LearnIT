@@ -110,7 +110,7 @@ export function WordDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{term}</DialogTitle>
-          <DialogDescription>Palabra en el contexto de la escena</DialogDescription>
+          <DialogDescription>Palabra útil para tu llamada</DialogDescription>
         </DialogHeader>
 
         {lookup.isPending ? (

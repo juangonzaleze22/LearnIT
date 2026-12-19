@@ -1,9 +1,9 @@
 import {
   BookOpen,
-  Clapperboard,
   Gamepad2,
   Home,
   LogOut,
+  PhoneCall,
   RotateCcw,
   Route,
 } from 'lucide-react';
@@ -22,7 +22,7 @@ const navigation = [
   { to: '/app', label: 'Inicio', icon: Home, end: true },
   { to: '/app/learn', label: 'Ruta', icon: Route, end: false },
   { to: '/app/library', label: 'Biblioteca', icon: BookOpen, end: false },
-  { to: '/app/scenes', label: 'Escenas', icon: Clapperboard, end: false },
+  { to: '/app/scenes', label: 'Escenarios', icon: PhoneCall, end: false },
   { to: '/app/arena', label: 'Arena', icon: Gamepad2, end: false },
   { to: '/app/review', label: 'Repaso', icon: RotateCcw, end: false },
 ];

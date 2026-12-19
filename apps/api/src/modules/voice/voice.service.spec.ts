@@ -30,14 +30,18 @@ function buildService(values: Record<string, string> = {}) {
   const cartesia = {
     synthesize: jest.fn((text: string) => Promise.resolve(speechFor(text))),
   };
+  const usage = {
+    consume: jest.fn(),
+  };
   const service = new VoiceService(
     {} as never,
     geminiTts as never,
     cartesia as never,
     config as never,
+    usage as never,
   );
 
-  return { service, geminiTts, cartesia };
+  return { service, geminiTts, cartesia, usage };
 }
 
 describe('VoiceService TTS cache', () => {

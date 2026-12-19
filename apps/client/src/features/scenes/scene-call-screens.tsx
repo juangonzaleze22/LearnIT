@@ -33,8 +33,8 @@ export function SceneCallLoading() {
 export function SceneCallErrorView({ onRetry }: { onRetry: () => void }) {
   return (
     <ErrorState
-      title="No pudimos abrir esta escena"
-      description="Revisa tu conexión o vuelve a la lista de escenas e inténtalo de nuevo."
+      title="No pudimos abrir este escenario"
+      description="Revisa tu conexión o vuelve a la lista de escenarios e inténtalo de nuevo."
       action={
         <Button type="button" onClick={onRetry}>
           <RotateCcw aria-hidden="true" />
@@ -43,7 +43,7 @@ export function SceneCallErrorView({ onRetry }: { onRetry: () => void }) {
       }
       secondaryAction={
         <Button asChild variant="outline">
-          <Link to="/app/scenes">Volver a escenas</Link>
+          <Link to="/app/scenes">Volver a escenarios</Link>
         </Button>
       }
     />
@@ -63,13 +63,13 @@ export function IncomingCallCard({
 }) {
   return (
     <div className="mx-auto max-w-lg">
-      <MobileBackButton to={`/app/scenes/${scene.id}`} label="Volver a la escena" />
+      <MobileBackButton to={`/app/scenes/${scene.id}`} label="Volver al escenario" />
       <Link
         to={`/app/scenes/${scene.id}`}
         className="hidden items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
       >
         <ArrowLeft className="size-3.5" aria-hidden="true" />
-        Volver a la escena
+        Volver al escenario
       </Link>
 
       <Card className="scene-surface mt-6 overflow-hidden border-white/10 py-0 text-center text-white">
@@ -193,13 +193,13 @@ export function EndCallSummary({
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <MobileBackButton to={`/app/scenes/${session.sceneId}`} label="Volver a la escena" />
+      <MobileBackButton to={`/app/scenes/${session.sceneId}`} label="Volver al escenario" />
       <Link
         to={`/app/scenes/${session.sceneId}`}
         className="hidden items-center gap-2 rounded-full py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
       >
         <ArrowLeft className="size-3.5" aria-hidden="true" />
-        Volver a la escena
+        Volver al escenario
       </Link>
       <Card className="border-primary/15 py-0 text-center">
         <CardContent className="p-7 sm:p-9">
@@ -224,7 +224,7 @@ export function EndCallSummary({
           Repetir llamada
         </Button>
         <Button asChild size="lg" variant="outline">
-          <Link to="/app/scenes">Explorar escenas</Link>
+          <Link to="/app/scenes">Explorar escenarios</Link>
         </Button>
       </div>
     </div>

@@ -4,7 +4,6 @@ import {
   CefrLevel,
   Prisma,
   PrismaClient,
-  SceneRightsStatus,
 } from '@prisma/client';
 
 import { a1CategoryUnits } from './seed/content/a1';
@@ -18,6 +17,7 @@ import { b2CategoryUnits } from './seed/content/b2';
 import { seedArenaQuestions } from './seed/arena-questions';
 import { c1CategoryUnits } from './seed/content/c1';
 import { seedLibrary } from './seed/library';
+import { seedScenarios } from './seed/scenarios/index';
 import { seedSpeakingPrompts } from './seed/speaking-prompts';
 
 const prisma = new PrismaClient();
@@ -72,7 +72,7 @@ const curriculum: SectionSeed[] = [
     slug: 'a1-first-steps',
     title: 'Primeros pasos',
     subtitle: 'Rompe el hielo',
-    description: 'Las frases que necesitas para presentarte y empezar una conversación sencilla.',
+    description: 'Las frases que necesitas para presentarte y empezar una conversaciÃ³n sencilla.',
     cefrLevel: CefrLevel.A1,
     units: [
       {
@@ -88,14 +88,14 @@ const curriculum: SectionSeed[] = [
   {
     slug: 'a2-everyday-life',
     title: 'Vida cotidiana',
-    subtitle: 'Cuenta tu día',
-    description: 'Rutinas, planes y situaciones cotidianas con estructuras más naturales.',
+    subtitle: 'Cuenta tu dÃ­a',
+    description: 'Rutinas, planes y situaciones cotidianas con estructuras mÃ¡s naturales.',
     cefrLevel: CefrLevel.A2,
     units: [
       {
         slug: 'a2-u1-routines',
         title: 'Rutinas y planes',
-        description: 'Habla de lo que haces normalmente y de lo que viene después.',
+        description: 'Habla de lo que haces normalmente y de lo que viene despuÃ©s.',
         category: 'home',
         icon: 'CalendarClock',
         lessons: a2IntroLessons,
@@ -106,7 +106,7 @@ const curriculum: SectionSeed[] = [
     slug: 'b1-real-conversations',
     title: 'Conversaciones reales',
     subtitle: 'Cuenta y opina',
-    description: 'Conecta ideas, cuenta historias y expresa una opinión con más matiz.',
+    description: 'Conecta ideas, cuenta historias y expresa una opiniÃ³n con mÃ¡s matiz.',
     cefrLevel: CefrLevel.B1,
     units: [
       {
@@ -121,9 +121,9 @@ const curriculum: SectionSeed[] = [
   },
   {
     slug: 'b2-nuance-opinion',
-    title: 'Matices y opinión',
+    title: 'Matices y opiniÃ³n',
     subtitle: 'Di lo que piensas',
-    description: 'Estructuras avanzadas, registro y lectura de intención para conversaciones exigentes.',
+    description: 'Estructuras avanzadas, registro y lectura de intenciÃ³n para conversaciones exigentes.',
     cefrLevel: CefrLevel.B2,
     units: [
       {
@@ -139,9 +139,9 @@ const curriculum: SectionSeed[] = [
   {
     slug: 'c1-mastery',
     title: 'Dominio y matiz',
-    subtitle: 'Precisión real',
+    subtitle: 'PrecisiÃ³n real',
     description:
-      'Registro fino, argumentación y lectura de intención para conversaciones exigentes.',
+      'Registro fino, argumentaciÃ³n y lectura de intenciÃ³n para conversaciones exigentes.',
     cefrLevel: CefrLevel.C1,
     units: [],
   },
@@ -199,7 +199,7 @@ const placementItems = [
     skill: 'grammar',
     cefrLevel: CefrLevel.A1,
     difficulty: 1,
-    prompt: 'Elige la opción correcta.',
+    prompt: 'Elige la opciÃ³n correcta.',
     question: 'She ___ my sister.',
     options: [
       { id: 'a', text: 'is' },
@@ -222,7 +222,7 @@ const placementItems = [
       { id: 'c', text: 'See you tomorrow.' },
     ],
     correctOptionId: 'a',
-    explanation: 'Respondemos al estado de ánimo de forma breve y natural.',
+    explanation: 'Respondemos al estado de Ã¡nimo de forma breve y natural.',
   },
   {
     code: 'pv-a1-03',
@@ -237,7 +237,7 @@ const placementItems = [
       { id: 'c', text: 'The question does not say.' },
     ],
     correctOptionId: 'a',
-    explanation: 'La información aparece directamente en la frase.',
+    explanation: 'La informaciÃ³n aparece directamente en la frase.',
   },
   {
     code: 'pv-a2-01',
@@ -259,7 +259,7 @@ const placementItems = [
     skill: 'vocabulary',
     cefrLevel: CefrLevel.A2,
     difficulty: 2.1,
-    prompt: 'Elige la colocación correcta.',
+    prompt: 'Elige la colocaciÃ³n correcta.',
     question: 'We need to ___ a decision.',
     options: [
       { id: 'a', text: 'make' },
@@ -267,7 +267,7 @@ const placementItems = [
       { id: 'c', text: 'take' },
     ],
     correctOptionId: 'a',
-    explanation: 'En inglés se dice "make a decision".',
+    explanation: 'En inglÃ©s se dice "make a decision".',
   },
   {
     code: 'pv-a2-03',
@@ -298,7 +298,7 @@ const placementItems = [
       { id: 'c', text: 'would have' },
     ],
     correctOptionId: 'a',
-    explanation: 'El segundo condicional usa pasado en la condición.',
+    explanation: 'El segundo condicional usa pasado en la condiciÃ³n.',
   },
   {
     code: 'pv-b1-02',
@@ -329,7 +329,7 @@ const placementItems = [
       { id: 'c', text: 'The restaurant was empty.' },
     ],
     correctOptionId: 'a',
-    explanation: '"Remained attentive" indica que el servicio siguió siendo bueno.',
+    explanation: '"Remained attentive" indica que el servicio siguiÃ³ siendo bueno.',
   },
   {
     code: 'pv-b2-01',
@@ -344,14 +344,14 @@ const placementItems = [
       { id: 'c', text: 'she did meet' },
     ],
     correctOptionId: 'a',
-    explanation: 'La inversión es obligatoria después de "Not only" al inicio.',
+    explanation: 'La inversiÃ³n es obligatoria despuÃ©s de "Not only" al inicio.',
   },
   {
     code: 'pv-b2-02',
     skill: 'vocabulary',
     cefrLevel: CefrLevel.B2,
     difficulty: 4.1,
-    prompt: 'Elige la combinación natural.',
+    prompt: 'Elige la combinaciÃ³n natural.',
     question: 'The proposal was met with ___ skepticism.',
     options: [
       { id: 'a', text: 'widespread' },
@@ -359,7 +359,7 @@ const placementItems = [
       { id: 'c', text: 'large' },
     ],
     correctOptionId: 'a',
-    explanation: '"Widespread skepticism" es una colocación habitual.',
+    explanation: '"Widespread skepticism" es una colocaciÃ³n habitual.',
   },
   {
     code: 'pv-b2-03',
@@ -375,7 +375,7 @@ const placementItems = [
       { id: 'c', text: 'Comic and informal.' },
     ],
     correctOptionId: 'a',
-    explanation: 'Reconoce la promesa, pero cuestiona la implementación y el impacto.',
+    explanation: 'Reconoce la promesa, pero cuestiona la implementaciÃ³n y el impacto.',
   },
 ];
 
@@ -438,7 +438,7 @@ const extraPlacementItems = [
       { id: 'c', text: 'The text does not say.' },
     ],
     correctOptionId: 'b',
-    explanation: 'Le faltan $3, así que no puede comprarlo.',
+    explanation: 'Le faltan $3, asÃ­ que no puede comprarlo.',
   },
   {
     code: 'pv-b1-04',
@@ -460,7 +460,7 @@ const extraPlacementItems = [
     skill: 'vocabulary',
     cefrLevel: CefrLevel.B1,
     difficulty: 3.2,
-    prompt: 'Elige la colocación natural.',
+    prompt: 'Elige la colocaciÃ³n natural.',
     question: 'We need to ___ a solution before Friday.',
     options: [
       { id: 'a', text: 'come up with' },
@@ -468,7 +468,7 @@ const extraPlacementItems = [
       { id: 'c', text: 'get up with' },
     ],
     correctOptionId: 'a',
-    explanation: '"Come up with a solution" significa proponer una solución.',
+    explanation: '"Come up with a solution" significa proponer una soluciÃ³n.',
   },
   {
     code: 'pv-b2-04',
@@ -490,7 +490,7 @@ const extraPlacementItems = [
     skill: 'vocabulary',
     cefrLevel: CefrLevel.B2,
     difficulty: 4.2,
-    prompt: 'Elige la combinación natural.',
+    prompt: 'Elige la combinaciÃ³n natural.',
     question: 'The report was ___ criticized for its lack of evidence.',
     options: [
       { id: 'a', text: 'heavily' },
@@ -498,7 +498,7 @@ const extraPlacementItems = [
       { id: 'c', text: 'hardly' },
     ],
     correctOptionId: 'a',
-    explanation: '"Heavily criticized" es una colocación habitual.',
+    explanation: '"Heavily criticized" es una colocaciÃ³n habitual.',
   },
   {
     code: 'pv-c1-01',
@@ -513,7 +513,7 @@ const extraPlacementItems = [
       { id: 'c', text: 'Scarcely' },
     ],
     correctOptionId: 'a',
-    explanation: '"No sooner ... than" es la correlación correcta; hardly y scarcely van con when.',
+    explanation: '"No sooner ... than" es la correlaciÃ³n correcta; hardly y scarcely van con when.',
   },
   {
     code: 'pv-c1-02',
@@ -535,7 +535,7 @@ const extraPlacementItems = [
     skill: 'reading',
     cefrLevel: CefrLevel.C1,
     difficulty: 5,
-    prompt: 'Lee y elige la implicación correcta.',
+    prompt: 'Lee y elige la implicaciÃ³n correcta.',
     question:
       'The report is ostensibly neutral, yet it relies almost entirely on one lobby group. What does the writer imply?',
     options: [
@@ -544,7 +544,7 @@ const extraPlacementItems = [
       { id: 'c', text: 'The lobby group wrote the report.' },
     ],
     correctOptionId: 'a',
-    explanation: '"Ostensibly" señala que la neutralidad es aparente, no real.',
+    explanation: '"Ostensibly" seÃ±ala que la neutralidad es aparente, no real.',
   },
   {
     code: 'pv-c1-04',
@@ -566,7 +566,7 @@ const extraPlacementItems = [
     skill: 'vocabulary',
     cefrLevel: CefrLevel.C1,
     difficulty: 5.2,
-    prompt: 'Elige la expresión natural.',
+    prompt: 'Elige la expresiÃ³n natural.',
     question: 'After the scandal, the minister was forced to ___ his earlier remarks.',
     options: [
       { id: 'a', text: 'walk back' },
@@ -574,7 +574,7 @@ const extraPlacementItems = [
       { id: 'c', text: 'walk off' },
     ],
     correctOptionId: 'a',
-    explanation: '"Walk back" significa retractarse o matizar una declaración.',
+    explanation: '"Walk back" significa retractarse o matizar una declaraciÃ³n.',
   },
   {
     code: 'pv-c1-06',
@@ -590,7 +590,7 @@ const extraPlacementItems = [
       { id: 'c', text: 'Neutral and factual' },
     ],
     correctOptionId: 'a',
-    explanation: '"To say the least" y "generous" marcan ironía y crítica.',
+    explanation: '"To say the least" y "generous" marcan ironÃ­a y crÃ­tica.',
   },
 ];
 
@@ -783,1501 +783,12 @@ async function seedPlacementItems() {
     });
   }
 }
-
-const sceneLines = [
-  {
-    speaker: 'Narrator',
-    text: 'Tip Top Trading is one of London’s fastest-growing companies. How are you feeling, Anna?',
-    translationEs: 'Tip Top Trading es una de las empresas de más rápido crecimiento de Londres. ¿Cómo te sientes, Anna?',
-    startMs: 0,
-    endMs: 3000,
-  },
-  {
-    speaker: 'Anna',
-    text: 'Oh, a little nervous, but I really want this job.',
-    translationEs: 'Oh, un poco nerviosa, pero realmente quiero este trabajo.',
-    startMs: 3000,
-    endMs: 7000,
-  },
-  {
-    speaker: 'Colleague',
-    text: "Well, don't worry, Anna. As long as you say the right things, you'll be fine.",
-    translationEs: 'Bueno, no te preocupes, Anna. Si dices las cosas correctas, todo irá bien.',
-    startMs: 7000,
-    endMs: 12000,
-  },
-  {
-    speaker: 'Anna',
-    text: 'The right things? Like what?',
-    translationEs: '¿Las cosas correctas? ¿Como qué?',
-    startMs: 12000,
-    endMs: 15000,
-  },
-  {
-    speaker: 'Colleague',
-    text: 'You need to sell yourself: be confident, not arrogant, and give examples.',
-    translationEs: 'Tienes que venderte: sé segura, no arrogante, y da ejemplos.',
-    startMs: 15000,
-    endMs: 20000,
-  },
-  {
-    speaker: 'Colleague',
-    text: 'Like: “A good example that comes to mind…”, “I’m particularly proud of…”, “Timekeeping is important to me.”',
-    translationEs: 'Por ejemplo: “Un buen ejemplo que me viene a la mente…”, “Estoy especialmente orgullosa de…”, “Para mí es importante ser puntual”.',
-    startMs: 20000,
-    endMs: 28000,
-  },
-  {
-    speaker: 'Anna',
-    text: 'Oh, right, thanks. Perhaps you can come with me?',
-    translationEs: 'Ah, vale, gracias. ¿Quizá puedas venir conmigo?',
-    startMs: 28000,
-    endMs: 31000,
-  },
-  {
-    speaker: 'Colleague',
-    text: 'Sorry, Anna, you are on your own now, but we will be listening in. Good luck!',
-    translationEs: 'Lo siento, Anna, ahora estás sola, pero estaremos escuchando. ¡Buena suerte!',
-    startMs: 31000,
-    endMs: 39000,
-  },
-  {
-    speaker: 'Paul',
-    text: 'Come in. Hello, I’m Paul, the manager of Tip Top Trading. And you must be…?',
-    translationEs: 'Pasa. Hola, soy Paul, el gerente de Tip Top Trading. Y tú debes de ser…?',
-    startMs: 44000,
-    endMs: 50000,
-  },
-  {
-    speaker: 'Anna',
-    text: 'It’s Anna.',
-    translationEs: 'Soy Anna.',
-    startMs: 50000,
-    endMs: 53000,
-  },
-  {
-    speaker: 'Paul',
-    text: 'Yes, very good. Thanks for coming. Now, somewhere in this pile, I’ve got your CV.',
-    translationEs: 'Sí, muy bien. Gracias por venir. Ahora, en algún lugar de esta pila tengo tu currículum.',
-    startMs: 53000,
-    endMs: 59000,
-  },
-  {
-    speaker: 'Anna',
-    text: 'Err, is that it there?',
-    translationEs: 'Eh, ¿está ahí?',
-    startMs: 59000,
-    endMs: 62000,
-  },
-  {
-    speaker: 'Paul',
-    text: 'Oh, yes. Thanks, Hannah. Your qualifications look impressive, but what sales experience can you bring to our company?',
-    translationEs: 'Ah, sí. Gracias, Hannah. Tus cualificaciones parecen impresionantes, pero ¿qué experiencia en ventas puedes aportar a nuestra empresa?',
-    startMs: 62000,
-    endMs: 69000,
-  },
-  {
-    speaker: 'Anna',
-    text: 'I worked in a shop once.',
-    translationEs: 'Trabajé una vez en una tienda.',
-    startMs: 69000,
-    endMs: 72000,
-  },
-  {
-    speaker: 'Coach',
-    text: 'Ohh, Anna! Sell yourself. Give a good example!',
-    translationEs: '¡Ay, Anna! Véndete. ¡Da un buen ejemplo!',
-    startMs: 72000,
-    endMs: 78000,
-  },
-  {
-    speaker: 'Anna',
-    text: 'A good example that comes to mind is when I was involved with a campaign to promote and sell a new range of clothes.',
-    translationEs: 'Un buen ejemplo que me viene a la mente es cuando participé en una campaña para promocionar y vender una nueva línea de ropa.',
-    startMs: 78000,
-    endMs: 90000,
-  },
-];
-
-const sceneTermSeeds = [
-  {
-    term: 'nervous',
-    translationEs: 'nervioso/a',
-    ipa: '/ˈnɜːrvəs/',
-    noteEs: 'Útil para describir cómo te sientes antes de una entrevista.',
-    linePosition: 1,
-  },
-  {
-    term: 'sell yourself',
-    translationEs: 'venderte, destacar tus fortalezas',
-    ipa: '/sel jɔːrˈself/',
-    noteEs: 'Expresión clave en entrevistas: hablar de tu valor sin sonar arrogante.',
-    linePosition: 4,
-  },
-  {
-    term: 'particularly proud of',
-    translationEs: 'especialmente orgulloso/a de',
-    ipa: '/pərˈtɪkjələrli praʊd əv/',
-    noteEs: 'Sirve para introducir un logro concreto.',
-    linePosition: 5,
-  },
-  {
-    term: 'timekeeping',
-    translationEs: 'puntualidad',
-    ipa: '/ˈtaɪmkiːpɪŋ/',
-    noteEs: 'En el Reino Unido se valora mencionar la puntualidad como fortaleza.',
-    linePosition: 5,
-  },
-  {
-    term: 'qualifications',
-    translationEs: 'cualificaciones, formación',
-    ipa: '/ˌkwɑːlɪfɪˈkeɪʃənz/',
-    noteEs: 'Se refiere a títulos y estudios, no a experiencia práctica.',
-    linePosition: 12,
-  },
-  {
-    term: 'sales experience',
-    translationEs: 'experiencia en ventas',
-    ipa: '/seɪlz ɪkˈspɪriəns/',
-    noteEs: 'La pregunta central de la entrevista.',
-    linePosition: 12,
-  },
-];
-
-async function seedScene() {
-  const scene = await prisma.seriesScene.upsert({
-    where: { slug: 'english-at-work-the-interview' },
-    update: {
-      title: 'The Interview',
-      seriesTitle: 'BBC Learning English · English at Work',
-      youtubeVideoId: 'KN2jyw6D1ak',
-      startSeconds: 20,
-      endSeconds: 110,
-      cefrMin: CefrLevel.A2,
-      cefrMax: CefrLevel.B1,
-      locale: 'en-US',
-      contextEs:
-        'Anna quiere entrar en Tip Top Trading. Mientras espera su entrevista, recibe consejos sobre cómo vender su experiencia. Cuando entra, Paul le hace una pregunta que la obliga a demostrar lo que vale.',
-      agentName: 'Maya',
-      agentRole: 'Coach de conversación y entrevistas',
-      openingLine:
-        "Hey, that interview got tense, right? Anna had experience, but she wasn't selling herself. If you were in that room, how would you answer Paul's question about sales experience?",
-      learningGoals: [
-        'Responder preguntas de entrevista con ejemplos concretos',
-        'Usar expresiones para presentar experiencia y fortalezas',
-        'Ajustar el tono para sonar seguro sin parecer arrogante',
-      ] satisfies Prisma.InputJsonValue,
-      rightsStatus: 'APPROVED',
-      rightsNotes:
-        'Fuente oficial de BBC Learning English en YouTube. Embedding verificado mediante oEmbed; revisar condiciones antes de un lanzamiento comercial.',
-      embedValidatedAt: new Date(),
-      isPublished: true,
-    },
-    create: {
-      slug: 'english-at-work-the-interview',
-      title: 'The Interview',
-      seriesTitle: 'BBC Learning English · English at Work',
-      youtubeVideoId: 'KN2jyw6D1ak',
-      startSeconds: 20,
-      endSeconds: 110,
-      cefrMin: CefrLevel.A2,
-      cefrMax: CefrLevel.B1,
-      locale: 'en-US',
-      contextEs:
-        'Anna quiere entrar en Tip Top Trading. Mientras espera su entrevista, recibe consejos sobre cómo vender su experiencia. Cuando entra, Paul le hace una pregunta que la obliga a demostrar lo que vale.',
-      agentName: 'Maya',
-      agentRole: 'Coach de conversación y entrevistas',
-      openingLine:
-        "Hey, that interview got tense, right? Anna had experience, but she wasn't selling herself. If you were in that room, how would you answer Paul's question about sales experience?",
-      learningGoals: [
-        'Responder preguntas de entrevista con ejemplos concretos',
-        'Usar expresiones para presentar experiencia y fortalezas',
-        'Ajustar el tono para sonar seguro sin parecer arrogante',
-      ] satisfies Prisma.InputJsonValue,
-      rightsStatus: 'APPROVED',
-      rightsNotes:
-        'Fuente oficial de BBC Learning English en YouTube. Embedding verificado mediante oEmbed; revisar condiciones antes de un lanzamiento comercial.',
-      embedValidatedAt: new Date(),
-      isPublished: true,
-    },
-  });
-
-  const lineIdByPosition = new Map<number, string>();
-
-  for (const [index, line] of sceneLines.entries()) {
-    const position = index + 1;
-    const savedLine = await prisma.sceneLine.upsert({
-      where: { sceneId_position: { sceneId: scene.id, position } },
-      update: {
-        speaker: line.speaker,
-        text: line.text,
-        translationEs: line.translationEs,
-        startMs: line.startMs,
-        endMs: line.endMs,
-      },
-      create: {
-        sceneId: scene.id,
-        speaker: line.speaker,
-        text: line.text,
-        translationEs: line.translationEs,
-        startMs: line.startMs,
-        endMs: line.endMs,
-        position,
-      },
-    });
-    lineIdByPosition.set(position, savedLine.id);
-  }
-
-  for (const [index, term] of sceneTermSeeds.entries()) {
-    await prisma.sceneTerm.upsert({
-      where: { sceneId_term: { sceneId: scene.id, term: term.term } },
-      update: {
-        translationEs: term.translationEs,
-        ipa: term.ipa,
-        noteEs: term.noteEs,
-        lineId: lineIdByPosition.get(term.linePosition) ?? null,
-        position: index + 1,
-      },
-      create: {
-        sceneId: scene.id,
-        lineId: lineIdByPosition.get(term.linePosition) ?? null,
-        term: term.term,
-        translationEs: term.translationEs,
-        ipa: term.ipa,
-        noteEs: term.noteEs,
-        position: index + 1,
-      },
-    });
-  }
-}
-
-interface SceneLineSeed {
-  speaker: string;
-  text: string;
-  translationEs: string;
-  startMs: number;
-  endMs: number;
-}
-
-interface SceneTermSeed {
-  term: string;
-  translationEs: string;
-  ipa?: string;
-  noteEs?: string;
-  linePosition: number;
-}
-
-interface SceneSeed {
-  slug: string;
-  title: string;
-  seriesTitle: string;
-  youtubeVideoId: string;
-  startSeconds: number;
-  endSeconds: number;
-  cefrMin: CefrLevel;
-  cefrMax: CefrLevel;
-  locale: string;
-  contextEs: string;
-  agentName: string;
-  agentRole: string;
-  openingLine: string;
-  learningGoals: string[];
-  rightsStatus: SceneRightsStatus;
-  rightsNotes: string;
-  lines: SceneLineSeed[];
-  terms: SceneTermSeed[];
-}
-
-const extraSceneSeeds: SceneSeed[] = [
-  {
-    slug: 'disney-encanto-antonios-gift',
-    title: "Antonio's Gift",
-    seriesTitle: 'Disney · Encanto',
-    youtubeVideoId: 'Ndoh-PDuXTQ',
-    startSeconds: 0,
-    endSeconds: 60,
-    cefrMin: CefrLevel.A1,
-    cefrMax: CefrLevel.A2,
-    locale: 'en-US',
-    contextEs:
-      'Es la noche de la ceremonia del don de Antonio. Mirabel lo acompaña y, por primera vez, el pequeño descubre que puede hablar con los animales.',
-    agentName: 'Maya',
-    agentRole: 'Coach de conversación para principiantes',
-    openingLine:
-      'Hey! That was such a sweet moment. Antonio was nervous, and then he heard the animals! Do you remember a time you felt nervous and then something good happened? Try to tell me in simple English.',
-    learningGoals: [
-      'Describir emociones básicas como nervous, scared y brave',
-      'Usar frases cortas en presente y pasado simple',
-      'Hablar de la familia y los animales con vocabulario cotidiano',
-    ],
-    rightsStatus: SceneRightsStatus.REVIEW,
-    rightsNotes:
-      'Clip del canal oficial Disney Kids en YouTube, reproducido con el reproductor embebido de YouTube. Uso educativo; revisar la licencia antes de monetizar. La transcripción es una adaptación didáctica aproximada.',
-    lines: [
-      {
-        speaker: 'Mirabel',
-        text: 'Are you ready, Antonio? It is almost time.',
-        translationEs: '¿Estás listo, Antonio? Ya casi es la hora.',
-        startMs: 0,
-        endMs: 5000,
-      },
-      {
-        speaker: 'Antonio',
-        text: 'I am scared. What if I do not get a gift?',
-        translationEs: 'Tengo miedo. ¿Y si no recibo un don?',
-        startMs: 5000,
-        endMs: 11000,
-      },
-      {
-        speaker: 'Mirabel',
-        text: 'You will. Just be brave and open your door.',
-        translationEs: 'Lo vas a recibir. Solo sé valiente y abre tu puerta.',
-        startMs: 11000,
-        endMs: 17000,
-      },
-      {
-        speaker: 'Abuela',
-        text: 'Antonio, this is your night. Touch the candle.',
-        translationEs: 'Antonio, esta noche es tuya. Toca la vela.',
-        startMs: 17000,
-        endMs: 24000,
-      },
-      {
-        speaker: 'Antonio',
-        text: 'Wait... I can hear something!',
-        translationEs: 'Espera... ¡puedo oír algo!',
-        startMs: 24000,
-        endMs: 30000,
-      },
-      {
-        speaker: 'Mirabel',
-        text: 'What do you hear?',
-        translationEs: '¿Qué oyes?',
-        startMs: 30000,
-        endMs: 33000,
-      },
-      {
-        speaker: 'Antonio',
-        text: 'The animals! They are talking to me!',
-        translationEs: '¡Los animales! ¡Me están hablando!',
-        startMs: 33000,
-        endMs: 39000,
-      },
-      {
-        speaker: 'Narrator',
-        text: 'Antonio has his gift: he can talk to animals.',
-        translationEs: 'El don de Antonio ya está aquí: puede hablar con los animales.',
-        startMs: 39000,
-        endMs: 46000,
-      },
-      {
-        speaker: 'Mirabel',
-        text: 'That is the best gift ever!',
-        translationEs: '¡Es el mejor don de todos!',
-        startMs: 46000,
-        endMs: 52000,
-      },
-    ],
-    terms: [
-      {
-        term: 'scared',
-        translationEs: 'asustado, con miedo',
-        ipa: '/skeərd/',
-        noteEs: 'Adjetivo para decir que tienes miedo.',
-        linePosition: 2,
-      },
-      {
-        term: 'brave',
-        translationEs: 'valiente',
-        ipa: '/breɪv/',
-        noteEs: 'Se usa mucho con niños y en películas.',
-        linePosition: 3,
-      },
-      {
-        term: 'candle',
-        translationEs: 'vela',
-        ipa: '/ˈkændəl/',
-        noteEs: 'La vela mágica de la familia Madrigal.',
-        linePosition: 4,
-      },
-      {
-        term: 'hear',
-        translationEs: 'oír',
-        ipa: '/hɪr/',
-        noteEs: 'Verbo irregular: hear → heard.',
-        linePosition: 5,
-      },
-      {
-        term: 'animals',
-        translationEs: 'animales',
-        ipa: '/ˈænɪməlz/',
-        noteEs: 'Plural de animal; aparece al hablar de la naturaleza.',
-        linePosition: 7,
-      },
-      {
-        term: 'gift',
-        translationEs: 'don, regalo',
-        ipa: '/ɡɪft/',
-        noteEs: 'Aquí significa “don”, no un regalo material.',
-        linePosition: 8,
-      },
-    ],
-  },
-  {
-    slug: 'friends-the-first-date',
-    title: 'The First Date',
-    seriesTitle: 'Friends · Warner Bros. TV',
-    youtubeVideoId: 'Lhpu3GdlV3w',
-    startSeconds: 0,
-    endSeconds: 60,
-    cefrMin: CefrLevel.A2,
-    cefrMax: CefrLevel.B1,
-    locale: 'en-US',
-    contextEs:
-      'El grupo intenta que una primera cita salga bien, pero los amigos aparecen justo cuando la pareja quiere estar sola. Humor, nervios y frases típicas para romper el hielo.',
-    agentName: 'Maya',
-    agentRole: 'Coach de conversación y small talk',
-    openingLine:
-      'So, first dates, huh? Fun, but a little awkward. Their friends keep showing up at the worst time. How would you break the ice on a first date in English?',
-    learningGoals: [
-      'Romper el hielo en una primera cita',
-      'Usar expresiones informales para quedar y hacer planes',
-      'Reaccionar con humor y sonar natural en una conversación',
-    ],
-    rightsStatus: SceneRightsStatus.REVIEW,
-    rightsNotes:
-      'Clip del canal oficial Friends en YouTube, reproducido con el reproductor embebido de YouTube. Uso educativo; revisar la licencia antes de monetizar. La transcripción es una adaptación didáctica aproximada.',
-    lines: [
-      {
-        speaker: 'Ross',
-        text: 'So, this is our first real date. Just us, no coffee shop.',
-        translationEs: 'Así que esta es nuestra primera cita de verdad. Solo nosotros, sin cafetería.',
-        startMs: 0,
-        endMs: 6000,
-      },
-      {
-        speaker: 'Rachel',
-        text: 'I know. It is a little weird, right?',
-        translationEs: 'Lo sé. Es un poco raro, ¿no?',
-        startMs: 6000,
-        endMs: 11000,
-      },
-      {
-        speaker: 'Ross',
-        text: 'Weird good or weird bad?',
-        translationEs: '¿Raro bueno o raro malo?',
-        startMs: 11000,
-        endMs: 14000,
-      },
-      {
-        speaker: 'Rachel',
-        text: 'Let us find out. So, what is the plan for tonight?',
-        translationEs: 'Vamos a descubrirlo. Entonces, ¿qué plan hay para esta noche?',
-        startMs: 14000,
-        endMs: 20000,
-      },
-      {
-        speaker: 'Chandler',
-        text: 'Hey, you two! We were just in the neighborhood.',
-        translationEs: '¡Hola, vosotros dos! Pasábamos por el barrio.',
-        startMs: 20000,
-        endMs: 26000,
-      },
-      {
-        speaker: 'Ross',
-        text: 'Of course you were.',
-        translationEs: 'Claro que sí.',
-        startMs: 26000,
-        endMs: 29000,
-      },
-      {
-        speaker: 'Rachel',
-        text: 'Do you want to join us?',
-        translationEs: '¿Quieres acompañarnos?',
-        startMs: 29000,
-        endMs: 32000,
-      },
-      {
-        speaker: 'Chandler',
-        text: 'No, no, I can see it is a date. I will leave you alone.',
-        translationEs: 'No, no, veo que es una cita. Os dejo solos.',
-        startMs: 32000,
-        endMs: 39000,
-      },
-      {
-        speaker: 'Ross',
-        text: 'Thank you.',
-        translationEs: 'Gracias.',
-        startMs: 39000,
-        endMs: 41000,
-      },
-      {
-        speaker: 'Chandler',
-        text: 'But first, one quick question: is that your car outside?',
-        translationEs: 'Pero primero una pregunta rápida: ¿ese coche de ahí es tuyo?',
-        startMs: 41000,
-        endMs: 48000,
-      },
-      {
-        speaker: 'Rachel',
-        text: 'Chandler!',
-        translationEs: '¡Chandler!',
-        startMs: 48000,
-        endMs: 50000,
-      },
-      {
-        speaker: 'Narrator',
-        text: 'A first date with friends around is never really private.',
-        translationEs: 'Una primera cita con amigos cerca nunca es realmente privada.',
-        startMs: 50000,
-        endMs: 57000,
-      },
-    ],
-    terms: [
-      {
-        term: 'first date',
-        translationEs: 'primera cita',
-        ipa: '/fɜːrst deɪt/',
-        noteEs: 'La primera cita de una pareja.',
-        linePosition: 1,
-      },
-      {
-        term: 'weird',
-        translationEs: 'raro, extraño',
-        ipa: '/wɪrd/',
-        noteEs: 'Muy frecuente en conversación informal.',
-        linePosition: 2,
-      },
-      {
-        term: 'plan',
-        translationEs: 'plan',
-        ipa: '/plæn/',
-        noteEs: 'Puede ser un plan o una intención.',
-        linePosition: 4,
-      },
-      {
-        term: 'neighborhood',
-        translationEs: 'barrio, zona',
-        ipa: '/ˈneɪbərhʊd/',
-        noteEs: 'El barrio o la zona donde vives.',
-        linePosition: 5,
-      },
-      {
-        term: 'join',
-        translationEs: 'unirse, acompañar',
-        ipa: '/dʒɔɪn/',
-        noteEs: 'Unirse a alguien o acompañar a un grupo.',
-        linePosition: 7,
-      },
-      {
-        term: 'leave alone',
-        translationEs: 'dejar en paz',
-        ipa: '/liːv əˈloʊn/',
-        noteEs: 'Dejar a alguien tranquilo o en paz.',
-        linePosition: 8,
-      },
-    ],
-  },
-  {
-    slug: 'the-big-bang-theory-fun-with-flags',
-    title: 'Fun with Flags',
-    seriesTitle: 'The Big Bang Theory · Warner Bros. TV',
-    youtubeVideoId: 'dJxP85txY9I',
-    startSeconds: 1842,
-    endSeconds: 1927,
-    cefrMin: CefrLevel.B1,
-    cefrMax: CefrLevel.B2,
-    locale: 'en-US',
-    contextEs:
-      'Sheldon graba un episodio de su serie “Fun with Flags” y convierte un tema sencillo en una lección muy técnica. Amy intenta seguirle el ritmo mientras el humor nace de los detalles.',
-    agentName: 'Maya',
-    agentRole: 'Coach de conversación y presentaciones',
-    openingLine:
-      'Okay, that was classic Sheldon: a whole show about flags. He loves details and he cannot help explaining everything. What is something you could talk about for ten minutes in English?',
-    learningGoals: [
-      'Presentar un tema con estructura clara',
-      'Usar conectores y vocabulario para explicar detalles',
-      'Reconocer el humor basado en el contraste y la exageración',
-    ],
-    rightsStatus: SceneRightsStatus.REVIEW,
-    rightsNotes:
-      'Clip del canal oficial The Big Bang Theory en YouTube, reproducido con el reproductor embebido de YouTube. Uso educativo; revisar la licencia antes de monetizar. La transcripción es una adaptación didáctica aproximada.',
-    lines: [
-      {
-        speaker: 'Sheldon',
-        text: 'Hello, and welcome to Fun with Flags. I am Dr. Sheldon Cooper.',
-        translationEs: 'Hola y bienvenidos a Diversión con Banderas. Soy el doctor Sheldon Cooper.',
-        startMs: 0,
-        endMs: 6000,
-      },
-      {
-        speaker: 'Amy',
-        text: 'Sheldon, we have been recording for three hours.',
-        translationEs: 'Sheldon, llevamos tres horas grabando.',
-        startMs: 6000,
-        endMs: 11000,
-      },
-      {
-        speaker: 'Sheldon',
-        text: 'Amy, this is important. Today we are discussing the flag of Nepal.',
-        translationEs: 'Amy, esto es importante. Hoy hablamos de la bandera de Nepal.',
-        startMs: 11000,
-        endMs: 18000,
-      },
-      {
-        speaker: 'Amy',
-        text: 'And why is Nepal so important?',
-        translationEs: '¿Y por qué es tan importante Nepal?',
-        startMs: 18000,
-        endMs: 22000,
-      },
-      {
-        speaker: 'Sheldon',
-        text: 'Because it is the only national flag that is not a quadrilateral.',
-        translationEs: 'Porque es la única bandera nacional que no es un cuadrilátero.',
-        startMs: 22000,
-        endMs: 29000,
-      },
-      {
-        speaker: 'Amy',
-        text: 'So it is a triangle.',
-        translationEs: 'Entonces es un triángulo.',
-        startMs: 29000,
-        endMs: 32000,
-      },
-      {
-        speaker: 'Sheldon',
-        text: 'It is two triangles, actually. Please, Amy, precision.',
-        translationEs: 'En realidad son dos triángulos. Por favor, Amy, precisión.',
-        startMs: 32000,
-        endMs: 39000,
-      },
-      {
-        speaker: 'Amy',
-        text: 'Of course. Sorry.',
-        translationEs: 'Claro. Perdón.',
-        startMs: 39000,
-        endMs: 42000,
-      },
-      {
-        speaker: 'Sheldon',
-        text: 'The flag also has a sun and a moon. That is very poetic.',
-        translationEs: 'La bandera también tiene un sol y una luna. Eso es muy poético.',
-        startMs: 42000,
-        endMs: 50000,
-      },
-      {
-        speaker: 'Amy',
-        text: 'I have to admit, that is kind of beautiful.',
-        translationEs: 'Tengo que admitir que es bastante bonita.',
-        startMs: 50000,
-        endMs: 56000,
-      },
-      {
-        speaker: 'Sheldon',
-        text: 'Kind of? It is mathematically beautiful.',
-        translationEs: '¿Bastante? Es matemáticamente bonita.',
-        startMs: 56000,
-        endMs: 62000,
-      },
-      {
-        speaker: 'Amy',
-        text: 'Can we take a break? I am hungry.',
-        translationEs: '¿Podemos hacer una pausa? Tengo hambre.',
-        startMs: 62000,
-        endMs: 66000,
-      },
-      {
-        speaker: 'Sheldon',
-        text: 'We can break for lunch. But we are coming back to the sun.',
-        translationEs: 'Podemos parar para comer. Pero volvemos al sol.',
-        startMs: 66000,
-        endMs: 74000,
-      },
-      {
-        speaker: 'Narrator',
-        text: 'For Sheldon, even a small topic becomes a serious lesson.',
-        translationEs: 'Para Sheldon, incluso un tema pequeño se convierte en una lección seria.',
-        startMs: 74000,
-        endMs: 82000,
-      },
-    ],
-    terms: [
-      {
-        term: 'flags',
-        translationEs: 'banderas',
-        ipa: '/flæɡz/',
-        noteEs: 'Plural de flag (bandera).',
-        linePosition: 1,
-      },
-      {
-        term: 'recording',
-        translationEs: 'grabando',
-        ipa: '/rɪˈkɔːrdɪŋ/',
-        noteEs: 'Grabar un vídeo o audio: record → recording.',
-        linePosition: 2,
-      },
-      {
-        term: 'quadrilateral',
-        translationEs: 'cuadrilátero',
-        ipa: '/ˌkwɑːdrɪˈlætərəl/',
-        noteEs: 'Figura de cuatro lados; vocabulario técnico.',
-        linePosition: 5,
-      },
-      {
-        term: 'precision',
-        translationEs: 'precisión',
-        ipa: '/prɪˈsɪʒən/',
-        noteEs: 'Exactitud al hablar o medir.',
-        linePosition: 7,
-      },
-      {
-        term: 'poetic',
-        translationEs: 'poético',
-        ipa: '/poʊˈɛtɪk/',
-        noteEs: 'Algo con belleza o emoción.',
-        linePosition: 9,
-      },
-      {
-        term: 'break',
-        translationEs: 'pausa',
-        ipa: '/breɪk/',
-        noteEs: 'Una pausa; también “romper” en otro contexto.',
-        linePosition: 12,
-      },
-    ],
-  },
-  {
-    slug: 'two-and-a-half-men-a-broken-engagement',
-    title: 'A Broken Engagement',
-    seriesTitle: 'Two and a Half Men · Warner Bros. TV',
-    youtubeVideoId: 'DLNj6U89fio',
-    startSeconds: 0,
-    endSeconds: 52,
-    cefrMin: CefrLevel.A2,
-    cefrMax: CefrLevel.B1,
-    locale: 'en-US',
-    contextEs:
-      'Alan recibe una noticia que cambia su vida y necesita ayuda. Una conversación familiar tensa que mezcla emociones, dinero y decisiones difíciles.',
-    agentName: 'Maya',
-    agentRole: 'Coach de conversación y situaciones cotidianas',
-    openingLine:
-      'Wow, that got serious fast. One minute they are a family, and the next Alan needs a place to stay. How would you ask a friend for help in English?',
-    learningGoals: [
-      'Hablar de problemas personales con empatía',
-      'Usar expresiones para pedir ayuda y ofrecerla',
-      'Contrastar presente y pasado en una conversación cotidiana',
-    ],
-    rightsStatus: SceneRightsStatus.REVIEW,
-    rightsNotes:
-      'Clip del canal oficial Two and a Half Men en YouTube, reproducido con el reproductor embebido de YouTube. Uso educativo; revisar la licencia antes de monetizar. La transcripción es una adaptación didáctica aproximada.',
-    lines: [
-      {
-        speaker: 'Alan',
-        text: 'Judith, we need to talk. Something is wrong, is it not?',
-        translationEs: 'Judith, tenemos que hablar. Algo va mal, ¿verdad?',
-        startMs: 0,
-        endMs: 6000,
-      },
-      {
-        speaker: 'Judith',
-        text: 'Alan, I want a divorce.',
-        translationEs: 'Alan, quiero el divorcio.',
-        startMs: 6000,
-        endMs: 9000,
-      },
-      {
-        speaker: 'Alan',
-        text: 'A divorce? But we have a son. We have a life.',
-        translationEs: '¿El divorcio? Pero tenemos un hijo. Tenemos una vida.',
-        startMs: 9000,
-        endMs: 15000,
-      },
-      {
-        speaker: 'Judith',
-        text: 'I am sorry. I have thought about it for a long time.',
-        translationEs: 'Lo siento. Lo he pensado durante mucho tiempo.',
-        startMs: 15000,
-        endMs: 21000,
-      },
-      {
-        speaker: 'Alan',
-        text: 'Where am I going to live? I cannot afford my own place.',
-        translationEs: '¿Dónde voy a vivir? No puedo pagar un lugar propio.',
-        startMs: 21000,
-        endMs: 28000,
-      },
-      {
-        speaker: 'Judith',
-        text: 'You could stay with your brother.',
-        translationEs: 'Podrías quedarte con tu hermano.',
-        startMs: 28000,
-        endMs: 32000,
-      },
-      {
-        speaker: 'Alan',
-        text: 'Charlie? He is going to love this.',
-        translationEs: '¿Con Charlie? Le va a encantar esto.',
-        startMs: 32000,
-        endMs: 36000,
-      },
-      {
-        speaker: 'Charlie',
-        text: 'Hello? Alan? What is going on?',
-        translationEs: '¿Diga? ¿Alan? ¿Qué pasa?',
-        startMs: 36000,
-        endMs: 40000,
-      },
-      {
-        speaker: 'Alan',
-        text: 'Judith wants a divorce. Can I stay at your place?',
-        translationEs: 'Judith quiere el divorcio. ¿Puedo quedarme en tu casa?',
-        startMs: 40000,
-        endMs: 46000,
-      },
-      {
-        speaker: 'Charlie',
-        text: 'Sure. Bring a bottle. Actually, bring two.',
-        translationEs: 'Claro. Trae una botella. En realidad, trae dos.',
-        startMs: 46000,
-        endMs: 52000,
-      },
-    ],
-    terms: [
-      {
-        term: 'divorce',
-        translationEs: 'divorcio',
-        ipa: '/dɪˈvɔːrs/',
-        noteEs: 'Separación legal de un matrimonio.',
-        linePosition: 2,
-      },
-      {
-        term: 'afford',
-        translationEs: 'poder pagar',
-        ipa: '/əˈfɔːrd/',
-        noteEs: 'Se usa con can/can’t: cannot afford.',
-        linePosition: 5,
-      },
-      {
-        term: 'stay',
-        translationEs: 'quedarse',
-        ipa: '/steɪ/',
-        noteEs: 'Quedarse en un lugar o con alguien.',
-        linePosition: 6,
-      },
-      {
-        term: 'place',
-        translationEs: 'casa, vivienda',
-        ipa: '/pleɪs/',
-        noteEs: 'Aquí significa “casa” o “vivienda”.',
-        linePosition: 9,
-      },
-      {
-        term: 'actually',
-        translationEs: 'en realidad',
-        ipa: '/ˈæktʃuəli/',
-        noteEs: 'Sirve para corregir o añadir información.',
-        linePosition: 10,
-      },
-      {
-        term: 'bring',
-        translationEs: 'traer',
-        ipa: '/brɪŋ/',
-        noteEs: 'Verbo irregular: bring → brought.',
-        linePosition: 10,
-      },
-    ],
-  },
-  {
-    slug: 'modern-family-dylans-return',
-    title: "Dylan's Return",
-    seriesTitle: 'Modern Family · Hulu',
-    youtubeVideoId: 'yaSBXuwEZJE',
-    startSeconds: 185,
-    endSeconds: 298,
-    cefrMin: CefrLevel.A2,
-    cefrMax: CefrLevel.B1,
-    locale: 'en-US',
-    contextEs:
-      'Dylan vuelve a casa de los Dunphy y la familia reacciona con sorpresa y humor. Una escena de salón con frases cotidianas para saludar, presentar a alguien y hablar de relaciones.',
-    agentName: 'Maya',
-    agentRole: 'Coach de conversación y vida familiar',
-    openingLine:
-      'So Dylan is back, and the whole family is trying to act normal. That is not easy! How would you introduce your partner to your family in English?',
-    learningGoals: [
-      'Saludar y presentar a alguien en casa',
-      'Hablar de relaciones y sentimientos con frases simples',
-      'Reaccionar con humor en una conversación familiar',
-    ],
-    rightsStatus: SceneRightsStatus.REVIEW,
-    rightsNotes:
-      'Clip del canal oficial de Hulu en YouTube, reproducido con el reproductor embebido de YouTube. Uso educativo; revisar la licencia antes de monetizar. La transcripción es una adaptación didáctica aproximada.',
-    lines: [
-      {
-        speaker: 'Haley',
-        text: 'Mom, Dad, look who is here! Dylan is back.',
-        translationEs: 'Mamá, papá, ¡mirad quién está aquí! Dylan ha vuelto.',
-        startMs: 0,
-        endMs: 6000,
-      },
-      {
-        speaker: 'Claire',
-        text: 'Dylan! We did not know you were coming.',
-        translationEs: '¡Dylan! No sabíamos que venías.',
-        startMs: 6000,
-        endMs: 12000,
-      },
-      {
-        speaker: 'Dylan',
-        text: 'Surprise! I wanted to see Haley.',
-        translationEs: '¡Sorpresa! Quería ver a Haley.',
-        startMs: 12000,
-        endMs: 17000,
-      },
-      {
-        speaker: 'Phil',
-        text: 'That is... great. Really great.',
-        translationEs: 'Eso es... genial. Muy genial.',
-        startMs: 17000,
-        endMs: 22000,
-      },
-      {
-        speaker: 'Haley',
-        text: 'Dad, please be nice.',
-        translationEs: 'Papá, por favor, sé amable.',
-        startMs: 22000,
-        endMs: 26000,
-      },
-      {
-        speaker: 'Phil',
-        text: 'I am nice! I am the nicest dad in the world.',
-        translationEs: '¡Soy amable! Soy el papá más amable del mundo.',
-        startMs: 26000,
-        endMs: 33000,
-      },
-      {
-        speaker: 'Dylan',
-        text: 'I brought my guitar. Should I play a song?',
-        translationEs: 'Traje mi guitarra. ¿Toco una canción?',
-        startMs: 33000,
-        endMs: 40000,
-      },
-      {
-        speaker: 'Claire',
-        text: 'Maybe later. First, let us all sit down.',
-        translationEs: 'Quizá más tarde. Primero, sentémonos todos.',
-        startMs: 40000,
-        endMs: 47000,
-      },
-      {
-        speaker: 'Haley',
-        text: 'Dylan, this is my family. My family, this is Dylan.',
-        translationEs: 'Dylan, esta es mi familia. Familia, este es Dylan.',
-        startMs: 47000,
-        endMs: 56000,
-      },
-      {
-        speaker: 'Phil',
-        text: 'We have met. Many times.',
-        translationEs: 'Ya nos conocemos. Muchas veces.',
-        startMs: 56000,
-        endMs: 60000,
-      },
-      {
-        speaker: 'Narrator',
-        text: 'Dylan is back, and the family has no idea what to say.',
-        translationEs: 'Dylan ha vuelto y la familia no sabe qué decir.',
-        startMs: 60000,
-        endMs: 68000,
-      },
-      {
-        speaker: 'Dylan',
-        text: 'I can play something happy or something sad. Your choice.',
-        translationEs: 'Puedo tocar algo alegre o algo triste. Tú eliges.',
-        startMs: 68000,
-        endMs: 76000,
-      },
-      {
-        speaker: 'Claire',
-        text: 'Happy. Definitely happy.',
-        translationEs: 'Alegre. Sin duda, alegre.',
-        startMs: 76000,
-        endMs: 80000,
-      },
-      {
-        speaker: 'Haley',
-        text: 'This is going to be a long night.',
-        translationEs: 'Esta va a ser una noche larga.',
-        startMs: 80000,
-        endMs: 86000,
-      },
-    ],
-    terms: [
-      {
-        term: 'surprise',
-        translationEs: 'sorpresa',
-        ipa: '/sərˈpraɪz/',
-        noteEs: 'Se usa al llegar sin avisar o al dar una noticia.',
-        linePosition: 3,
-      },
-      {
-        term: 'nice',
-        translationEs: 'amable, simpático',
-        ipa: '/naɪs/',
-        noteEs: 'Muy común para describir a una persona agradable.',
-        linePosition: 5,
-      },
-      {
-        term: 'guitar',
-        translationEs: 'guitarra',
-        ipa: '/ɡɪˈtɑːr/',
-        noteEs: 'Instrumento; ojo a la pronunciación de la -u, casi muda.',
-        linePosition: 7,
-      },
-      {
-        term: 'sit down',
-        translationEs: 'sentarse',
-        ipa: '/sɪt daʊn/',
-        noteEs: 'Phrasal verb para tomar asiento.',
-        linePosition: 8,
-      },
-      {
-        term: 'family',
-        translationEs: 'familia',
-        ipa: '/ˈfæməli/',
-        noteEs: 'Se pronuncia con tres sílabas en inglés americano.',
-        linePosition: 9,
-      },
-      {
-        term: 'choice',
-        translationEs: 'elección, opción',
-        ipa: '/tʃɔɪs/',
-        noteEs: 'Your choice = tú eliges.',
-        linePosition: 12,
-      },
-    ],
-  },
-  {
-    slug: 'the-office-roast-of-michael',
-    title: 'The Roast of Michael Scott',
-    seriesTitle: 'The Office · Peacock',
-    youtubeVideoId: 'OS-utbiLy6o',
-    startSeconds: 0,
-    endSeconds: 90,
-    cefrMin: CefrLevel.B1,
-    cefrMax: CefrLevel.B2,
-    locale: 'en-US',
-    contextEs:
-      'La oficina organiza una “roast” para Michael después de un susto de salud. Todos se ríen de él con cariño, pero Michael no siempre entiende las bromas.',
-    agentName: 'Maya',
-    agentRole: 'Coach de conversación y humor en el trabajo',
-    openingLine:
-      'A roast is when friends make jokes about you, and everyone is supposed to laugh together. Did Michael enjoy it? How would you handle a joke about yourself at work?',
-    learningGoals: [
-      'Entender humor y bromas en el trabajo',
-      'Reaccionar a comentarios con ironía y cortesía',
-      'Hablar de límites y emociones en el trabajo',
-    ],
-    rightsStatus: SceneRightsStatus.REVIEW,
-    rightsNotes:
-      'Clip del canal oficial The Office en YouTube, reproducido con el reproductor embebido de YouTube. Uso educativo; revisar la licencia antes de monetizar. La transcripción es una adaptación didáctica aproximada.',
-    lines: [
-      {
-        speaker: 'Michael',
-        text: 'Welcome, everyone. This is my roast. Be honest, but be nice.',
-        translationEs: 'Bienvenidos todos. Este es mi homenaje-broma. Sed sinceros, pero amables.',
-        startMs: 0,
-        endMs: 7000,
-      },
-      {
-        speaker: 'Jim',
-        text: 'Michael, you are a great boss... in a very specific, unusual way.',
-        translationEs: 'Michael, eres un gran jefe... de una forma muy concreta y poco habitual.',
-        startMs: 7000,
-        endMs: 15000,
-      },
-      {
-        speaker: 'Michael',
-        text: 'That does not sound like a compliment.',
-        translationEs: 'Eso no suena a cumplido.',
-        startMs: 15000,
-        endMs: 19000,
-      },
-      {
-        speaker: 'Pam',
-        text: 'It is! We all love your energy.',
-        translationEs: '¡Lo es! Todos adoramos tu energía.',
-        startMs: 19000,
-        endMs: 24000,
-      },
-      {
-        speaker: 'Dwight',
-        text: 'Michael, I would follow you into battle. I would also plan the battle.',
-        translationEs: 'Michael, te seguiría a la batalla. También planearía la batalla.',
-        startMs: 24000,
-        endMs: 32000,
-      },
-      {
-        speaker: 'Michael',
-        text: 'Thank you, Dwight. Finally, a real friend.',
-        translationEs: 'Gracias, Dwight. Por fin, un amigo de verdad.',
-        startMs: 32000,
-        endMs: 37000,
-      },
-      {
-        speaker: 'Oscar',
-        text: 'Michael, you once asked if the office had a fun budget for balloons.',
-        translationEs: 'Michael, una vez preguntaste si la oficina tenía presupuesto para globos.',
-        startMs: 37000,
-        endMs: 45000,
-      },
-      {
-        speaker: 'Michael',
-        text: 'Balloons are good for morale!',
-        translationEs: '¡Los globos son buenos para la moral!',
-        startMs: 45000,
-        endMs: 49000,
-      },
-      {
-        speaker: 'Jim',
-        text: 'That is true. They are also good for someone else.',
-        translationEs: 'Es verdad. También son buenos para otra persona.',
-        startMs: 49000,
-        endMs: 55000,
-      },
-      {
-        speaker: 'Michael',
-        text: 'Okay, that is enough. I am the boss here.',
-        translationEs: 'Vale, ya es suficiente. Aquí el jefe soy yo.',
-        startMs: 55000,
-        endMs: 63000,
-      },
-      {
-        speaker: 'Narrator',
-        text: 'Everyone laughs, but Michael is not completely sure why.',
-        translationEs: 'Todos se ríen, pero Michael no está del todo seguro de por qué.',
-        startMs: 63000,
-        endMs: 72000,
-      },
-      {
-        speaker: 'Michael',
-        text: 'Next year, I am roasting all of you. With a microphone.',
-        translationEs: 'El año que viene os hago una broma a todos. Con micrófono.',
-        startMs: 72000,
-        endMs: 82000,
-      },
-    ],
-    terms: [
-      {
-        term: 'roast',
-        translationEs: 'broma colectiva, homenaje burlón',
-        ipa: '/roʊst/',
-        noteEs: 'Evento donde los amigos se burlan con cariño.',
-        linePosition: 1,
-      },
-      {
-        term: 'honest',
-        translationEs: 'sincero',
-        ipa: '/ˈɑːnɪst/',
-        noteEs: 'La h no se pronuncia.',
-        linePosition: 1,
-      },
-      {
-        term: 'compliment',
-        translationEs: 'cumplido, elogio',
-        ipa: '/ˈkɑːmplɪmənt/',
-        noteEs: 'No confundir con complement.',
-        linePosition: 3,
-      },
-      {
-        term: 'battle',
-        translationEs: 'batalla',
-        ipa: '/ˈbætəl/',
-        noteEs: 'Se usa en sentido literal y figurado.',
-        linePosition: 5,
-      },
-      {
-        term: 'morale',
-        translationEs: 'moral, ánimo del equipo',
-        ipa: '/məˈræl/',
-        noteEs: 'Good for morale = bueno para el ánimo.',
-        linePosition: 8,
-      },
-      {
-        term: 'enough',
-        translationEs: 'suficiente',
-        ipa: '/ɪˈnʌf/',
-        noteEs: 'That is enough = ya es suficiente.',
-        linePosition: 10,
-      },
-    ],
-  },
-  {
-    slug: 'brooklyn-nine-nine-i-want-it-that-way',
-    title: 'I Want It That Way',
-    seriesTitle: 'Brooklyn Nine-Nine · NBC',
-    youtubeVideoId: '58bRNmxUSUg',
-    startSeconds: 0,
-    endSeconds: 78,
-    cefrMin: CefrLevel.B1,
-    cefrMax: CefrLevel.B2,
-    locale: 'en-US',
-    contextEs:
-      'Jake hace una rueda de reconocimiento muy poco ortodoxa: los sospechosos cantan una canción de los Backstreet Boys. El humor está en los detalles y en una revelación inesperada.',
-    agentName: 'Maya',
-    agentRole: 'Coach de conversación y humor policial',
-    openingLine:
-      'Okay, that was the strangest lineup ever. Jake turned a singing group into a clue! Which detail gave the witness away? Try to explain it in English.',
-    learningGoals: [
-      'Contar una escena y explicar lo que pasa',
-      'Usar vocabulario de canciones, pistas y humor',
-      'Practicar el past simple al narrar',
-    ],
-    rightsStatus: SceneRightsStatus.REVIEW,
-    rightsNotes:
-      'Clip del canal oficial Brooklyn Nine-Nine en YouTube, reproducido con el reproductor embebido de YouTube. Uso educativo; revisar la licencia antes de monetizar. La transcripción es una adaptación didáctica aproximada.',
-    lines: [
-      {
-        speaker: 'Jake',
-        text: 'Okay, everybody, let us try something different. Number one, step forward.',
-        translationEs: 'Vale, todos, probemos algo distinto. Número uno, da un paso al frente.',
-        startMs: 0,
-        endMs: 6000,
-      },
-      {
-        speaker: 'Suspect One',
-        text: 'Tell me why?',
-        translationEs: '¿Dime por qué?',
-        startMs: 6000,
-        endMs: 9000,
-      },
-      {
-        speaker: 'Suspect Two',
-        text: 'Ain’t nothing but a heartache.',
-        translationEs: 'No es más que un dolor de corazón.',
-        startMs: 9000,
-        endMs: 13000,
-      },
-      {
-        speaker: 'Jake',
-        text: 'Tell me why?',
-        translationEs: '¿Dime por qué?',
-        startMs: 13000,
-        endMs: 15000,
-      },
-      {
-        speaker: 'Suspect Three',
-        text: 'Ain’t nothing but a mistake.',
-        translationEs: 'No es más que un error.',
-        startMs: 15000,
-        endMs: 19000,
-      },
-      {
-        speaker: 'Jake',
-        text: 'Now, number five. I never want to hear you say...',
-        translationEs: 'Ahora, número cinco. Nunca quiero oírte decir...',
-        startMs: 19000,
-        endMs: 26000,
-      },
-      {
-        speaker: 'Suspect Five',
-        text: 'I want it that way.',
-        translationEs: 'Lo quiero así.',
-        startMs: 26000,
-        endMs: 32000,
-      },
-      {
-        speaker: 'Witness',
-        text: 'That is him. Number five killed my brother.',
-        translationEs: 'Ese es. El número cinco mató a mi hermano.',
-        startMs: 32000,
-        endMs: 40000,
-      },
-      {
-        speaker: 'Jake',
-        text: 'Oh my God. I forgot about that part.',
-        translationEs: 'Dios mío. Olvidé esa parte.',
-        startMs: 40000,
-        endMs: 47000,
-      },
-      {
-        speaker: 'Amy',
-        text: 'Jake, you cannot use a song in a lineup.',
-        translationEs: 'Jake, no puedes usar una canción en una rueda de reconocimiento.',
-        startMs: 47000,
-        endMs: 54000,
-      },
-      {
-        speaker: 'Jake',
-        text: 'It worked, did it not?',
-        translationEs: 'Funcionó, ¿no?',
-        startMs: 54000,
-        endMs: 58000,
-      },
-      {
-        speaker: 'Narrator',
-        text: 'A simple song becomes the clue that solves the case.',
-        translationEs: 'Una simple canción se convierte en la pista que resuelve el caso.',
-        startMs: 58000,
-        endMs: 66000,
-      },
-      {
-        speaker: 'Rosa',
-        text: 'You are an idiot. A lucky idiot.',
-        translationEs: 'Eres un idiota. Un idiota con suerte.',
-        startMs: 66000,
-        endMs: 73000,
-      },
-    ],
-    terms: [
-      {
-        term: 'lineup',
-        translationEs: 'rueda de reconocimiento',
-        ipa: '/ˈlaɪnʌp/',
-        noteEs: 'En policía, fila de sospechosos para identificar a alguien.',
-        linePosition: 1,
-      },
-      {
-        term: 'heartache',
-        translationEs: 'dolor de corazón, pena',
-        ipa: '/ˈhɑːrteɪk/',
-        noteEs: 'Aparece en la letra de la canción.',
-        linePosition: 3,
-      },
-      {
-        term: 'mistake',
-        translationEs: 'error',
-        ipa: '/mɪˈsteɪk/',
-        noteEs: 'Make a mistake = cometer un error.',
-        linePosition: 5,
-      },
-      {
-        term: 'killed',
-        translationEs: 'mató',
-        ipa: '/kɪld/',
-        noteEs: 'Pasado de kill; la -ed final suena como /d/.',
-        linePosition: 8,
-      },
-      {
-        term: 'forgot',
-        translationEs: 'olvidé',
-        ipa: '/fərˈɡɑːt/',
-        noteEs: 'Pasado irregular de forget.',
-        linePosition: 9,
-      },
-      {
-        term: 'lucky',
-        translationEs: 'con suerte, afortunado',
-        ipa: '/ˈlʌki/',
-        noteEs: 'A lucky idiot = un idiota que tiene suerte.',
-        linePosition: 13,
-      },
-    ],
-  },
-];
-
-async function seedExtraScenes() {
-  for (const seed of extraSceneSeeds) {
-    const scene = await prisma.seriesScene.upsert({
-      where: { slug: seed.slug },
-      update: {
-        title: seed.title,
-        seriesTitle: seed.seriesTitle,
-        youtubeVideoId: seed.youtubeVideoId,
-        startSeconds: seed.startSeconds,
-        endSeconds: seed.endSeconds,
-        cefrMin: seed.cefrMin,
-        cefrMax: seed.cefrMax,
-        locale: seed.locale,
-        contextEs: seed.contextEs,
-        agentName: seed.agentName,
-        agentRole: seed.agentRole,
-        openingLine: seed.openingLine,
-        learningGoals: seed.learningGoals satisfies Prisma.InputJsonValue,
-        rightsStatus: seed.rightsStatus,
-        rightsNotes: seed.rightsNotes,
-        embedValidatedAt: new Date(),
-        isPublished: true,
-      },
-      create: {
-        slug: seed.slug,
-        title: seed.title,
-        seriesTitle: seed.seriesTitle,
-        youtubeVideoId: seed.youtubeVideoId,
-        startSeconds: seed.startSeconds,
-        endSeconds: seed.endSeconds,
-        cefrMin: seed.cefrMin,
-        cefrMax: seed.cefrMax,
-        locale: seed.locale,
-        contextEs: seed.contextEs,
-        agentName: seed.agentName,
-        agentRole: seed.agentRole,
-        openingLine: seed.openingLine,
-        learningGoals: seed.learningGoals satisfies Prisma.InputJsonValue,
-        rightsStatus: seed.rightsStatus,
-        rightsNotes: seed.rightsNotes,
-        embedValidatedAt: new Date(),
-        isPublished: true,
-      },
-    });
-
-    const lineIdByPosition = new Map<number, string>();
-
-    for (const [index, line] of seed.lines.entries()) {
-      const position = index + 1;
-      const savedLine = await prisma.sceneLine.upsert({
-        where: { sceneId_position: { sceneId: scene.id, position } },
-        update: {
-          speaker: line.speaker,
-          text: line.text,
-          translationEs: line.translationEs,
-          startMs: line.startMs,
-          endMs: line.endMs,
-        },
-        create: {
-          sceneId: scene.id,
-          speaker: line.speaker,
-          text: line.text,
-          translationEs: line.translationEs,
-          startMs: line.startMs,
-          endMs: line.endMs,
-          position,
-        },
-      });
-      lineIdByPosition.set(position, savedLine.id);
-    }
-
-    for (const [index, term] of seed.terms.entries()) {
-      await prisma.sceneTerm.upsert({
-        where: { sceneId_term: { sceneId: scene.id, term: term.term } },
-        update: {
-          translationEs: term.translationEs,
-          ipa: term.ipa ?? null,
-          noteEs: term.noteEs ?? null,
-          lineId: lineIdByPosition.get(term.linePosition) ?? null,
-          position: index + 1,
-        },
-        create: {
-          sceneId: scene.id,
-          lineId: lineIdByPosition.get(term.linePosition) ?? null,
-          term: term.term,
-          translationEs: term.translationEs,
-          ipa: term.ipa ?? null,
-          noteEs: term.noteEs ?? null,
-          position: index + 1,
-        },
-      });
-    }
-  }
-}
-
 async function main() {
   await seedCurriculum();
   await seedPlacementItems();
   await seedArenaQuestions(prisma);
   await seedLibrary(prisma);
-  await seedScene();
-  await seedExtraScenes();
+  await seedScenarios(prisma);
   const speakingPrompts = await seedSpeakingPrompts(prisma);
 
   const sections = await prisma.curriculumSection.count();
@@ -2295,7 +806,7 @@ async function main() {
   });
 
   console.log(
-    `Seed complete: ${sections} sections, ${lessons} lessons, ${activities} activities, ${items} placement items, ${gameQuestions} game questions, ${scenes} scenes, ${libraryTopics} library topics, ${libraryQuestions} library questions, ${speakingPrompts} speaking prompts.`,
+    `Seed complete: ${sections} sections, ${lessons} lessons, ${activities} activities, ${items} placement items, ${gameQuestions} game questions, ${scenes} scenarios, ${libraryTopics} library topics, ${libraryQuestions} library questions, ${speakingPrompts} speaking prompts.`,
   );
   console.log(
     `Game questions by level: ${gameByLevel

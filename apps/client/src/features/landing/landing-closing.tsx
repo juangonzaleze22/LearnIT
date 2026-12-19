@@ -14,7 +14,7 @@ const faqs = [
   {
     question: '¿Cómo funciona la práctica de conversación?',
     answer:
-      'Entras a una escena, ves un fragmento corto y hablas con Maya. La app transcribe lo que dices, te muestra una versión más natural, explica correcciones y pronunciación en español y te deja guardar palabras para repasar.',
+      'Eliges un escenario cotidiano según tu nivel y hablas con Maya por llamada. La app transcribe lo que dices, te muestra una versión más natural, explica correcciones y pronunciación en español y te deja guardar palabras para repasar.',
   },
   {
     question: '¿Se guardan mis grabaciones?',

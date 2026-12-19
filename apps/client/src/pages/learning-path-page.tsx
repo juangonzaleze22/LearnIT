@@ -31,7 +31,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Fragment } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 
 import { ErrorState } from '@/components/error-state';
@@ -302,9 +302,35 @@ function JourneyMap({
   sections: PathSection[];
   currentLessonId: string | undefined;
 }) {
+  const reducedMotion = useReducedMotion();
+  const currentRef = useRef<HTMLDivElement>(null);
+  const hasScrolledRef = useRef(false);
   const nodes = buildJourneyNodes(sections);
+  const hasNodes = nodes.length > 0;
 
-  if (nodes.length === 0) {
+  useEffect(() => {
+    if (hasScrolledRef.current || !currentLessonId || !hasNodes) {
+      return;
+    }
+
+    const target = currentRef.current;
+
+    if (!target) {
+      return;
+    }
+
+    hasScrolledRef.current = true;
+    const timer = window.setTimeout(() => {
+      target.scrollIntoView({
+        behavior: reducedMotion ? 'auto' : 'smooth',
+        block: 'center',
+      });
+    }, 250);
+
+    return () => window.clearTimeout(timer);
+  }, [currentLessonId, hasNodes, reducedMotion]);
+
+  if (!hasNodes) {
     return null;
   }
 
@@ -352,6 +378,7 @@ function JourneyMap({
               <UnitMarker unit={node.unit} top={point.y - UNIT_OFFSET} />
             ) : null}
             <motion.div
+              ref={node.lesson.id === currentLessonId ? currentRef : undefined}
               className="absolute -translate-x-1/2"
               style={{
                 left: `${(point.x / TRAIL_WIDTH) * 100}%`,

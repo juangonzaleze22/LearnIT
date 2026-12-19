@@ -8,6 +8,7 @@ import {
   Post,
   Req,
   Res,
+  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -29,6 +30,7 @@ import { AuthResponseDto } from './dto/auth-response.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
+import { LoginAttemptService } from './login-attempt.service';
 import { RefreshDto } from './dto/refresh.dto';
 import { RegisterDto } from './dto/register.dto';
 
@@ -45,6 +47,7 @@ export class AuthController {
 
   constructor(
     private readonly authService: AuthService,
+    private readonly loginAttempts: LoginAttemptService,
     config: ConfigService,
   ) {
     const refreshTtlDays = config.getOrThrow<number>('REFRESH_TOKEN_TTL_DAYS');
@@ -54,7 +57,7 @@ export class AuthController {
   }
 
   @Post('register')
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'Crea una cuenta e inicia la sesión' })
   @ApiCreatedResponse({ type: AuthResponseDto })
@@ -69,7 +72,7 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'Inicia sesión con correo y contraseña' })
   @ApiOkResponse({ type: AuthResponseDto })
@@ -79,7 +82,22 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthResponseDto> {
-    const result = await this.authService.login(dto, this.getSessionContext(request));
+    const clientIp = this.clientIp(request);
+    this.loginAttempts.assertAllowed(dto.email, clientIp);
+
+    let result: Awaited<ReturnType<AuthService['login']>>;
+
+    try {
+      result = await this.authService.login(dto, this.getSessionContext(request));
+    } catch (error) {
+      if (error instanceof UnauthorizedException) {
+        this.loginAttempts.recordFailure(dto.email, clientIp);
+      }
+
+      throw error;
+    }
+
+    this.loginAttempts.clear(dto.email, clientIp);
     return this.respond(result, request, response);
   }
 
@@ -128,7 +146,7 @@ export class AuthController {
   @Patch('password')
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(JwtAuthGuard)
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'Cambia la contraseña y revoca las demás sesiones' })
   @ApiNoContentResponse()
@@ -173,6 +191,10 @@ export class AuthController {
     return nativeClient
       ? (dto.refreshToken ?? cookieToken)
       : (cookieToken ?? dto.refreshToken);
+  }
+
+  private clientIp(request: Request): string {
+    return request.ip || request.socket.remoteAddress || 'unknown';
   }
 
   private getSessionContext(request: Request): SessionContext {

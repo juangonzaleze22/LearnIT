@@ -18,6 +18,7 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -62,6 +63,7 @@ export class UsersController {
   }
 
   @Patch('me/email')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'Cambia el correo del usuario autenticado' })
   @ApiOkResponse({ type: PublicUserDto })
@@ -76,6 +78,7 @@ export class UsersController {
 
   @Delete('me')
   @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
   @ApiOperation({ summary: 'Elimina la cuenta y todos sus datos' })
   @ApiNoContentResponse()
   async deleteAccount(

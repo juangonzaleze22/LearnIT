@@ -58,7 +58,7 @@ export class GoogleAuthController {
   }
 
   @Get()
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'Inicia el flujo OAuth 2.0 con Google' })
   async start(
@@ -100,7 +100,7 @@ export class GoogleAuthController {
   }
 
   @Get('callback')
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'Recibe el callback OAuth de Google e inicia la sesión' })
   async callback(

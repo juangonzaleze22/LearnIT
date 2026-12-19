@@ -12,7 +12,7 @@ export class VocabularyService {
     private readonly voice: VoiceService,
   ) {}
 
-  async lookup(dto: LookupWordDto) {
+  async lookup(userId: string, dto: LookupWordDto) {
     const scene = dto.sceneId
       ? await this.prisma.seriesScene.findUnique({ where: { id: dto.sceneId } })
       : null;
@@ -25,6 +25,7 @@ export class VocabularyService {
       dto.term,
       dto.sentence ?? '',
       scene?.contextEs ?? 'General English conversation practice.',
+      userId,
     );
   }
 

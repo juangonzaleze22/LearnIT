@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
+import { json, urlencoded } from 'express';
 import helmet from 'helmet';
 
 import { AppModule } from './app.module';
@@ -11,7 +12,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { NodeEnvironment } from './config/env.validation';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create(AppModule, { bufferLogs: true, bodyParser: false });
   const config = app.get(ConfigService);
   const logger = new Logger('Bootstrap');
   const nodeEnv = config.get<NodeEnvironment>('NODE_ENV', NodeEnvironment.Development);
@@ -22,7 +23,15 @@ async function bootstrap() {
     .map((origin) => origin.trim())
     .filter(Boolean);
 
-  app.getHttpAdapter().getInstance().disable('x-powered-by');
+  const trustProxy =
+    config.get<number>('TRUST_PROXY') ??
+    (nodeEnv === NodeEnvironment.Production ? 1 : 0);
+  const httpAdapter = app.getHttpAdapter().getInstance();
+
+  httpAdapter.set('trust proxy', trustProxy);
+  httpAdapter.disable('x-powered-by');
+  app.use(json({ limit: '100kb' }));
+  app.use(urlencoded({ extended: true, limit: '100kb', parameterLimit: 100 }));
   app.use(
     helmet({
       contentSecurityPolicy: false,

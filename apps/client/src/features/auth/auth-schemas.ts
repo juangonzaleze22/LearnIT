@@ -21,7 +21,7 @@ export const registerSchema = z
     email: emailSchema,
     password: z
       .string()
-      .min(6, 'Usa al menos 6 caracteres.')
+      .min(8, 'Usa al menos 8 caracteres.')
       .max(128, 'La contraseña es demasiado larga.'),
     passwordConfirm: z.string(),
   })

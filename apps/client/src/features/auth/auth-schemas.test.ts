@@ -12,7 +12,7 @@ describe('authentication schemas', () => {
     expect(result.email).toBe('alex@example.com');
   });
 
-  it('requires a matching password confirmation of at least 10 characters', () => {
+  it('requires a matching password confirmation of at least 8 characters', () => {
     const result = registerSchema.safeParse({
       displayName: 'Alex',
       email: 'alex@example.com',

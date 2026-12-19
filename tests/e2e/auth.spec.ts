@@ -98,7 +98,7 @@ test.describe('Authentication and profile', () => {
 
     await expect(page.getByText('Tu nombre debe tener al menos 2 caracteres.')).toBeVisible();
     await expect(page.getByText('Escribe un correo válido.')).toBeVisible();
-    await expect(page.getByText('Usa al menos 6 caracteres.')).toBeVisible();
+    await expect(page.getByText('Usa al menos 8 caracteres.')).toBeVisible();
   });
 
   test('rejects reuse of a rotated native refresh token and revokes its family', async ({

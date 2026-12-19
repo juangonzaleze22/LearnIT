@@ -46,6 +46,17 @@
 - Cliente: `pages/arena-speaking-page.tsx`, `pages/arena-speaking-room-page.tsx`, `features/arena/speaking-ui.tsx`, `use-speaking-arena-socket.ts`. Reutiliza `motion`, HUD, podio, sonidos, hápticas, grabador PCM y reproductor de audio.
 - E2E: `tests/e2e/arena-speaking.spec.ts` (2 jugadores, 10 rondas, feedback por palabra) y `arena.spec.ts` para regresión del quiz.
 
+## Seguridad y rate limiting
+
+- `AppThrottlerGuard` (`common/security`) usa un bucket por usuario (Bearer verificado) y cae a IP en rutas públicas. Detrás del proxy de Hostinger configurar `TRUST_PROXY=1` (en producción es el default; en desarrollo 0). No usar `true`.
+- `ThrottlerModule` tiene `default` (60 s) y `hourly` (1 h, se usa en `/practice/scene-sessions/:id/turns` para 40/hora). El límite global se controla con `THROTTLE_DEFAULT_LIMIT`.
+- Cuotas diarias por usuario en `common/usage` (en memoria, un solo proceso): `AI_DAILY_CALL_LIMIT`, `TTS_DAILY_CHAR_LIMIT`, `TRANSCRIBE_DAILY_SECONDS`; el TTS solo cobra en cache miss y en modo mock no se cobra. Al exceder responde 429 con `Retry-After`.
+- Login: `PasswordService.verify` ejecuta scrypt sobre un hash dummy cuando el correo no existe (evita enumeración por timing). `LoginAttemptService` bloquea por correo+IP (`LOGIN_MAX_FAILURES` / `LOGIN_LOCK_MINUTES`) y por cuenta con 4× el umbral.
+- Audio: `common/audio/wav.ts` valida WAV PCM 16-bit mono, duración y tamaño (máx. 30 s / 2 MB en ejercicios, 20 s / 1.5 MB en Arena Speaking). Los endpoints de voz usan límites de Multer (`files: 1`, `fields: 5`, `fieldSize: 2048`).
+- WebSockets: `WsRateLimitService` limita eventos por usuario (30/10 s; envíos de speaking 10/min) y conexiones concurrentes (3 por usuario). `maxHttpBufferSize` es 2.1 MB.
+- Límites por endpoint en los `@Throttle` de cada controller; si se agrega un endpoint caro de IA/voz/creación de sesiones, añadir su `@Throttle` y pasar `userId` a las llamadas de `VoiceService`/`UsageQuotaService`.
+- Pendiente (segunda entrega): verificación de email y mitigación de pre-hijacking al vincular Google con cuentas de contraseña no verificadas.
+
 ## Organización del código
 
 - Un archivo, una responsabilidad. El tamaño es una señal, no una regla fija: revisar archivos de 400+ líneas y funciones de 80+ líneas (cliente: 100+). No crear archivos de 30 líneas con un solo export ni carpetas `utils/` genéricas; nombrar por dominio (`room-store`, `round-controller`, `persistence`).

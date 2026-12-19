@@ -1,3 +1,4 @@
+import { validateWavBuffer } from '../../common/audio/wav';
 import { ArenaException } from '../arena/arena.types';
 import {
   SPEAKING_MAX_AUDIO_BYTES,
@@ -39,15 +40,6 @@ function validateAudioEnvelope(
   return { encoded, normalizedMime };
 }
 
-function isWavBuffer(buffer: Buffer): boolean {
-  return (
-    buffer.length > 44 &&
-    buffer.length <= SPEAKING_MAX_AUDIO_BYTES &&
-    buffer.toString('ascii', 0, 4) === 'RIFF' &&
-    buffer.toString('ascii', 8, 12) === 'WAVE'
-  );
-}
-
 export function parseSpeakingAudio(
   audioBase64: unknown,
   mimeType: unknown,
@@ -59,8 +51,20 @@ export function parseSpeakingAudio(
     durationMs,
   );
   const audioBuffer = Buffer.from(encoded, 'base64');
+  const validation = validateWavBuffer(audioBuffer, {
+    maxBytes: SPEAKING_MAX_AUDIO_BYTES,
+    maxDurationSeconds: SPEAKING_MAX_AUDIO_MS / 1000,
+  });
 
-  if (!isWavBuffer(audioBuffer)) {
+  if (!validation.ok) {
+    if (validation.reason === 'too_long') {
+      throw new ArenaException('AUDIO_TOO_LONG', 'La grabación es demasiado larga.');
+    }
+
+    if (validation.reason === 'too_large') {
+      throw new ArenaException('AUDIO_TOO_LARGE', 'La grabación es demasiado grande.');
+    }
+
     throw new ArenaException('INVALID_AUDIO', 'La grabación no es un WAV válido.');
   }
 

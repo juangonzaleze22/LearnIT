@@ -7,7 +7,7 @@ import { ProductLoop } from './product-loop';
 
 const appBenefits = [
   'Misma cuenta y progreso en el navegador y en tu teléfono.',
-  'Sesiones cortas para practicar una escena, un tema o una partida.',
+  'Sesiones cortas para practicar un escenario, un tema o una partida.',
   'Diseñada para funcionar con el pulgar: navegación inferior y gestos táctiles.',
 ];
 

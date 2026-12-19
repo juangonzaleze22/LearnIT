@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 
+import { validateWavBuffer } from '../../common/audio/wav';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StreakService } from '../progress/streak.service';
 import { VoiceService } from '../voice/voice.service';
@@ -13,25 +14,29 @@ import { approximateWordTimestamps } from '../voice/timestamps';
 import type {
   ConversationFeedback,
   ConversationHistoryItem,
+  SceneConversationContext,
   SpokenSegment,
   WordTimestamp,
 } from '../voice/voice.types';
 
 const MAX_TURNS = 10;
+const MAX_AUDIO_BYTES = 2 * 1024 * 1024;
+const MAX_AUDIO_SECONDS = 30;
 
 type SessionWithScene = Prisma.ScenePracticeSessionGetPayload<{
   include: {
-    scene: true;
+    scene: {
+      include: {
+        terms: true;
+      };
+    };
     turns: true;
   };
-}> & {
-  scene: {
-    terms: Array<{ term: string }>;
-  };
-};
+}>;
 
 export interface PreparedSceneTurn {
   turnId: string;
+  userId: string;
   meta: {
     turnId: string;
     sequence: number;
@@ -76,7 +81,7 @@ export class ScenePracticeService {
       sessionId: session.id,
       sceneId: session.sceneId,
       sceneTitle: session.scene.title,
-      seriesTitle: session.scene.seriesTitle,
+      category: session.scene.category,
       agentName: session.scene.agentName,
       agentRole: session.scene.agentRole,
       openingLine: session.scene.openingLine,
@@ -111,14 +116,7 @@ export class ScenePracticeService {
       throw new BadRequestException('La llamada alcanzó el límite de turnos.');
     }
 
-    if (audio.length === 0) {
-      throw new BadRequestException('No recibimos audio para este turno.');
-    }
-
-    if (audio.length > 6 * 1024 * 1024) {
-      throw new BadRequestException('El audio supera el tamaño permitido.');
-    }
-
+    this.validateTurnAudio(audio);
     const vocabulary = session.scene.terms.map((term) => term.term);
 
     const history: ConversationHistoryItem[] = [
@@ -132,48 +130,27 @@ export class ScenePracticeService {
       where: { id: userId },
       select: { estimatedCefr: true },
     });
-    const conversation = await this.voice.converse({
-      sceneTitle: session.scene.title,
-      seriesTitle: session.scene.seriesTitle,
-      contextEs: session.scene.contextEs,
-      agentName: session.scene.agentName,
-      agentRole: session.scene.agentRole,
-      level: user?.estimatedCefr ?? session.scene.cefrMin,
-      focusTerms: vocabulary,
-      audio,
-      audioMimeType: mimeType,
-      history: history.slice(-8),
-    });
+    const conversation = await this.voice.converse(
+      this.buildConversationInput(
+        session,
+        user?.estimatedCefr ?? session.scene.cefrMin,
+        vocabulary,
+        audio,
+        mimeType,
+        history,
+      ),
+      userId,
+    );
     const transcript = conversation.transcript.trim();
 
     if (!transcript) {
       throw new BadRequestException('No pudimos entender lo que dijiste.');
     }
 
-    const englishParts = [
-      conversation.feedback.naturalVersion,
+    const { spokenSegments, spokenText } = this.buildSpokenTurn(
+      conversation.feedback,
       conversation.reply,
-    ]
-      .map((part) => part.trim())
-      .filter(Boolean);
-    const englishText = englishParts.reduce((acc, part) => {
-      if (!acc) {
-        return part;
-      }
-
-      return `${acc}${/[.!?]$/.test(acc) ? ' ' : '. '}${part}`;
-    }, '');
-    const spokenSegments: SpokenSegment[] = [
-      { text: conversation.feedback.overallEs.trim(), language: 'es' as const },
-      { text: englishText, language: 'en' as const },
-    ].filter((segment) => segment.text.length > 0);
-    const spokenText = [
-      conversation.feedback.overallEs,
-      ...englishParts,
-    ]
-      .map((part) => part.trim())
-      .filter(Boolean)
-      .join(' ');
+    );
     const sequence = session.turns.length + 1;
     const savedTurn = await this.prisma.scenePracticeTurn.create({
       data: {
@@ -190,6 +167,7 @@ export class ScenePracticeService {
 
     return {
       turnId: savedTurn.id,
+      userId,
       meta: {
         turnId: savedTurn.id,
         sequence,
@@ -201,6 +179,78 @@ export class ScenePracticeService {
       },
       segments: spokenSegments,
     };
+  }
+
+  private buildConversationInput(
+    session: SessionWithScene,
+    level: string,
+    vocabulary: string[],
+    audio: Buffer,
+    mimeType: string,
+    history: ConversationHistoryItem[],
+  ): SceneConversationContext {
+    return {
+      sceneTitle: session.scene.title,
+      category: session.scene.category,
+      contextEs: session.scene.contextEs,
+      learningGoals: this.readStringArray(session.scene.learningGoals),
+      agentName: session.scene.agentName,
+      agentRole: session.scene.agentRole,
+      level,
+      focusTerms: vocabulary,
+      audio,
+      audioMimeType: mimeType,
+      history: history.slice(-8),
+    };
+  }
+
+  private buildSpokenTurn(
+    feedback: ConversationFeedback,
+    reply: string,
+  ): { spokenSegments: SpokenSegment[]; spokenText: string } {
+    const englishParts = [feedback.naturalVersion, reply]
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const englishText = englishParts.reduce((acc, part) => {
+      if (!acc) {
+        return part;
+      }
+
+      return `${acc}${/[.!?]$/.test(acc) ? ' ' : '. '}${part}`;
+    }, '');
+    const spokenSegments: SpokenSegment[] = [
+      { text: feedback.overallEs.trim(), language: 'es' as const },
+      { text: englishText, language: 'en' as const },
+    ].filter((segment) => segment.text.length > 0);
+    const spokenText = [feedback.overallEs, ...englishParts]
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .join(' ');
+
+    return { spokenSegments, spokenText };
+  }
+
+  private validateTurnAudio(audio: Buffer): void {
+    if (audio.length === 0) {
+      throw new BadRequestException('No recibimos audio para este turno.');
+    }
+
+    const validation = validateWavBuffer(audio, {
+      maxBytes: MAX_AUDIO_BYTES,
+      maxDurationSeconds: MAX_AUDIO_SECONDS,
+    });
+
+    if (validation.ok) {
+      return;
+    }
+
+    throw new BadRequestException(
+      validation.reason === 'too_large'
+        ? 'El audio supera el tamaño permitido.'
+        : validation.reason === 'too_long'
+          ? 'El audio es demasiado largo.'
+          : 'El audio debe ser un WAV válido de 16 bits mono.',
+    );
   }
 
   async *streamTurnAudio(
@@ -217,6 +267,7 @@ export class ScenePracticeService {
       for await (const chunk of this.voice.streamSynthesize(
         prepared.segments,
         signal,
+        prepared.userId,
       )) {
         sampleRate = chunk.sampleRate || sampleRate;
         totalBytes += chunk.data.length;
@@ -332,6 +383,12 @@ export class ScenePracticeService {
       .filter((part): part is string => typeof part === 'string' && part.trim().length > 0)
       .map((part) => part.trim())
       .join(' ');
+  }
+
+  private readStringArray(value: Prisma.JsonValue): string[] {
+    return Array.isArray(value)
+      ? value.filter((item): item is string => typeof item === 'string')
+      : [];
   }
 
   private toJson(value: ConversationFeedback | WordTimestamp[]): Prisma.InputJsonValue {

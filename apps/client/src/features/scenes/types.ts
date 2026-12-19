@@ -14,28 +14,25 @@ export interface SynthesizedSpeech {
   durationSeconds: number;
 }
 
+export type ScenarioCategory =
+  | 'GREETINGS'
+  | 'DAILY_LIFE'
+  | 'SCHOOL'
+  | 'FOOD'
+  | 'WORK'
+  | 'TECHNOLOGY';
+
 export interface SceneSummary {
   id: string;
   slug: string;
   title: string;
-  seriesTitle: string;
+  category: ScenarioCategory;
   cefrMin: CefrLevel;
   cefrMax: CefrLevel;
-  durationSeconds: number;
-  thumbnailUrl: string;
-  lineCount: number;
+  contextEs: string;
   focusWordCount: number;
   agentName: string;
-}
-
-export interface SceneLine {
-  id: string;
-  speaker: string;
-  text: string;
-  translationEs: string;
-  startMs: number;
-  endMs: number;
-  position: number;
+  agentRole: string;
 }
 
 export interface SceneTerm {
@@ -51,20 +48,14 @@ export interface SceneDetail {
   id: string;
   slug: string;
   title: string;
-  seriesTitle: string;
-  youtubeVideoId: string;
-  startSeconds: number;
-  endSeconds: number;
-  durationSeconds: number;
+  category: ScenarioCategory;
   cefrMin: CefrLevel;
   cefrMax: CefrLevel;
-  locale: string;
   contextEs: string;
   agentName: string;
   agentRole: string;
   openingLine: string;
   learningGoals: string[];
-  lines: SceneLine[];
   terms: SceneTerm[];
 }
 
@@ -72,7 +63,7 @@ export interface SceneSessionStart {
   sessionId: string;
   sceneId: string;
   sceneTitle: string;
-  seriesTitle: string;
+  category: ScenarioCategory;
   agentName: string;
   agentRole: string;
   level: CefrLevel;

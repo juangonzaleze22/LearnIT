@@ -63,11 +63,13 @@ function buildAiService() {
     generateLibraryQuiz: jest.fn(),
   };
   const config = { get: jest.fn().mockReturnValue('mock') };
+  const usage = { consume: jest.fn() };
   const service = new LibraryAiService(
     prisma as never,
     streak as never,
     gemini as never,
     config as never,
+    usage as never,
   );
 
   return { service, prisma, reviewUpsert, quizCreate, quizDelete, gemini };

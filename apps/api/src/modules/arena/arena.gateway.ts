@@ -11,9 +11,14 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import type { Server, Socket } from 'socket.io';
 
+import { WsRateLimitService } from '../../common/websocket/ws-rate-limit.service';
 import type { AccessTokenPayload, AuthenticatedPrincipal } from '../auth/auth.types';
 import { ArenaService } from './arena.service';
 import { ArenaException, type ArenaErrorPayload } from './arena.types';
+
+const MAX_CONNECTIONS_PER_USER = 3;
+const EVENT_LIMIT = 30;
+const EVENT_WINDOW_MS = 10_000;
 
 interface ArenaSocketData {
   user?: AuthenticatedPrincipal;
@@ -31,6 +36,7 @@ export class ArenaGateway
   constructor(
     private readonly jwtService: JwtService,
     private readonly arenaService: ArenaService,
+    private readonly wsLimits: WsRateLimitService,
   ) {}
 
   afterInit(): void {
@@ -70,6 +76,21 @@ export class ArenaGateway
         throw new Error('invalid token');
       }
 
+      if (
+        !this.wsLimits.registerConnection(
+          payload.sub,
+          client.id,
+          MAX_CONNECTIONS_PER_USER,
+        )
+      ) {
+        client.emit('arena:error', {
+          code: 'TOO_MANY_CONNECTIONS',
+          message: 'Tienes demasiadas conexiones abiertas. Cierra otra pestaña.',
+        } satisfies ArenaErrorPayload);
+        client.disconnect(true);
+        return;
+      }
+
       client.data.user = { id: payload.sub, email: payload.email };
       await client.join(`user:${payload.sub}`);
     } catch {
@@ -82,6 +103,12 @@ export class ArenaGateway
   }
 
   async handleDisconnect(client: ArenaSocket): Promise<void> {
+    const user = client.data.user;
+
+    if (user) {
+      this.wsLimits.unregisterConnection(user.id, client.id);
+    }
+
     await this.arenaService.disconnect(client.id);
   }
 
@@ -92,6 +119,7 @@ export class ArenaGateway
   ): Promise<{ ok: true; snapshot: unknown } | { ok: false; code: string; message: string }> {
     try {
       const user = this.requireUser(client);
+      this.assertRate(user.id);
       const code = this.requireCode(body?.code);
       const snapshot = await this.arenaService.join(code, user.id, client.id);
       await client.join(`arena:${code.trim().toUpperCase()}`);
@@ -109,6 +137,7 @@ export class ArenaGateway
   ): Promise<{ ok: true; snapshot: unknown } | { ok: false; code: string; message: string }> {
     try {
       const user = this.requireUser(client);
+      this.assertRate(user.id);
       const code = this.requireCode(body?.code);
       const snapshot = await this.arenaService.setReady(
         code,
@@ -128,6 +157,7 @@ export class ArenaGateway
   ): Promise<{ ok: true; snapshot: unknown } | { ok: false; code: string; message: string }> {
     try {
       const user = this.requireUser(client);
+      this.assertRate(user.id);
       const code = this.requireCode(body?.code);
       const snapshot = await this.arenaService.start(user.id, code);
       return { ok: true, snapshot };
@@ -143,6 +173,7 @@ export class ArenaGateway
   ): Promise<{ ok: true } | { ok: false; code: string; message: string }> {
     try {
       const user = this.requireUser(client);
+      this.assertRate(user.id);
       const code = this.requireCode(body?.code);
       await this.arenaService.leave(code, user.id);
       await client.leave(`arena:${code.trim().toUpperCase()}`);
@@ -159,6 +190,7 @@ export class ArenaGateway
   ): Promise<{ ok: true } | { ok: false; code: string; message: string }> {
     try {
       const user = this.requireUser(client);
+      this.assertRate(user.id);
       const code = this.requireCode(body?.code);
       const targetUserId =
         typeof body?.userId === 'string' ? body.userId.trim() : '';
@@ -181,6 +213,7 @@ export class ArenaGateway
   ): Promise<{ ok: true; snapshot: unknown } | { ok: false; code: string; message: string }> {
     try {
       const user = this.requireUser(client);
+      this.assertRate(user.id);
       const code = this.requireCode(body?.code);
       const snapshot = await this.arenaService.rematch(user.id, code);
       return { ok: true, snapshot };
@@ -199,6 +232,7 @@ export class ArenaGateway
   > {
     try {
       const user = this.requireUser(client);
+      this.assertRate(user.id);
       const roundId =
         typeof body?.roundId === 'string' ? body.roundId.trim() : '';
 
@@ -214,6 +248,21 @@ export class ArenaGateway
       return { ok: true, responseMs: result.responseMs };
     } catch (error) {
       return this.fail(client, error);
+    }
+  }
+
+  private assertRate(userId: string): void {
+    const decision = this.wsLimits.consume(
+      `arena:event:${userId}`,
+      EVENT_LIMIT,
+      EVENT_WINDOW_MS,
+    );
+
+    if (!decision.allowed) {
+      throw new ArenaException(
+        'RATE_LIMITED',
+        'Demasiadas acciones seguidas. Espera un momento.',
+      );
     }
   }
 

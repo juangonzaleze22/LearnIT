@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+import { parseWavBuffer } from '../../common/audio/wav';
+import { UsageQuotaService } from '../../common/usage/usage-quota.service';
 import { CartesiaService } from './cartesia.service';
 import { GeminiTtsService } from './gemini-tts.service';
 import { GeminiService } from './gemini.service';
@@ -33,6 +35,7 @@ export class VoiceService {
     private readonly geminiTts: GeminiTtsService,
     private readonly cartesia: CartesiaService,
     config: ConfigService,
+    private readonly usage: UsageQuotaService,
   ) {
     const mode = config.get<string>('VOICE_PROVIDER_MODE', 'auto');
     const geminiKey = config.get<string>('GEMINI_API_KEY');
@@ -74,9 +77,17 @@ export class VoiceService {
     );
   }
 
-  async converse(context: SceneConversationContext): Promise<AgentConversationResult> {
+  async converse(
+    context: SceneConversationContext,
+    userId?: string,
+  ): Promise<AgentConversationResult> {
     if (this.useMock) {
       return this.mockConversation();
+    }
+
+    if (userId) {
+      const durationSeconds = parseWavBuffer(context.audio)?.durationSeconds ?? 0;
+      this.usage.consume(userId, { aiCalls: 1, transcribeSeconds: durationSeconds });
     }
 
     return this.gemini.converse(context);
@@ -85,6 +96,7 @@ export class VoiceService {
   async synthesize(
     text: string,
     language: SpeechLanguage = 'en',
+    userId?: string,
   ): Promise<SynthesizedSpeech> {
     if (this.useMock) {
       return this.mockSpeech(text);
@@ -104,6 +116,10 @@ export class VoiceService {
 
     if (pending) {
       return pending;
+    }
+
+    if (userId) {
+      this.usage.consume(userId, { ttsChars: text.length });
     }
 
     const request = this.createSpeech(text, language)
@@ -162,7 +178,10 @@ export class VoiceService {
     }
   }
 
-  async synthesizeSegments(segments: SpokenSegment[]): Promise<SynthesizedSpeech> {
+  async synthesizeSegments(
+    segments: SpokenSegment[],
+    userId?: string,
+  ): Promise<SynthesizedSpeech> {
     const parts = segments.filter((segment) => segment.text.trim().length > 0);
 
     if (parts.length === 0) {
@@ -178,11 +197,15 @@ export class VoiceService {
         .map((segment) => segment.text.trim())
         .join(' <short pause> ');
 
+      if (userId) {
+        this.usage.consume(userId, { ttsChars: this.countSegmentChars(parts) });
+      }
+
       return this.geminiTts.synthesize(text);
     }
 
     const synthesized = await Promise.all(
-      parts.map((segment) => this.synthesize(segment.text, segment.language)),
+      parts.map((segment) => this.synthesize(segment.text, segment.language, userId)),
     );
 
     return this.mergeSpeech(synthesized);
@@ -191,6 +214,7 @@ export class VoiceService {
   async *streamSynthesize(
     segments: SpokenSegment[],
     signal?: AbortSignal,
+    userId?: string,
   ): AsyncGenerator<SpeechChunk> {
     const parts = segments.filter((segment) => segment.text.trim().length > 0);
 
@@ -214,17 +238,25 @@ export class VoiceService {
         .map((segment) => segment.text.trim())
         .join(' <short pause> ');
 
+      if (userId) {
+        this.usage.consume(userId, { ttsChars: this.countSegmentChars(parts) });
+      }
+
       yield* this.geminiTts.streamSynthesize(text, signal);
       return;
     }
 
     for (const part of parts) {
-      const speech = await this.synthesize(part.text, part.language);
+      const speech = await this.synthesize(part.text, part.language, userId);
       yield {
         data: Buffer.from(speech.audioBase64, 'base64'),
         sampleRate: speech.sampleRate,
       };
     }
+  }
+
+  private countSegmentChars(parts: SpokenSegment[]): number {
+    return parts.reduce((total, segment) => total + segment.text.trim().length, 0);
   }
 
   private mergeSpeech(parts: SynthesizedSpeech[]): SynthesizedSpeech {
@@ -269,17 +301,27 @@ export class VoiceService {
     audio: Buffer,
     mimeType: string,
     targetPhrase?: string,
+    userId?: string,
   ): Promise<string> {
     if (this.useMock) {
       return targetPhrase?.trim() || 'I go to bed at eleven';
     }
 
+    if (userId) {
+      const durationSeconds = parseWavBuffer(audio)?.durationSeconds ?? 0;
+      this.usage.consume(userId, { aiCalls: 1, transcribeSeconds: durationSeconds });
+    }
+
     return this.gemini.transcribeAudio(audio, mimeType);
   }
 
-  async translateToSpanish(text: string): Promise<string> {
+  async translateToSpanish(text: string, userId?: string): Promise<string> {
     if (this.useMock) {
       return `Traducción de demostración: ${text}`;
+    }
+
+    if (userId) {
+      this.usage.consume(userId, { aiCalls: 1 });
     }
 
     return this.gemini.translateToSpanish(text);
@@ -289,6 +331,7 @@ export class VoiceService {
     term: string,
     sentence: string,
     sceneContext: string,
+    userId?: string,
   ): Promise<WordLookup> {
     if (this.useMock) {
       return {
@@ -301,40 +344,43 @@ export class VoiceService {
       };
     }
 
+    if (userId) {
+      this.usage.consume(userId, { aiCalls: 1 });
+    }
+
     return this.gemini.lookupWord(term, sentence, sceneContext);
   }
 
   private mockConversation(): AgentConversationResult {
-    const transcript =
-      'I would give a concrete example from my last job and explain the result.';
+    const transcript = 'Hi, I am fine. I am from Venezuela. How are you?';
 
     return {
       transcript,
       reply:
-        'That makes sense, and you gave a clear direction. A concrete result would make it even stronger. What changed because of what you did?',
+        "Nice! Venezuela sounds great. I'm from Canada. What do you do for work?",
       feedback: {
         overallEs:
-          'Buen intento: tu idea se entendió. La mejora principal es añadir un ejemplo concreto. Escucha la versión natural y repítela conmigo.',
-        naturalVersion:
-          "I'd give a concrete example from my last job and explain the result.",
+          'Buen intento: te presentaste y respondiste bien. En una llamada informal suena más natural usar la contracción “I’m”. Escucha la versión natural y repítela conmigo.',
+        naturalVersion: "Hi, I'm good, thanks. I'm from Venezuela. How about you?",
         corrections: [
           {
-            original: transcript.slice(0, 80),
-            better: "I'd give a concrete example from my last job.",
-            explanationEs: 'Añadir un ejemplo concreto hace que la respuesta suene más segura.',
+            original: 'I am fine. I am from Venezuela.',
+            better: "I'm good, thanks. I'm from Venezuela.",
+            explanationEs:
+              'En conversación, “I’m” suena más natural que “I am”, y “How about you?” devuelve la pregunta.',
           },
         ],
         pronunciationNotes: [
           {
-            word: 'example',
-            observationEs: 'Da claridad a las sílabas y no te apresures en la primera vocal.',
-            practiceTipEs: 'Repite: “a concrete example”, marcando el acento en “-sam-”.',
+            word: 'Venezuela',
+            observationEs: 'Marca con claridad la sílaba “-zue-” y no comas la “-la” final.',
+            practiceTipEs: 'Repite: “I’m from Venezuela”, alargando un poco la sílaba tónica.',
           },
         ],
         wordsToReview: [
           {
-            term: 'concrete example',
-            translationEs: 'ejemplo concreto',
+            term: 'How about you?',
+            translationEs: '¿Y tú?',
           },
         ],
       },

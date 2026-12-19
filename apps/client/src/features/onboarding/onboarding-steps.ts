@@ -22,7 +22,7 @@ export function getOnboardingSteps(displayName: string): OnboardingStep[] {
     },
     {
       id: 'speak',
-      eyebrow: 'Escenas',
+      eyebrow: 'Escenarios',
       title: 'Habla desde el primer día',
       description:
         'Practica conversaciones reales con voz: escucha, responde y recibe correcciones al momento, sin miedo a equivocarte.',

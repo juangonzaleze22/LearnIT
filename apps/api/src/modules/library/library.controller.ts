@@ -76,7 +76,7 @@ export class LibraryController {
   }
 
   @Post('topics/:slug/ai/explain')
-  @Throttle({ default: { limit: 12, ttl: 60_000 } })
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Pide al tutor una explicación adicional del tema' })
   askTutor(
     @CurrentUser() user: AuthenticatedPrincipal,
@@ -87,7 +87,7 @@ export class LibraryController {
   }
 
   @Post('topics/:slug/ai/quiz')
-  @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  @Throttle({ default: { limit: 4, ttl: 60_000 } })
   @ApiOperation({ summary: 'Genera preguntas extra de práctica con IA' })
   generateAiQuiz(
     @CurrentUser() user: AuthenticatedPrincipal,

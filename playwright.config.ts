@@ -49,6 +49,7 @@ export default defineConfig({
       timeout: 120_000,
       env: {
         VOICE_PROVIDER_MODE: 'mock',
+        THROTTLE_LIMIT_MULTIPLIER: '100',
       },
     },
     {

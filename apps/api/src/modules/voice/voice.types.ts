@@ -56,8 +56,9 @@ export interface AgentConversationResult {
 
 export interface SceneConversationContext {
   sceneTitle: string;
-  seriesTitle: string;
+  category: string;
   contextEs: string;
+  learningGoals: string[];
   agentName: string;
   agentRole: string;
   level: string;

@@ -10,6 +10,8 @@ const SALT_LENGTH = 16;
 
 @Injectable()
 export class PasswordService {
+  private dummyHashPromise: Promise<string> | null = null;
+
   async hash(password: string): Promise<string> {
     const salt = randomBytes(SALT_LENGTH);
     const derivedKey = await this.derive(password, salt, COST, BLOCK_SIZE, PARALLELIZATION);
@@ -26,9 +28,20 @@ export class PasswordService {
 
   async verify(password: string, encodedHash: string | null): Promise<boolean> {
     if (!encodedHash) {
+      const dummyHash = await this.getDummyHash();
+      await this.verifyAgainstHash(password, dummyHash);
       return false;
     }
 
+    return this.verifyAgainstHash(password, encodedHash);
+  }
+
+  private getDummyHash(): Promise<string> {
+    this.dummyHashPromise ??= this.hash(randomBytes(16).toString('hex'));
+    return this.dummyHashPromise;
+  }
+
+  private async verifyAgainstHash(password: string, encodedHash: string): Promise<boolean> {
     const parts = encodedHash.split('$');
 
     if (parts.length !== 6 || parts[0] !== ALGORITHM) {

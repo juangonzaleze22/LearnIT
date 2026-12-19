@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { memoryStorage } from 'multer';
 
@@ -23,6 +24,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ScenePracticeService } from './scene-practice.service';
 
 const ALLOWED_AUDIO_TYPES = new Set(['audio/wav', 'audio/x-wav', 'audio/wave']);
+const MAX_AUDIO_BYTES = 2 * 1024 * 1024;
 
 @ApiTags('scene-practice')
 @ApiBearerAuth()
@@ -41,10 +43,19 @@ export class ScenePracticeController {
   }
 
   @Post(':sessionId/turns')
+  @Throttle({
+    default: { limit: 8, ttl: 60_000 },
+    hourly: { limit: 40, ttl: 3_600_000 },
+  })
   @UseInterceptors(
     FileInterceptor('audio', {
       storage: memoryStorage(),
-      limits: { fileSize: 6 * 1024 * 1024 },
+      limits: {
+        fileSize: MAX_AUDIO_BYTES,
+        files: 1,
+        fields: 5,
+        fieldSize: 2048,
+      },
       fileFilter: (_request, file, callback) => {
         if (!ALLOWED_AUDIO_TYPES.has(file.mimetype)) {
           callback(new BadRequestException('El audio debe estar en formato WAV.'), false);

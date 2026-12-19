@@ -2,6 +2,8 @@ import { Catch, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import type { ArgumentsHost, ExceptionFilter } from '@nestjs/common';
 import type { Request, Response } from 'express';
 
+import { RetryAfterException } from '../security/retry-after.exception';
+
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger(AllExceptionsFilter.name);
@@ -37,6 +39,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
         `Unhandled exception on ${request.method} ${request.url}`,
         exception instanceof Error ? exception.stack : String(exception),
       );
+    }
+
+    if (exception instanceof RetryAfterException) {
+      response.setHeader('Retry-After', Math.max(1, Math.ceil(exception.retryAfterSeconds)));
     }
 
     response.status(status).json({

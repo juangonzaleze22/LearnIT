@@ -45,7 +45,7 @@ const methodSteps = [
     number: '03',
     title: 'Habla y recibe corrección',
     description:
-      'Escenas reales, llamada con voz y un feedback concreto que puedes aplicar en el siguiente intento.',
+      'Escenarios reales por llamada, con voz y un feedback concreto que puedes aplicar en el siguiente intento.',
     tone: 'module-mint',
     tag: 'Práctica con voz',
   },
@@ -163,13 +163,13 @@ export function LandingScenes({ authenticated }: { authenticated: boolean }) {
     <section id="funciones" className="scroll-mt-24 pt-20 sm:pt-24 lg:pt-28">
       <div className="mx-auto grid w-full max-w-7xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14 lg:px-10">
         <div>
-          <SectionEyebrow>Escenas · Conversación con voz</SectionEyebrow>
+          <SectionEyebrow>Escenarios · Conversación con voz</SectionEyebrow>
           <h2 className="mt-3 font-display text-4xl leading-[0.98] font-semibold tracking-[-0.04em] text-balance sm:text-5xl">
-            Mira una escena. Después, háblala.
+            Elige una situación. Después, háblala.
           </h2>
           <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground">
-            No es un quiz de opciones: ves una situación real, hablas con tu coach y recibes una
-            devolución que puedes aplicar en el siguiente intento.
+            No es un quiz de opciones: entras a un escenario cotidiano, hablas con tu coach por
+            llamada y recibes una devolución que puedes aplicar en el siguiente intento.
           </p>
           <FeatureList items={sceneFeatures} />
 
@@ -181,7 +181,7 @@ export function LandingScenes({ authenticated }: { authenticated: boolean }) {
           <div className="mt-7">
             <Button asChild variant="outline" size="lg">
               <Link to={authenticated ? '/app/scenes' : '/register'}>
-                Probar una escena
+                Probar un escenario
                 <ArrowRight aria-hidden="true" />
               </Link>
             </Button>
@@ -198,7 +198,7 @@ export function LandingScenes({ authenticated }: { authenticated: boolean }) {
               <p className="text-[0.65rem] font-extrabold tracking-[0.14em] text-muted-foreground uppercase">
                 Captura real · feedback de un turno
               </p>
-              <Badge variant="secondary">Escenas</Badge>
+              <Badge variant="secondary">Escenarios</Badge>
             </div>
             <img
               src="/landing/scene-call.webp"
